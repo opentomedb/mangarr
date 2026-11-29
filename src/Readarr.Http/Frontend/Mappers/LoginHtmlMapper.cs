@@ -18,6 +18,7 @@ namespace Readarr.Http.Frontend.Mappers
         {
             HtmlPath = Path.Combine(appFolderInfo.StartUpFolder, configFileProvider.UiFolder, "login.html");
             UrlBase = configFileProvider.UrlBase;
+            Theme = () => configFileProvider.Theme;
         }
 
         public override string Map(string resourceUrl)

@@ -76,6 +76,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         public string CoverUrl { get; set; }        // the first cover in the edition's language (D5): artifact ISBN cover, MangaDex en (mangadex-<lang> for a non-English edition), Google; null -> the series poster. A pin (overrides.json coverUrl) wins over all of them
         public string CoverSource { get; set; }     // pin | opentome | mangadex-en | mangadex-<lang> (Preferred Edition 2026-09-24) | google | series (D10)
         public bool GoogleMissed { get; set; }      // Google did not answer for this volume this pass (429 / 5xx / transport / the quota breaker): with no CoverUrl, BookInfoProxy substitutes no poster so the ratchet keeps the local cover
+        public List<string> RejectedCoverUrls { get; set; }  // beta.9 (2026-11-28): the covers offered by the title hits the sibling / other-format guard rejected this pass (poster-size form); null = none. Edition.UseDbFieldsFrom does not keep a stored cover that is one of those records
         public bool GoogleRejected { get; set; }    // the ISBN record did not name the series (D5): nothing was taken from it and BookInfoProxy clears what an earlier pass took. False again when the Audible step showed the title is the volume's own subtitle and the record was re-admitted (B3b)
         public string Overview { get; set; }        // the validated description (D1/D2); null -> empty overview, no placeholder (D3)
         public string OverviewSource { get; set; }  // isbn | title | none (D10)

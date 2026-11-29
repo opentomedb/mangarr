@@ -358,6 +358,18 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             edition.PosterFallbackUrls.Should().BeNull();
         }
 
+        // beta.9 (2026-11-28): the covers this pass's rejected title hit offered ride onto the edition with the
+        // poster fallback, so Edition.UseDbFieldsFrom can tell a stored cover that is one of them.
+        [Test]
+        public void a_volume_without_a_cover_names_the_covers_its_rejected_hit_offered()
+        {
+            GivenVolume(new MangaVolumeMetadata { VolumeNumber = 1, RejectedCoverUrls = new List<string> { "https://books.google.com/books/content?id=SIBLING&printsec=frontcover&img=1&zoom=1&fife=w800" } });
+
+            var edition = Subject.GetAuthorInfo(MangaId).Books.Value.Single().Editions.Value.Single();
+
+            edition.RejectedCoverUrls.Should().ContainSingle(u => u.Contains("SIBLING"));
+        }
+
         // D5 (2026-09-17): a volume whose Google ISBN record was rejected (its title does not name
         // the series) is NOT a miss — the poster is minted so the ratchet replaces the cover that
         // record gave — and both editions carry the flag that clears the blurb it gave.

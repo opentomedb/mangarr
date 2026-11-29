@@ -48,6 +48,7 @@ namespace NzbDrone.Core.Test.MediaCoverTests
 
             _httpResponse = new HttpResponse(null, new HttpHeader(), "");
             Mocker.GetMock<IHttpClient>().Setup(c => c.Get(It.IsAny<HttpRequest>())).Returns(_httpResponse);
+            Mocker.GetMock<IImageResizer>().Setup(v => v.IsCoverShaped(It.IsAny<string>())).Returns(true);
         }
 
         [TestCase(".png")]
@@ -175,7 +176,7 @@ namespace NzbDrone.Core.Test.MediaCoverTests
         public void should_resize_covers_if_main_downloaded()
         {
             Mocker.GetMock<ICoverExistsSpecification>()
-                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>()))
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
                   .Returns(false);
 
             Mocker.GetMock<IBookService>()
@@ -192,11 +193,129 @@ namespace NzbDrone.Core.Test.MediaCoverTests
                   .Verify(v => v.Resize(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Exactly(2));
         }
 
+        // 2026-11-28: a server that ignores the one-byte range (Open Library's cover server for a cover it still
+        // holds itself) answers 200 with a Content-Length and no Content-Range; the size must still be compared,
+        // or a cover whose URL moved from the 500 px -L variant to the original (same Last-Modified: the upload's)
+        // is never re-downloaded.
+        [Test]
+        public void a_full_answer_without_a_content_range_still_compares_the_content_length()
+        {
+            _httpResponse.Headers.Set("Content-Length", "3303330");
+            _httpResponse.Headers.Set("Last-Modified", "Thu, 16 Oct 2025 15:43:21 GMT");
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
+                  .Returns(true);
+
+            Mocker.GetMock<IBookService>()
+                  .Setup(v => v.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { _book });
+
+            Subject.HandleAsync(new AuthorRefreshCompleteEvent(_author));
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Verify(v => v.AlreadyExists(It.IsAny<DateTime?>(), 3303330L, It.IsAny<string>(), It.IsAny<string>()), Times.AtLeastOnce());
+        }
+
+        [Test]
+        public void a_ranged_answer_takes_the_total_from_the_content_range()
+        {
+            _httpResponse.Headers.Set("Content-Length", "1");
+            _httpResponse.Headers.Set("Content-Range", "bytes 0-0/95963");
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
+                  .Returns(true);
+
+            Mocker.GetMock<IBookService>()
+                  .Setup(v => v.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { _book });
+
+            Subject.HandleAsync(new AuthorRefreshCompleteEvent(_author));
+
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Verify(v => v.AlreadyExists(It.IsAny<DateTime?>(), 95963L, It.IsAny<string>(), It.IsAny<string>()), Times.AtLeastOnce());
+        }
+
+        // 2026-11-28 (the cover review): Google answered four volumes' poster-size thumbnail URLs with an 800x128
+        // white strip and Open Library served a 60x40 "no image" placeholder; both were stored and shown as the
+        // cover. A downloaded file that is not cover-shaped (landscape, or under 150 px tall) is deleted again
+        // and never resized, so the UI shows its placeholder and the next refresh tries anew.
+        // beta.9 (2026-11-28): the download lands beside the stored file and is checked before it replaces it, so a
+        // strip Google starts answering for a URL that used to give the cover does not cost the volume the cover it had.
+        [Test]
+        public void a_download_that_is_not_cover_shaped_is_dropped_and_the_stored_cover_stays()
+        {
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
+                  .Returns(false);
+
+            Mocker.GetMock<IBookService>()
+                  .Setup(v => v.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { _book });
+
+            Mocker.GetMock<IImageResizer>().Setup(v => v.IsCoverShaped(It.IsAny<string>())).Returns(false);
+
+            Subject.HandleAsync(new AuthorRefreshCompleteEvent(_author));
+
+            Mocker.GetMock<IHttpClient>().Verify(v => v.DownloadFile(It.IsAny<string>(), It.Is<string>(p => p.EndsWith(".new")), It.IsAny<string>()), Times.AtLeastOnce());
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.DeleteFile(It.Is<string>(p => p.EndsWith(".new"))), Times.AtLeastOnce());
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.DeleteFile(It.Is<string>(p => !p.EndsWith(".new"))), Times.Never());
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.WriteAllText(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IImageResizer>().Verify(v => v.Resize(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never());
+        }
+
+        [Test]
+        public void a_cover_shaped_download_replaces_the_stored_cover()
+        {
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
+                  .Returns(false);
+
+            Mocker.GetMock<IBookService>()
+                  .Setup(v => v.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { _book });
+
+            Subject.HandleAsync(new AuthorRefreshCompleteEvent(_author));
+
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.MoveFile(It.Is<string>(p => p.EndsWith(".new")), It.Is<string>(p => !p.EndsWith(".new")), true), Times.AtLeastOnce());
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.DeleteFile(It.IsAny<string>()), Times.Never());
+        }
+
+        // beta.9 (2026-11-28): the exists-check reads `<cover>.source` when the server offers no size or date.
+        [Test]
+        public void a_stored_download_records_its_source_url_beside_the_file()
+        {
+            Mocker.GetMock<ICoverExistsSpecification>()
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
+                  .Returns(false);
+
+            Mocker.GetMock<IBookService>()
+                  .Setup(v => v.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { _book });
+
+            Subject.HandleAsync(new AuthorRefreshCompleteEvent(_author));
+
+            Mocker.GetMock<IDiskProvider>().Verify(v => v.WriteAllText(It.Is<string>(p => p.EndsWith(".source")), It.IsAny<string>()), Times.AtLeastOnce());
+        }
+
+        [TestCase(800, 128, false)]
+        [TestCase(60, 40, false)]
+        [TestCase(300, 140, false)]
+        [TestCase(300, 450, true)]
+        [TestCase(1800, 2700, true)]
+        [TestCase(500, 500, true)]
+        public void a_cover_is_cover_shaped_when_portrait_or_square_and_at_least_150_px_tall(int width, int height, bool expected)
+        {
+            ImageResizer.IsCoverShape(width, height).Should().Be(expected);
+        }
+
         [Test]
         public void should_resize_covers_if_missing()
         {
             Mocker.GetMock<ICoverExistsSpecification>()
-                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>()))
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
                   .Returns(true);
 
             Mocker.GetMock<IBookService>()
@@ -217,7 +336,7 @@ namespace NzbDrone.Core.Test.MediaCoverTests
         public void should_not_resize_covers_if_exists()
         {
             Mocker.GetMock<ICoverExistsSpecification>()
-                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>()))
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
                   .Returns(true);
 
             Mocker.GetMock<IDiskProvider>()
@@ -242,7 +361,7 @@ namespace NzbDrone.Core.Test.MediaCoverTests
         public void should_resize_covers_if_existing_is_empty()
         {
             Mocker.GetMock<ICoverExistsSpecification>()
-                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>()))
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
                   .Returns(true);
 
             Mocker.GetMock<IDiskProvider>()
@@ -267,7 +386,7 @@ namespace NzbDrone.Core.Test.MediaCoverTests
         public void should_log_error_if_resize_failed()
         {
             Mocker.GetMock<ICoverExistsSpecification>()
-                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>()))
+                  .Setup(v => v.AlreadyExists(It.IsAny<DateTime?>(), It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>()))
                   .Returns(true);
 
             Mocker.GetMock<IDiskProvider>()

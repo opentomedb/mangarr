@@ -549,6 +549,85 @@ namespace NzbDrone.Core.MetadataSource.Manga
             return keys.Any(k => title.StartsWith(k, StringComparison.Ordinal));
         }
 
+        // 2026-11-28 (the cover review): the prefix test above is right for an ISBN record (the ISBN is the
+        // volume's own) but let the title search bring a SIBLING series -- "Fairy Tail 100 Years Quest 9" for
+        // Fairy Tail 9, "Sword Art Online Alternative Gun Gale Online, Vol. 5", "Solo Leveling: Arise Volume 01",
+        // "Re:ZERO Ex Vol. 4" through the "Re:Zero" alias -- and, with the edition tag stripped before the
+        // compare, a manga series took its light novel's covers. A title hit names THIS volume only when: the
+        // edition tag, if any, is this library's; and after the longest series key nothing but a volume marker
+        // (vol / volume / v / no / book / tome / bd) sits before the first number, which is the volume's. A
+        // subtitle after the number is fine ("Vol. 13: The Lich's Proposal"); no title at all stands on the
+        // search's own validation.
+        private static readonly Regex VolumeMarker = new Regex(@"^(?:volume|vol|v|no|book|tome|bd)?0*(\d+)", RegexOptions.Compiled);
+
+        // A range or a bundle ("Vol. 1-3", "3-in-1", omnibus) names no single volume (beta.9, 2026-11-28). Matched on the
+        // raw title: normalising drops the dash, and "vol13" would read as volume 13.
+        private static readonly Regex BundleMarker = new Regex(@"\d\s*[-\u2013\u2014]\s*\d|\b\d+\s*-?\s*in\s*-?\s*(?:1|one)\b|\bomnibus\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        public static bool TitleHitNamesThisVolume(VolumeDetails hit, string displayName, IEnumerable<string> aliases, int volumeNumber, bool lightNovel)
+        {
+            var raw = hit?.Title ?? string.Empty;
+
+            if (raw.IsNullOrWhiteSpace())
+            {
+                return true;
+            }
+
+            var tag = TrailingEditionTag.Match(raw);
+
+            if (tag.Success && tag.Value.Contains("novel", StringComparison.OrdinalIgnoreCase) != lightNovel)
+            {
+                return false;
+            }
+
+            var untagged = TrailingEditionTag.Replace(raw, string.Empty);
+
+            // A series whose own name carries the pattern is exempt.
+            if (BundleMarker.IsMatch(untagged) && !BundleMarker.IsMatch(displayName ?? string.Empty))
+            {
+                return false;
+            }
+
+            var title = TitleMatcher.Normalize(untagged);
+            var keys = new[] { TitleMatcher.Normalize(displayName) }
+                .Where(k => k.Length > 0)
+                .Concat((aliases ?? Enumerable.Empty<string>()).Select(TitleMatcher.Normalize).Where(k => k.Length >= 4))
+                .Where(k => title.StartsWith(k, StringComparison.Ordinal))
+                .OrderByDescending(k => k.Length);
+
+            foreach (var key in keys)
+            {
+                var rest = title.Substring(key.Length);
+
+                // The bare series name is volume one's record (beta.9): for any later volume it is at best volume one's.
+                if (rest.Length == 0)
+                {
+                    return volumeNumber == 1;
+                }
+
+                var number = VolumeMarker.Match(rest);
+
+                if (number.Success && int.TryParse(number.Groups[1].Value, out var n) && n == volumeNumber)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // The cover a rejected hit offered, in the form a stored cover carries (beta.9, 2026-11-28), so that
+        // Edition.UseDbFieldsFrom does not keep that record from the stored row when the poster stands in.
+        private static void RememberRejectedCover(MangaVolumeMetadata volume, VolumeDetails hit)
+        {
+            if (hit.CoverUrl.IsNullOrWhiteSpace())
+            {
+                return;
+            }
+
+            (volume.RejectedCoverUrls ??= new List<string>()).Add(PosterGradeThumbnail(hit.CoverUrl));
+        }
+
         private static bool IsMostlyLatin(string title)
         {
             var latin = title.Count(c => c < 0x250);
@@ -1117,6 +1196,17 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     googleCoverSize = byTitle.CoverSize;
                     TakeGoogleCover(volume, googleCover, googleCoverSize);
                 }
+                else if (byTitle.CoverUrl != null && SharpCoverSizes.Contains(byTitle.CoverSize ?? string.Empty)
+                         && !SharpCoverSizes.Contains(googleCoverSize ?? string.Empty)
+                         && volume.CoverSource == "google")
+                {
+                    // A Google thumbnail yields to the title hit's scan (2026-11-28; the trigger in NeedsTitleSearch).
+                    // The ISBN stays; volume 1's scan becomes the poster below.
+                    googleCover = byTitle.CoverUrl;
+                    googleCoverSize = byTitle.CoverSize;
+                    volume.CoverUrl = PosterGradeThumbnail(googleCover);
+                    volume.CoverSource = "google";
+                }
 
                 if (volume.Overview == null && byTitle.Description != null)
                 {
@@ -1285,9 +1375,10 @@ namespace NzbDrone.Core.MetadataSource.Manga
 
                 // The title search (D1): page/date backfill on its current trigger (still missing after
                 // the ISBN record), the description only when the volume has no ISBN or the ISBN record
-                // gave no usable one, the ISBN and the cover only when the volume has no ISBN of its own.
+                // gave no usable one, the ISBN and the cover when the volume has no ISBN of its own, and
+                // (2026-11-28) the hit's scan over a soft cover (NeedsTitleSearch).
                 // Validated to the exact volume number and to English records (GoogleBooksService).
-                if (NeedsTitleSearch(volume))
+                if (NeedsTitleSearch(volume, googleCoverSize))
                 {
                     // A 429 here is a miss like the ISBN one; the search's own null (no match, 5xx) is not.
                     // Preferred Edition (2026-09-24): an edition asks in its own language and volume label.
@@ -1301,6 +1392,13 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     {
                         held.ByTitle = byTitle;
                         held.TitleQuotaMiss = titleQuotaMiss;
+                    }
+
+                    if (byTitle != null && !TitleHitNamesThisVolume(byTitle, displayName, recordKeys, i, library == LibraryType.LightNovel))
+                    {
+                        rejections.Add("title hit names a sibling series or the other format: " + byTitle.Title);
+                        RememberRejectedCover(volume, byTitle);
+                        byTitle = null;
                     }
 
                     if (byTitle != null)
@@ -1378,9 +1476,16 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     // ApplyAudiobookIdentity, has run; the subtitle is re-derived from the record below.
                     TakeIsbnRecord(volume, held.Record, rejections, out var recordCover, out var recordCoverSize);
 
-                    if (NeedsTitleSearch(volume))
+                    if (NeedsTitleSearch(volume, recordCoverSize))
                     {
                         googleMissed |= held.TitleQuotaMiss;
+
+                        if (held.ByTitle != null && !TitleHitNamesThisVolume(held.ByTitle, displayName, recordKeys, (int)volume.VolumeNumber, library == LibraryType.LightNovel))
+                        {
+                            rejections.Add("title hit names a sibling series or the other format: " + held.ByTitle.Title);
+                            RememberRejectedCover(volume, held.ByTitle);
+                            held.ByTitle = null;
+                        }
 
                         if (held.ByTitle != null)
                         {
@@ -1483,7 +1588,8 @@ namespace NzbDrone.Core.MetadataSource.Manga
             {
                 // Sharp posters (2026-10-18): a medium/large Google scan (575-800 px) over the catalogue's
                 // cover, which is Open Library's at ~500 px at best (40 of 63 posters on the dev server looked soft).
-                posterUrl = googleVolume1Cover;
+                // Asked at poster size (2026-11-28): a declared scan can still be served at 128 px.
+                posterUrl = PosterGradeThumbnail(googleVolume1Cover);
                 posterSource = "google";
             }
             else if (artifactVolume1Cover != null)
@@ -1493,7 +1599,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
             }
             else if (googleVolume1Cover != null && PosterGradeCoverSizes.Contains(googleVolume1CoverSize))
             {
-                posterUrl = googleVolume1Cover;
+                posterUrl = PosterGradeThumbnail(googleVolume1Cover);   // a declared scan can still be served at 128 px (2026-11-28)
                 posterSource = "google";
             }
             else if (googleVolume1Cover != null && ThumbnailCoverSizes.Contains(googleVolume1CoverSize ?? string.Empty))
@@ -1655,8 +1761,6 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // over Google's regardless.
         private static readonly HashSet<string> PosterSourcesAboveGoogle = new HashSet<string> { "pin", "mangadex-en", "opentome", "google", "google-thumbnail" };
 
-        private static readonly Regex GoogleContentUrl = new Regex(@"^https?://books\.google\.com/books/(?:publisher/)?content\?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
         private static readonly HashSet<string> SharpCoverSizes = new HashSet<string> { "medium", "large" };
 
         // The lowest-numbered volume whose cover came from a provider or a pin (not the series fallback).
@@ -1676,18 +1780,19 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // `edge=curl` (the page-curl overlay) is dropped. Any other URL, or one already sized, is returned as is.
         public static string PosterGradeThumbnail(string url)
         {
-            if (url.IsNullOrWhiteSpace() || !GoogleContentUrl.IsMatch(url) || url.Contains("fife=", StringComparison.OrdinalIgnoreCase))
-            {
-                return url;
-            }
-
-            return url.Replace("&edge=curl", string.Empty) + "&fife=w800";
+            return GoogleCoverUrls.AtPosterSize(url);   // shared with Edition's kept-cover rule (2026-11-28)
         }
 
-        // The title search's trigger (D1): something the artifact and the ISBN record left missing.
-        private static bool NeedsTitleSearch(MangaVolumeMetadata volume)
+        // The title search's trigger (D1): something the artifact and the ISBN record left missing -- or, since
+        // 2026-11-28, a volume whose cover is a Google thumbnail (the ISBN record is a catalogue stub while the Play
+        // Books record of the same volume holds the 800 px scan; two series of a real library, every volume and the
+        // poster). A MangaDex, catalogue or scan cover does not send it, nor does a volume without any cover (a real
+        // ISBN record without a cover keeps the title hit's cover out, as before). One lookup per such volume,
+        // cached by GoogleBooksService (30 days; a complete answer for good).
+        private static bool NeedsTitleSearch(MangaVolumeMetadata volume, string googleCoverSize)
         {
-            return volume.PageCount <= 0 || volume.ReleaseDate == null || volume.Isbn13.IsNullOrWhiteSpace() || volume.Overview == null;
+            return volume.PageCount <= 0 || volume.ReleaseDate == null || volume.Isbn13.IsNullOrWhiteSpace() || volume.Overview == null
+                || (volume.CoverSource == "google" && !SharpCoverSizes.Contains(googleCoverSize ?? string.Empty));
         }
 
         // A record the loop rejected by title (D5), held for the re-admission pass with the volume as the
@@ -1730,12 +1835,14 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // D5: Google's cover is the volume's only below MangaDex's and a pin's, and below the artifact's
         // unless it is a medium/large scan (2026-10-19, as the poster since 910: the artifact's cover is
         // Open Library's, ~500 px at best) -- the one cover rule, applied wherever a Google cover (an ISBN
-        // record's, the title search's) arrives.
+        // record's, the title search's) arrives. Stored at poster size (PosterGradeThumbnail, 2026-11-28):
+        // the URL a record declares is served at 128 px for a catalogue thumbnail AND for 119 of a real
+        // library's 238 "publisher" scans (every zoom), while fife=w800 returns 300 px and the 800 px scan.
         private static void TakeGoogleCover(MangaVolumeMetadata volume, string googleCover, string googleCoverSize)
         {
             if (googleCover != null && (volume.CoverSource == "series" || (volume.CoverSource == "opentome" && SharpCoverSizes.Contains(googleCoverSize ?? string.Empty))))
             {
-                volume.CoverUrl = googleCover;
+                volume.CoverUrl = PosterGradeThumbnail(googleCover);
                 volume.CoverSource = "google";
             }
         }

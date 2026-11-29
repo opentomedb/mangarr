@@ -167,6 +167,7 @@ namespace NzbDrone.Core.Datastore
                 .Ignore(e => e.CoveredAsserted)
                 .Ignore(e => e.CoverMissed)
                 .Ignore(e => e.PosterFallbackUrls)
+                .Ignore(e => e.RejectedCoverUrls)
                 .HasOne(r => r.Book, r => r.BookId)
                 .LazyLoad(x => x.BookFiles,
                           (db, edition) => db.Query<BookFile>(new SqlBuilder(db.DatabaseType).Where<BookFile>(f => f.EditionId == edition.Id)).ToList(),

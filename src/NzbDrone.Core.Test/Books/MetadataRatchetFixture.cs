@@ -565,7 +565,7 @@ namespace NzbDrone.Core.Test.BookTests
         public void a_poster_fallback_remote_keeps_the_stored_google_cover()
         {
             var local = StoredAudioEdition(coveredBy: null, source: null);
-            local.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/publisher/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1"));
+            local.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/publisher/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&fife=w800"));
             var remote = RemoteAudioEdition();
             remote.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://covers.openlibrary.org/b/id/2405586-L.jpg"));
             remote.PosterFallbackUrls = new List<string> { "https://covers.openlibrary.org/b/id/2405586-L.jpg" };
@@ -574,6 +574,25 @@ namespace NzbDrone.Core.Test.BookTests
 
             remote.Images.Should().ContainSingle(i => i.Url.Contains("02WQEAAAQBAJ"));
             local.Equals(remote).Should().BeTrue();
+        }
+
+        // 2026-11-28: the kept Google cover is carried in its poster-size form (fife=w800), so a cover stored
+        // before that form existed is re-downloaded at 300 / 800 px instead of staying a 128 px thumbnail (27
+        // of a real library's covers after the day's refreshes). One rewrite; a stored URL already in that form
+        // stays equal (the test above).
+        [Test]
+        public void a_poster_fallback_remote_keeps_the_stored_google_cover_at_poster_size()
+        {
+            var local = StoredAudioEdition(coveredBy: null, source: null);
+            local.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"));
+            var remote = RemoteAudioEdition();
+            remote.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://covers.openlibrary.org/b/id/2405586-L.jpg"));
+            remote.PosterFallbackUrls = new List<string> { "https://covers.openlibrary.org/b/id/2405586-L.jpg" };
+
+            remote.UseDbFieldsFrom(local);
+
+            remote.Images.Single().Url.Should().Be("https://books.google.com/books/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800");
+            local.Equals(remote).Should().BeFalse();
         }
 
         // Only a Google cover is kept: the catalogue (OpenTome) and MangaDex answer the same every
@@ -610,6 +629,25 @@ namespace NzbDrone.Core.Test.BookTests
             remote.UseDbFieldsFrom(local);
 
             remote.Images.Should().ContainSingle(i => i.Url.Contains("NEWPOSTER"));
+        }
+
+        // beta.9 (2026-11-28): the title search now rejects a spin-off's or the other format's record, but a cover
+        // the old search stored from one survived through the rule above whenever the volume's own record has no
+        // cover. The remote names the covers its rejected hits offered; a stored cover that is one of those records
+        // (by Google volume id -- the stored URL may be an older form) is not kept.
+        [Test]
+        public void a_poster_fallback_remote_does_not_keep_a_stored_google_cover_this_pass_rejected()
+        {
+            var local = StoredAudioEdition(coveredBy: null, source: null);
+            local.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/content?id=SIBLING&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"));
+            var remote = RemoteAudioEdition();
+            remote.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://covers.openlibrary.org/b/id/2405586-L.jpg"));
+            remote.PosterFallbackUrls = new List<string> { "https://covers.openlibrary.org/b/id/2405586-L.jpg" };
+            remote.RejectedCoverUrls = new List<string> { "https://books.google.com/books/content?id=SIBLING&printsec=frontcover&img=1&zoom=1&fife=w800" };
+
+            remote.UseDbFieldsFrom(local);
+
+            remote.Images.Should().ContainSingle(i => i.Url.Contains("2405586"));
         }
 
         [Test]

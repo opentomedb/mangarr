@@ -692,11 +692,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
                   .Returns(new VolumeDetails { Isbn13 = isbn13, Title = title, Description = description, CoverUrl = cover, CoverSize = cover == null ? null : coverSize, Language = language, PageCount = 192, ReleaseDate = new DateTime(2021, 5, 4) });
         }
 
-        private void GivenTitleHit(int number, string description, string cover, string language = "en", string isbn13 = null, string coverSize = "large")
+        private void GivenTitleHit(int number, string description, string cover, string language = "en", string isbn13 = null, string coverSize = "large", string title = null)
         {
             Mocker.GetMock<IGoogleBooksService>()
                   .Setup(s => s.LookupVolume("Fairy Tail", number))
-                  .Returns(new VolumeDetails { Isbn13 = isbn13, Description = description, CoverUrl = cover, CoverSize = cover == null ? null : coverSize, Language = language, PageCount = 192, ReleaseDate = new DateTime(2021, 5, 4) });
+                  .Returns(new VolumeDetails { Title = title, Isbn13 = isbn13, Description = description, CoverUrl = cover, CoverSize = cover == null ? null : coverSize, Language = language, PageCount = 192, ReleaseDate = new DateTime(2021, 5, 4) });
         }
 
         private void GivenIsbnQuotaExceeded(string isbn13)
@@ -725,10 +725,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             return Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
         }
 
-        [TestCase(true, true, true, GoogleCover, "google")]      // a large Google scan beats the catalogue's cover (2026-10-19)
+        [TestCase(true, true, true, GoogleCover + "&fife=w800", "google")]      // a large Google scan beats the catalogue's cover (2026-10-19), asked at poster size (2026-11-28)
         [TestCase(true, true, false, OpenLibraryCover, "opentome")]
         [TestCase(false, true, true, MangaDexCover, "mangadex-en")]
-        [TestCase(false, false, true, GoogleCover, "google")]
+        [TestCase(false, false, true, GoogleCover + "&fife=w800", "google")]
         [TestCase(false, false, false, null, "series")]
         public void a_volume_cover_is_the_first_english_source(bool artifact, bool mangaDex, bool google, string expectedUrl, string expectedSource)
         {
@@ -744,15 +744,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             volume.CoverUrl.Should().Be(expectedUrl);
             volume.CoverSource.Should().Be(expectedSource);
 
-            // The title search never runs just to find a cover (spec §10): every row has an
-            // accepted ISBN blurb, a page count, a date and an ISBN.
+            // The title search runs for data the ISBN record left missing, and (2026-11-28) for a Google thumbnail
+            // cover; none of these rows has one, so it never runs here.
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume(It.IsAny<string>(), It.IsAny<int>()), Times.Never());
         }
 
         [TestCase(true, true, true, MangaDexCover, "mangadex-en")]
-        [TestCase(false, true, true, GoogleCover, "google")]      // a large Google scan beats the catalogue's ~500 px cover (2026-10-18)
+        [TestCase(false, true, true, GoogleCover + "&fife=w800", "google")]      // a large Google scan beats the catalogue's ~500 px cover (2026-10-18), asked at poster size (2026-11-28)
         [TestCase(false, true, false, OpenLibraryCover, "opentome")]
-        [TestCase(false, false, true, GoogleCover, "google")]
+        [TestCase(false, false, true, GoogleCover + "&fife=w800", "google")]
         [TestCase(false, false, false, AniListCover, "anilist")]
         public void the_poster_is_the_english_volume_one_cover(bool mangaDex, bool artifact, bool google, string expectedUrl, string expectedSource)
         {
@@ -775,10 +775,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         // A scan is the poster as declared. A thumbnail is the poster too (2026-09-24, reversing finding
         // #1 of the 2026-09-16 review): asked with fife=w800 it is the same English cover at the size
         // Google holds (300×450 catalogue, 800 px publisher) — no longer a 128 px blur, and it outranks
-        // AniList's Japanese art. The volume row keeps the URL the record declared.
-        [TestCase("small", "google", GoogleCover)]
-        [TestCase("medium", "google", GoogleCover)]
-        [TestCase("large", "google", GoogleCover)]
+        // AniList's Japanese art. Since 2026-11-28 a scan is asked at poster size too, poster and volume row
+        // alike: 119 of a real library's 238 "publisher" covers were served at 128 px at every zoom while
+        // fife=w800 returned the 800 px scan, and a catalogue thumbnail on a volume row was 128 px.
+        [TestCase("small", "google", GoogleCover + "&fife=w800")]
+        [TestCase("medium", "google", GoogleCover + "&fife=w800")]
+        [TestCase("large", "google", GoogleCover + "&fife=w800")]
         [TestCase("thumbnail", "google-thumbnail", GoogleCover + "&fife=w800")]
         [TestCase("smallThumbnail", "google-thumbnail", GoogleCover + "&fife=w800")]
         public void the_google_volume_one_cover_makes_the_poster_before_anilist(string coverSize, string expectedSource, string expectedUrl)
@@ -791,15 +793,30 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.PosterSource.Should().Be(expectedSource);
             series.CoverUrl.Should().Be(expectedUrl);
             series.PosterFellBackOnMiss.Should().BeFalse();
-            series.Volumes.Single().CoverUrl.Should().Be(GoogleCover);
+            series.Volumes.Single().CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             series.Volumes.Single().CoverSource.Should().Be("google");
+        }
+
+        // The volume row's Google cover, scan or thumbnail, on either Google path, is asked at poster size (2026-11-28).
+        [TestCase(GoogleCover, "large", GoogleCover + "&fife=w800")]
+        [TestCase(PublisherThumbnail, "large", "https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE722sjn6wpyr&source=gbs_api&fife=w800")]
+        [TestCase(CatalogueThumbnail, "thumbnail", CatalogueThumbnail + "&fife=w800")]
+        public void a_volume_cover_from_google_is_asked_at_poster_size(string recordCover, string coverSize, string expected)
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, recordCover, coverSize: coverSize);
+
+            var volume = RefreshFairyTail().Volumes.Single();
+
+            volume.CoverUrl.Should().Be(expected);
+            volume.CoverSource.Should().Be("google");
         }
 
         // The tier order with the thumbnail in it: every English source above it still wins, and
         // AniList is reached only when volume 1 has no English cover at all.
         [TestCase(true, false, false, MangaDexCover, "mangadex-en")]
         [TestCase(false, true, false, OpenLibraryCover, "opentome")]
-        [TestCase(false, false, true, GoogleCover, "google")]
+        [TestCase(false, false, true, GoogleCover + "&fife=w800", "google")]
         public void a_higher_english_source_beats_the_volume_one_thumbnail(bool mangaDex, bool artifact, bool googleScan, string expectedUrl, string expectedSource)
         {
             GivenFairyTail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null));
@@ -840,7 +857,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
             series.PosterSource.Should().Be("google-thumbnail");
             series.VolumeCoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
-            series.Volumes.Select(v => v.CoverUrl).Should().Equal(CatalogueThumbnail, null);
+            series.Volumes.Select(v => v.CoverUrl).Should().Equal(CatalogueThumbnail + "&fife=w800", null);
             series.PosterFellBackOnMiss.Should().BeFalse();
             _log.Logs.Should().Contain(l => l.StartsWith("Info|Volume metadata Fairy Tail:") && l.EndsWith("poster via google-thumbnail"));
         }
@@ -873,7 +890,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             var volume = RefreshFairyTail().Volumes.Single();
 
-            volume.CoverUrl.Should().Be(GoogleCover);
+            volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             volume.CoverSource.Should().Be("google");
             volume.Isbn13.Should().Be("9780345501332");
             volume.OverviewSource.Should().Be("title");
@@ -892,8 +909,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         // Sharp posters (2026-10-18): a medium or large Google scan of volume 1 is the poster over the
         // catalogue's cover (Open Library, ~500 px); a small one (~300 px) is not.
-        [TestCase("large", GoogleCover, "google")]
-        [TestCase("medium", GoogleCover, "google")]
+        [TestCase("large", GoogleCover + "&fife=w800", "google")]
+        [TestCase("medium", GoogleCover + "&fife=w800", "google")]
         [TestCase("small", OpenLibraryCover, "opentome")]
         [TestCase("thumbnail", OpenLibraryCover, "opentome")]
         public void a_sharp_google_scan_beats_the_catalogue_cover_for_the_poster(string coverSize, string expectedUrl, string expectedSource)
@@ -969,6 +986,125 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             MangaSeriesMetadataProvider.PosterGradeThumbnail(url).Should().Be(expected);
         }
 
+        // 2026-11-28: a Play Books record holds the 800 px scan where the ISBN record is a catalogue stub with a
+        // 128 px thumbnail (two series of a real library, every volume and the poster). The title search runs for a
+        // volume whose only cover is soft and the hit's scan replaces it; volume 1's scan is the poster.
+        [Test]
+        public void a_volume_whose_record_cover_is_a_thumbnail_runs_the_title_search_and_takes_its_scan()
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large");
+
+            var series = RefreshFairyTail();
+            var volume = series.Volumes.Single();
+
+            volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
+            volume.CoverSource.Should().Be("google");
+            series.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
+            series.PosterSource.Should().Be("google");
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 1), Times.Once());
+        }
+
+        // 2026-11-28 (the cover review): the title search's prefix test let a sibling series through -- "Fairy
+        // Tail 100 Years Quest 9" for Fairy Tail 9, "Sword Art Online Alternative Gun Gale Online, Vol. 5" for
+        // Sword Art Online 5, "Solo Leveling: Arise Volume 01" -- and the "(light novel)" tag was stripped before
+        // the compare, so a manga series took its novel's covers. A hit names THIS volume only when nothing but
+        // a volume marker sits between the series name and the number, the first number is the volume's, and
+        // the edition tag (if any) is this library's.
+        [TestCase("Fairy Tail 100 Years Quest 1")]
+        [TestCase("Fairy Tail City Hero Vol. 1")]
+        [TestCase("Fairy Tail Alternative Gun Gale Online, Vol. 1")]
+        [TestCase("Fairy Tail: Arise Volume 01")]
+        [TestCase("Fairy Tail Omnibus 1")]
+        [TestCase("Fairy Tail, Vol. 1 (light novel)")]
+        public void a_title_hit_naming_a_sibling_series_or_the_other_format_is_rejected(string hitTitle)
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: hitTitle);
+
+            var series = RefreshFairyTail();
+            var volume = series.Volumes.Single();
+
+            volume.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
+            volume.CoverSource.Should().Be("google");
+            series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
+        }
+
+        [TestCase("Fairy Tail, Vol. 1")]
+        [TestCase("Fairy Tail 1")]
+        [TestCase("Fairy Tail Vol. 1: The Dragon's Roar")]
+        [TestCase("Fairy Tail, Vol. 1 (manga)")]
+        [TestCase(null)]
+        public void a_title_hit_naming_this_volume_is_taken(string hitTitle)
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: hitTitle);
+
+            var volume = RefreshFairyTail().Volumes.Single();
+
+            volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
+            volume.CoverSource.Should().Be("google");
+        }
+
+        // beta.9 (2026-11-28): a record titled with the bare series name is volume one's record; a title naming a
+        // range or a bundle ("Vol. 1-3", "3-in-1", omnibus) squashed to a wrong number ("vol13" read as 13) and is
+        // no single volume's. A subtitle after the volume's own number is still fine.
+        [TestCase("Fairy Tail", 1, true)]
+        [TestCase("Fairy Tail", 5, false)]
+        [TestCase("Fairy Tail, Vol. 13", 13, true)]
+        [TestCase("Fairy Tail, Vol. 1-3", 13, false)]
+        [TestCase("Fairy Tail Vols. 1–3", 13, false)]
+        [TestCase("Fairy Tail 3-in-1 Edition, Vol. 1", 3, false)]
+        [TestCase("Fairy Tail, Vol. 1 Omnibus", 1, false)]
+        [TestCase("Fairy Tail Vol. 1: The Dragon's Roar", 1, true)]
+        public void a_bare_series_name_is_volume_one_and_a_bundle_is_no_volume(string hitTitle, int volumeNumber, bool expected)
+        {
+            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Fairy Tail", Enumerable.Empty<string>(), volumeNumber, false).Should().Be(expected);
+        }
+
+        // beta.9 (2026-11-28): the cover a rejected hit offered is named on the volume, so Edition.UseDbFieldsFrom
+        // does not keep it from the stored row when the poster stands in (the five hand pins of 11-28).
+        [Test]
+        public void a_rejected_title_hit_names_its_cover_on_the_volume()
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: "Fairy Tail: 100 Years Quest, Vol. 1");
+
+            var volume = RefreshFairyTail().Volumes.Single();
+
+            volume.RejectedCoverUrls.Should().ContainSingle(u => u.Contains("S7qCngEACAAJ"));
+        }
+
+        [Test]
+        public void a_title_hit_with_only_a_thumbnail_does_not_replace_the_record_thumbnail()
+        {
+            GivenFairyTail(Row(1, "9780345501332"));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
+            GivenTitleHit(1, EnglishBlurb, PublisherThumbnail, coverSize: "thumbnail");
+
+            var volume = RefreshFairyTail().Volumes.Single();
+
+            volume.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
+            volume.CoverSource.Should().Be("google");
+        }
+
+        [Test]
+        public void a_catalogue_cover_does_not_send_the_title_search()
+        {
+            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenIsbnRecord("9780345501332", EnglishBlurb, null);
+
+            var volume = RefreshFairyTail().Volumes.Single();
+
+            volume.CoverUrl.Should().Be(OpenLibraryCover);
+            volume.CoverSource.Should().Be("opentome");
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume(It.IsAny<string>(), It.IsAny<int>()), Times.Never());
+        }
+
         [Test]
         public void the_isbn_record_is_the_description_and_the_title_search_does_not_run()
         {
@@ -1032,7 +1168,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var volume = RefreshFairyTail().Volumes.Single();
 
             volume.Isbn13.Should().Be("9780345501332");
-            volume.CoverUrl.Should().Be(GoogleCover);
+            volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             volume.CoverSource.Should().Be("google");
             volume.OverviewSource.Should().Be("title");
             Mocker.GetMock<IGoogleBooksService>()
@@ -1107,7 +1243,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             vol.GoogleRejected.Should().BeFalse();
             vol.CoverSource.Should().Be("google");
-            vol.CoverUrl.Should().Be(GoogleCover);
+            vol.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             vol.OverviewSource.Should().Be("isbn");
             vol.PageCount.Should().Be(192);
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 24), Times.Never());
@@ -1202,7 +1338,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             vol.GoogleRejected.Should().BeFalse();
             vol.OverviewSource.Should().Be("isbn");
-            vol.CoverUrl.Should().Be(GoogleCover);
+            vol.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             vol.CoverSource.Should().Be("google");
         }
 
@@ -1295,7 +1431,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             series.PosterSource.Should().Be("google-thumbnail");
             series.CoverUrl.Should().Be("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE722sjn6wpyr&source=gbs_api&fife=w800");
-            series.Volumes.Single().CoverUrl.Should().Be(PublisherThumbnail);
+            series.Volumes.Single().CoverUrl.Should().Be("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE722sjn6wpyr&source=gbs_api&fife=w800");
             series.Volumes.Single().CoverSource.Should().Be("google");
         }
 
@@ -1334,7 +1470,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol.GoogleMissed.Should().BeFalse();
             vol.Overview.Should().Be(EnglishBlurb);
             vol.OverviewSource.Should().Be("isbn");
-            vol.CoverUrl.Should().Be(GoogleCover);
+            vol.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             vol.CoverSource.Should().Be("google");
             vol.PageCount.Should().Be(250);
             vol.ReleaseDate.Should().Be(new DateTime(2021, 5, 4));
@@ -1342,7 +1478,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol.Audio.Asin.Should().Be("B0EARLY");
 
             // the re-admitted volume-1 record cover is the poster tier it would have been
-            series.CoverUrl.Should().Be(GoogleCover);
+            series.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             series.PosterSource.Should().Be("google");
 
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.MarkIsbnRecordRejected(It.IsAny<string>()), Times.Never());
@@ -1377,7 +1513,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol.Overview.Should().Be(EnglishBlurb);
             vol.OverviewSource.Should().Be("isbn");
             vol.Isbn13.Should().Be(LnIsbn);
-            vol.CoverUrl.Should().Be(GoogleCover);
+            vol.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             vol.CoverSource.Should().Be("google");
         }
 
@@ -1613,7 +1749,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel, anilistId: 51479);
 
             series.PosterSource.Should().Be("google");
-            series.CoverUrl.Should().Be(GoogleCover);
+            series.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             series.Volumes.Select(v => v.CoverSource).Should().Equal("google", "opentome");
             series.Volumes.Select(v => v.OverviewSource).Should().OnlyContain(s => s == "isbn");
             Mocker.GetMock<IMangaDexService>()

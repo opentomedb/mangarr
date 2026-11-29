@@ -1,3 +1,4 @@
+using System;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using SixLabors.ImageSharp;
@@ -9,6 +10,11 @@ namespace NzbDrone.Core.MediaCover
     public interface IImageResizer
     {
         void Resize(string source, string destination, int height);
+
+        // 2026-11-28 (the cover review): true when the file is a portrait or square image at least 150 px tall --
+        // what a book cover looks like. Google answered four volumes' poster-size URLs with an 800x128 white
+        // strip and Open Library served a 60x40 "no image" placeholder; MediaCoverService deletes such a file.
+        bool IsCoverShaped(string path);
     }
 
     public class ImageResizer : IImageResizer
@@ -27,6 +33,24 @@ namespace NzbDrone.Core.MediaCover
             {
                 Quality = 92
             });
+        }
+
+        public static bool IsCoverShape(int width, int height)
+        {
+            return height >= 150 && width <= height;
+        }
+
+        public bool IsCoverShaped(string path)
+        {
+            try
+            {
+                var info = Image.Identify(path);
+                return info != null && IsCoverShape(info.Width, info.Height);
+            }
+            catch (Exception)
+            {
+                return false;   // not an image at all (an HTML error page saved as .jpg): not a cover either
+            }
         }
 
         public void Resize(string source, string destination, int height)

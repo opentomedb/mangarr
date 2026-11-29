@@ -605,6 +605,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                         .ToList();
 
                     editions.ForEach(e => e.PosterFallbackUrls = posterUrls);
+                    editions.ForEach(e => e.RejectedCoverUrls = vol.RejectedCoverUrls);   // beta.9: the keep rule skips a stored cover that is one of them
                 }
 
                 var book = new Book

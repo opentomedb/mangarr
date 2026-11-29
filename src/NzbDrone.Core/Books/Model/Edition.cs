@@ -103,6 +103,13 @@ namespace NzbDrone.Core.Books
         [MemberwiseEqualityIgnore]
         public List<string> PosterFallbackUrls { get; set; }
 
+        // beta.9 (2026-11-28): set with PosterFallbackUrls -- the covers this pass's rejected title hits offered.
+        // UseDbFieldsFrom does not keep a stored Google cover that is one of those records: the old title search
+        // took spin-off and other-format covers, and the poster-fallback rule above kept them whenever the
+        // volume's own record had no cover. Not a column.
+        [MemberwiseEqualityIgnore]
+        public List<string> RejectedCoverUrls { get; set; }
+
         // These are dynamically queried from other tables
         [MemberwiseEqualityIgnore]
         public LazyLoaded<Book> Book { get; set; }
@@ -238,7 +245,7 @@ namespace NzbDrone.Core.Books
             // stays UpToDate. A remote that did not miss Google is left as minted.
             if (CoverMissed && !Images.Any() && other.Images.Any())
             {
-                Images = other.Images;
+                Images = other.Images;   // as stored: a quota-out pass must not rewrite the row (the test says so)
             }
 
             // 2026-10-20: only the poster this pass, and the stored row has a Google cover that was
@@ -246,13 +253,30 @@ namespace NzbDrone.Core.Books
             // sources answer the same every pass, so a cover they stopped giving was withdrawn.
             else if (PosterFallbackUrls != null && other.Images.Any(i => IsKeptGoogleCover(i.Url)))
             {
-                Images = other.Images;
+                Images = AtPosterSize(other.Images);
             }
+        }
+
+        // A kept Google cover is carried in its poster-size form (2026-11-28): a cover stored before that form
+        // existed is re-downloaded at 300 / 800 px instead of staying a 128 px thumbnail -- one rewrite, then
+        // equal again. Other hosts' URLs come back unchanged.
+        private static List<MediaCover.MediaCover> AtPosterSize(List<MediaCover.MediaCover> images)
+        {
+            return images.Select(i => new MediaCover.MediaCover(i.CoverType, GoogleCoverUrls.AtPosterSize(i.Url)) { RemoteUrl = i.RemoteUrl }).ToList();
         }
 
         private bool IsKeptGoogleCover(string url)
         {
-            return url.IsNotNullOrWhiteSpace() && url.StartsWith("https://books.google.com/", StringComparison.OrdinalIgnoreCase) && !PosterFallbackUrls.Contains(url);
+            return url.IsNotNullOrWhiteSpace() && url.StartsWith("https://books.google.com/", StringComparison.OrdinalIgnoreCase) && !PosterFallbackUrls.Contains(url) && !IsRejectedCover(url);
+        }
+
+        // A stored cover that is one of the records this pass's title search rejected (beta.9, 2026-11-28) -- by Google
+        // volume id, since the stored URL may be an older form of the same cover.
+        private bool IsRejectedCover(string url)
+        {
+            var id = GoogleCoverUrls.VolumeId(url);
+
+            return id != null && RejectedCoverUrls != null && RejectedCoverUrls.Any(r => GoogleCoverUrls.VolumeId(r) == id);
         }
 
         public override void ApplyChanges(Edition other)

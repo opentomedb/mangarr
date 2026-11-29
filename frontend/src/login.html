@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="__THEME__">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -195,6 +195,100 @@
           font-size: 16px;
         }
       }
+      /* Settings -> UI -> Theme, served as <html data-theme>: dark applies the app's dark palette, auto
+         follows the OS, light is the sheet above. */
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+
+      html[data-theme="dark"] body {
+        background-color: #202020;
+        color: #ccc;
+      }
+
+      html[data-theme="dark"] .panel-body {
+        background-color: #2a2a2a;
+      }
+
+      html[data-theme="dark"] .form-input {
+        border-color: #858585;
+        background-color: #333;
+        color: #ccc;
+      }
+
+      html[data-theme="dark"] .form-input::placeholder {
+        color: #909293;
+      }
+
+      html[data-theme="dark"] .form-input:focus {
+        border-color: #66afe9;
+      }
+
+      html[data-theme="dark"] .remember-me label {
+        color: #ccc;
+      }
+
+      html[data-theme="dark"] .forgot-password,
+      html[data-theme="dark"] .forgot-password:visited {
+        color: #909293;
+      }
+
+      html[data-theme="dark"] .forgot-password:focus,
+      html[data-theme="dark"] .forgot-password:hover {
+        color: #ccc;
+      }
+
+      html[data-theme="dark"] .copy {
+        color: #909293;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html[data-theme="auto"] {
+          color-scheme: dark;
+        }
+
+        html[data-theme="auto"] body {
+          background-color: #202020;
+          color: #ccc;
+        }
+
+        html[data-theme="auto"] .panel-body {
+          background-color: #2a2a2a;
+        }
+
+        html[data-theme="auto"] .form-input {
+          border-color: #858585;
+          background-color: #333;
+          color: #ccc;
+        }
+
+        html[data-theme="auto"] .form-input::placeholder {
+          color: #909293;
+        }
+
+        html[data-theme="auto"] .form-input:focus {
+          border-color: #66afe9;
+        }
+
+        html[data-theme="auto"] .remember-me label {
+          color: #ccc;
+        }
+
+        html[data-theme="auto"] .forgot-password,
+        html[data-theme="auto"] .forgot-password:visited {
+          color: #909293;
+        }
+
+        html[data-theme="auto"] .forgot-password:focus,
+        html[data-theme="auto"] .forgot-password:hover {
+          color: #ccc;
+        }
+
+        html[data-theme="auto"] .copy {
+          color: #909293;
+        }
+      }
+
     </style>
   </head>
 

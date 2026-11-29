@@ -5,7 +5,7 @@ namespace NzbDrone.Core.MediaCover
 {
     public interface ICoverExistsSpecification
     {
-        bool AlreadyExists(DateTime? serverModifiedDate, long? serverContentLength, string localPath);
+        bool AlreadyExists(DateTime? serverModifiedDate, long? serverContentLength, string localPath, string url);
     }
 
     public class CoverAlreadyExistsSpecification : ICoverExistsSpecification
@@ -17,7 +17,7 @@ namespace NzbDrone.Core.MediaCover
             _diskProvider = diskProvider;
         }
 
-        public bool AlreadyExists(DateTime? serverModifiedDate, long? serverContentLength, string localPath)
+        public bool AlreadyExists(DateTime? serverModifiedDate, long? serverContentLength, string localPath, string url)
         {
             if (!_diskProvider.FileExists(localPath))
             {
@@ -38,7 +38,14 @@ namespace NzbDrone.Core.MediaCover
                 return lastModifiedLocal.Value.ToUniversalTime() == serverModifiedDate.Value.ToUniversalTime();
             }
 
-            return false;
+            // A server that offers nothing to compare cannot say the file changed (beta.9, 2026-11-28): archive.org,
+            // which serves about half of Open Library's covers, answers chunked with no Last-Modified, so the cover
+            // was downloaded again on every refresh. The stored download recorded the URL it came from in
+            // `<cover>.source`; the file is current when it came from this URL. Another URL (the 500 px -L variant
+            // moved to the original), or no record (stored before beta.9), downloads once more.
+            var sourcePath = localPath + ".source";
+
+            return _diskProvider.FileExists(sourcePath) && _diskProvider.ReadAllText(sourcePath) == url;
         }
     }
 }

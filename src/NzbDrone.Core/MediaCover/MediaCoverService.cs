@@ -153,11 +153,11 @@ namespace NzbDrone.Core.MediaCover
                 {
                     var serverFileHeaders = GetServerHeaders(cover.Url);
 
-                    alreadyExists = _coverExistsSpecification.AlreadyExists(serverFileHeaders.LastModified, GetContentLength(serverFileHeaders), fileName);
+                    alreadyExists = _coverExistsSpecification.AlreadyExists(serverFileHeaders.LastModified, GetContentLength(serverFileHeaders), fileName, cover.Url);
 
-                    if (!alreadyExists)
+                    if (!alreadyExists && !DownloadCover(author, cover, serverFileHeaders.LastModified ?? DateTime.Now))
                     {
-                        DownloadCover(author, cover, serverFileHeaders.LastModified ?? DateTime.Now);
+                        continue;
                     }
                 }
                 catch (HttpException e)
@@ -214,11 +214,11 @@ namespace NzbDrone.Core.MediaCover
                 {
                     var serverFileHeaders = GetServerHeaders(cover.Url);
 
-                    alreadyExists = _coverExistsSpecification.AlreadyExists(serverFileHeaders.LastModified, GetContentLength(serverFileHeaders), fileName);
+                    alreadyExists = _coverExistsSpecification.AlreadyExists(serverFileHeaders.LastModified, GetContentLength(serverFileHeaders), fileName, cover.Url);
 
-                    if (!alreadyExists)
+                    if (!alreadyExists && !DownloadBookCover(book, cover, serverFileHeaders.LastModified ?? DateTime.Now))
                     {
-                        DownloadBookCover(book, cover, serverFileHeaders.LastModified ?? DateTime.Now);
+                        continue;
                     }
                 }
                 catch (HttpException e)
@@ -236,38 +236,52 @@ namespace NzbDrone.Core.MediaCover
             }
         }
 
-        private void DownloadCover(Author author, MediaCover cover, DateTime lastModified)
+        private bool DownloadCover(Author author, MediaCover cover, DateTime lastModified)
         {
             var fileName = GetCoverPath(author.Id, MediaCoverEntity.Author, cover.CoverType, cover.Extension);
 
-            _logger.Info("Downloading {0} for {1} {2}", cover.CoverType, author, cover.Url);
-            _httpClient.DownloadFile(cover.Url, fileName, USER_AGENT);
-
-            try
-            {
-                _diskProvider.FileSetLastWriteTime(fileName, lastModified);
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to set modified date for {0} image for author {1}", cover.CoverType, author);
-            }
+            return DownloadCoverFile(cover, fileName, lastModified, author);
         }
 
-        private void DownloadBookCover(Book book, MediaCover cover, DateTime lastModified)
+        private bool DownloadBookCover(Book book, MediaCover cover, DateTime lastModified)
         {
             var fileName = GetCoverPath(book.Id, MediaCoverEntity.Book, cover.CoverType, cover.Extension, null);
 
-            _logger.Info("Downloading {0} for {1} {2}", cover.CoverType, book, cover.Url);
-            _httpClient.DownloadFile(cover.Url, fileName, USER_AGENT);
+            return DownloadCoverFile(cover, fileName, lastModified, book);
+        }
+
+        // The download lands beside the stored file and replaces it only once it is cover-shaped (beta.9, 2026-11-28).
+        // Google answered four volumes' poster-size URLs with an 800x128 white strip and Open Library served its 60x40
+        // "no image" placeholder; 1073 dropped those after the fact, over the cover the volume had. A dropped download
+        // leaves the stored cover and its resized variants untouched (the UI shows them, or its placeholder) and the
+        // exists-check is unchanged, so the next refresh tries the URL anew. False = nothing new was stored.
+        private bool DownloadCoverFile(MediaCover cover, string fileName, DateTime lastModified, object owner)
+        {
+            var newFileName = fileName + ".new";
+
+            _logger.Info("Downloading {0} for {1} {2}", cover.CoverType, owner, cover.Url);
+            _httpClient.DownloadFile(cover.Url, newFileName, USER_AGENT);
+
+            if (!_resizer.IsCoverShaped(newFileName))
+            {
+                _logger.Warn("Dropped {0} for {1}: not cover-shaped ({2})", cover.CoverType, owner, cover.Url);
+                _diskProvider.DeleteFile(newFileName);
+                return false;
+            }
+
+            _diskProvider.MoveFile(newFileName, fileName, true);
 
             try
             {
+                _diskProvider.WriteAllText(fileName + ".source", cover.Url);   // read by the exists-check when the server offers nothing to compare (beta.9)
                 _diskProvider.FileSetLastWriteTime(fileName, lastModified);
             }
             catch (Exception ex)
             {
-                _logger.Debug(ex, "Unable to set modified date for {0} image for book {1}", cover.CoverType, book);
+                _logger.Debug(ex, "Unable to set modified date for {0} image for {1}", cover.CoverType, owner);
             }
+
+            return true;
         }
 
         private void EnsureResizedCovers(Author author, MediaCover cover, bool forceResize, Book book = null)
@@ -352,7 +366,11 @@ namespace NzbDrone.Core.MediaCover
 
             if (range == null)
             {
-                return null;
+                // A server that ignores the one-byte range answers the whole file with a Content-Length and no
+                // Content-Range (Open Library, for a cover it still serves itself): that length is the file's
+                // size and must be compared, or a cover whose URL moved from the 500 px -L variant to the
+                // original -- same Last-Modified, the upload's -- is never re-downloaded (2026-11-28).
+                return headers.ContentLength > 0 ? headers.ContentLength : null;
             }
 
             var split = range.Split('/');

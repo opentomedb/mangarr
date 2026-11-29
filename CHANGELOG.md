@@ -3,6 +3,75 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.9
+
+### Upgrading
+
+- The first refresh of each series after upgrading downloads its Google covers once more: the
+  poster-size form is a new URL, so each cover is fetched at the new size during the series' next
+  scheduled refresh, within the daily Google quota. The Open Library covers that archive.org serves are
+  fetched once more too, so the source record below exists for them. A download the new shape check
+  turns away leaves the stored cover in place. Downgrading afterwards does not restore the previous
+  image files.
+
+### Covers
+
+- **Sharper covers from Google Books.** A volume's Google cover, scan or catalogue thumbnail, is now
+  fetched at poster size (the `fife=w800` form the series poster has used since September) instead of
+  the URL the record declares. Measured on a real library: 304 volume covers were 128 px catalogue
+  thumbnails (300 px at poster size), and 119 "publisher scan" covers were served at 128 px at every
+  zoom while the poster-size form returned the 800 px scan. Existing covers update on the series'
+  next refresh.
+- **Catalogue covers at their original size.** The OpenTome catalogue now carries Open Library
+  covers as the original upload instead of the 500 px "L" variant (half of a real library's sample
+  were 600 px or wider as uploaded). Mangarr picks that up with its next catalogue update and the
+  series' next refresh.
+- **The ebook record's scan where the catalogue record has only a thumbnail.** Google's catalogue
+  record for a volume often holds a 128 px thumbnail while the Play Books record of the same volume
+  holds the 800 px scan. Mangarr only looked that record up when a volume was missing data; it now
+  also looks it up when a volume's cover is a Google thumbnail and takes the scan, so a series like
+  that gets sharp volume covers and a sharp poster (volume one's). One lookup per such volume,
+  cached, within the daily Google quota.
+- **A title search no longer takes a spin-off's or the other format's cover.** Google's title search
+  accepted any record whose title began with the series name, so Fairy Tail volumes took 100 Years
+  Quest and City Hero covers, Sword Art Online took Alternative Gun Gale Online, Solo Leveling took
+  Solo Leveling: Arise, and a manga series took its light novel's covers because the "(light novel)"
+  tag was stripped before comparing. A hit now has to name this volume: nothing but a volume marker
+  between the series name and the number, the number the volume's own, and an edition tag, if any,
+  of this library's format. A record titled with the bare series name counts as volume one's only,
+  and a title naming a range or a bundle ("Vol. 1-3", "3-in-1", omnibus) is no single volume's.
+- **A spin-off cover the old search stored is no longer kept.** A refresh that ends with only the
+  series poster for a volume keeps the Google cover it already had, so that a volume Google's search
+  no longer finds keeps its sharp cover. That rule also kept the wrong covers the old search had
+  taken whenever the volume's own record has no cover. The cover a rejected hit offered is now
+  remembered for the pass, and a stored cover that is the same Google record is replaced by the
+  poster instead, so a library upgrading from beta.8 sheds those covers on its own.
+- **A download that is not cover-shaped is dropped.** A landscape image or one under 150 px tall (the
+  800x128 white strip Google answers for some records, Open Library's 60x40 placeholder) is checked
+  before it replaces the file on disk and discarded instead of being shown as the cover. A volume
+  that had a good cover keeps it; one that had none shows the placeholder until the next refresh
+  tries anew.
+- **An Open Library cover served by archive.org is no longer downloaded on every refresh.** About
+  half of a library's Open Library covers redirect to archive.org, whose response carries no size or
+  date, so the check that decides whether the stored file is current could never say yes and fetched
+  the cover again each refresh (since the first Open Library covers). A stored cover now records the
+  URL it came from beside the file, and a server that offers nothing to compare counts the file as
+  current when it came from the same URL. A cover whose URL changed still downloads.
+- **A Google cover kept from the stored row is kept at poster size.** When a refresh ends with only the
+  series poster for a volume, Mangarr keeps the Google cover it already had rather than downgrading;
+  that kept cover now carries the poster-size form too, so one stored before that form existed is
+  re-downloaded at 300 or 800 px instead of staying a 128 px thumbnail.
+- **A cover whose source changed is re-downloaded.** The "already have it" check compared sizes
+  only when the server answered a one-byte range request with a Content-Range; Open Library answers
+  the whole file for covers it still serves itself, so the check fell back to the modification date,
+  which the 500 px copy and the original share, and the original was never fetched. The plain
+  Content-Length is compared now.
+
+### UI
+
+- **The login page follows the theme.** Settings → UI → Theme now applies to the sign-in page as
+  well: dark uses the app's dark palette, auto follows the device, light stays as it was.
+
 ## 0.1.0-beta.8
 
 ### Naming

@@ -27,6 +27,11 @@ namespace Readarr.Http.Frontend.Mappers
         protected string HtmlPath;
         protected string UrlBase;
 
+        // The UI theme (auto | light | dark) for a page served before the app loads: login.html reads
+        // __THEME__ into <html data-theme>. Read per request, so a settings change shows at once.
+        protected Func<string> Theme;
+        private string _generatedTheme;
+
         protected override Stream GetContentStream(string filePath)
         {
             var text = GetHtmlText();
@@ -41,7 +46,16 @@ namespace Readarr.Http.Frontend.Mappers
 
         protected string GetHtmlText()
         {
-            if (RuntimeInfo.IsProduction && _generatedContent != null)
+            // The value lands in an HTML attribute: only the three settings values are substituted, anything
+            // else (a hand-edited config.xml) is "auto".
+            var theme = Theme?.Invoke();
+
+            if (theme != null && theme != "light" && theme != "dark")
+            {
+                theme = "auto";
+            }
+
+            if (RuntimeInfo.IsProduction && _generatedContent != null && _generatedTheme == theme)
             {
                 return _generatedContent;
             }
@@ -67,7 +81,13 @@ namespace Readarr.Http.Frontend.Mappers
 
             text = text.Replace("__URL_BASE__", UrlBase);
 
+            if (theme != null)
+            {
+                text = text.Replace("__THEME__", theme);
+            }
+
             _generatedContent = text;
+            _generatedTheme = theme;
 
             return _generatedContent;
         }
