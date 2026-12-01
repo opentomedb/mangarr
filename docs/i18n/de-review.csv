@@ -1107,7 +1107,7 @@ SearchAllMissingMessageText,missing,,Are you sure you want to search for all {to
 SearchAudiobook,missing,,Search Audiobook,,,,Hörbuch suchen,
 SearchAudiobookTooltip,missing,,Search for the audiobook of this volume,,,,Nach dem Hörbuch dieses Bandes suchen,
 SearchBook,vocab glossary:volume stale,Search Book,Search Volume,,Buch suchen,,Band suchen,
-SearchBoxPlaceHolder,stale,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Berserk, One Piece, Chainsaw Man",,"z.B Krieg und Frieden, goodreads:656, isbn:067003469X, asin:B00JCDK5ME",,"z. B. Berserk, One Piece, Chainsaw Man",
+SearchBoxPlaceHolder,stale,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Furor, One Piece, Sawblade Man",,"z.B Krieg und Frieden, goodreads:656, isbn:067003469X, asin:B00JCDK5ME",,"z. B. Furor, One Piece, Sawblade Man",
 SearchEbook,missing,,Search Ebook,,,,E-Book suchen,
 SearchEbookTooltip,missing,,Search for the ebook of this volume,,,,Nach dem E-Book dieses Bandes suchen,
 SearchFiltered,upstream,,Search Filtered,,Suche gefilterte,,Gefilterte suchen,"upstream fix (fix round 1, I2)"

@@ -1827,7 +1827,7 @@
     "SearchAudiobook": "オーディオブックを検索",
     "SearchAudiobookTooltip": "この巻のオーディオブックを検索します",
     "SearchBook": "巻を検索",
-    "SearchBoxPlaceHolder": "例：Berserk、One Piece、Chainsaw Man",
+    "SearchBoxPlaceHolder": "例：One Piece、Naruto、Bleach",
     "SearchEbook": "電子書籍を検索",
     "SearchEbookTooltip": "この巻の電子書籍を検索します",
     "SearchForAllCutoffUnmetBooks": "カットオフ未達の巻をすべて検索",

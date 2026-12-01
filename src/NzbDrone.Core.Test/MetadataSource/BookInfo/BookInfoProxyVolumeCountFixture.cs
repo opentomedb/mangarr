@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             // Gyo: AniList + MangaUpdates both FINISHED = 2; MangaDex aggregate / indexer over-count.
             Count(0, "FINISHED", 2, 2, 7, 3).Should().Be(2);
 
-            // Chainsaw Man.
+            // Sawblade Man.
             Count(0, "FINISHED", 24, 24, 0, 19).Should().Be(24);
         }
 
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void mangaupdates_supplies_count_for_ongoing_series()
         {
-            // Dandadan: AniList volumes null (RELEASING); MangaUpdates "24 Volumes (Ongoing)".
+            // Zanzazan: AniList volumes null (RELEASING); MangaUpdates "24 Volumes (Ongoing)".
             Count(0, "RELEASING", null, 24, 5, 8).Should().Be(24);
         }
 

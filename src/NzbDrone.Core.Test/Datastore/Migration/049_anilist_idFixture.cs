@@ -13,15 +13,15 @@ namespace NzbDrone.Core.Test.Datastore.Migration
         {
             var db = WithMigrationTestDb(c =>
             {
-                // A live manga row as it is on the dev server before this migration (the wrong Fairy Tail).
+                // A live manga row as it is on the dev server before this migration (the wrong Elfin Trail).
                 c.Insert.IntoTable("AuthorMetadata").Row(new
                 {
-                    ForeignAuthorId = "local-fairy-tail",
-                    TitleSlug = "local-fairy-tail",
-                    Name = "Fairy Tail",
-                    SortName = "fairy tail",
-                    NameLastFirst = "Fairy Tail",
-                    SortNameLastFirst = "fairy tail",
+                    ForeignAuthorId = "local-elfin-trail",
+                    TitleSlug = "local-elfin-trail",
+                    Name = "Elfin Trail",
+                    SortName = "elfin trail",
+                    NameLastFirst = "Elfin Trail",
+                    SortNameLastFirst = "elfin trail",
                     Status = 1,
                     Images = "[{\"url\":\"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx128087-x.jpg\",\"coverType\":\"poster\"}]",
                     Overview = "Pantsu Agerune chapter list",
@@ -32,12 +32,12 @@ namespace NzbDrone.Core.Test.Datastore.Migration
                 // A light-novel row (048 shape: same table, suffixed id).
                 c.Insert.IntoTable("AuthorMetadata").Row(new
                 {
-                    ForeignAuthorId = "local-sword-art-online~ln",
-                    TitleSlug = "local-sword-art-online~ln",
-                    Name = "Sword Art Online",
-                    SortName = "sword art online",
-                    NameLastFirst = "Sword Art Online",
-                    SortNameLastFirst = "sword art online",
+                    ForeignAuthorId = "local-blade-arc-online~ln",
+                    TitleSlug = "local-blade-arc-online~ln",
+                    Name = "Blade Arc Online",
+                    SortName = "blade arc online",
+                    NameLastFirst = "Blade Arc Online",
+                    SortNameLastFirst = "blade arc online",
                     Status = 0,
                     Images = "[]",
                     Aliases = "[]",
@@ -50,15 +50,15 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             rows.Should().HaveCount(2);
             rows.Should().OnlyContain(r => r.AniListId == null);
 
-            rows[0].ForeignAuthorId.Should().Be("local-fairy-tail");
-            rows[0].Name.Should().Be("Fairy Tail");
+            rows[0].ForeignAuthorId.Should().Be("local-elfin-trail");
+            rows[0].Name.Should().Be("Elfin Trail");
             rows[0].Overview.Should().Be("Pantsu Agerune chapter list");
             rows[0].Aliases.Should().Be("[\"Pantsu Agerune\",\"Kenkyuu tte Muzukashii\"]");
             rows[0].TotalVolumes.Should().Be(63);
             rows[0].Images.Should().Contain("bx128087");
 
-            rows[1].ForeignAuthorId.Should().Be("local-sword-art-online~ln");
-            rows[1].Name.Should().Be("Sword Art Online");
+            rows[1].ForeignAuthorId.Should().Be("local-blade-arc-online~ln");
+            rows[1].Name.Should().Be("Blade Arc Online");
             rows[1].TotalVolumes.Should().Be(28);
             rows[1].Images.Should().Be("[]");
             rows[1].Aliases.Should().Be("[]");

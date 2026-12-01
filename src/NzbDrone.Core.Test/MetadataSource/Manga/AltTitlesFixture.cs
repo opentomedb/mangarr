@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var ani = new AniListSeries
             {
                 RomajiTitle = "Kaijuu 8-gou",
-                EnglishTitle = "Kaiju No. 8",
+                EnglishTitle = "Golem No. 8",
                 Synonyms = new List<string>
                 {
                     "Monster #8",
@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
                 }
             };
 
-            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Kaiju No. 8", ani);
+            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Golem No. 8", ani);
 
             titles.Should().Equal("Kaijuu 8-gou", "Monster #8");
         }
@@ -35,13 +35,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var ani = new AniListSeries
             {
-                RomajiTitle = "Boku no Hero Academia",
-                Synonyms = new List<string> { "MY HERO ACADEMIA", "My  Hero-Academia" }
+                RomajiTitle = "Boku no Champion Institute",
+                Synonyms = new List<string> { "MY CHAMPION INSTITUTE", "My  Champion-Institute" }
             };
 
-            var titles = MangaSeriesMetadataProvider.BuildAltTitles("My Hero Academia", ani);
+            var titles = MangaSeriesMetadataProvider.BuildAltTitles("My Champion Institute", ani);
 
-            titles.Should().Equal("Boku no Hero Academia");
+            titles.Should().Equal("Boku no Champion Institute");
         }
 
         // Review F3 (2026-09-24): TitleFold makes "Ranma 1/2" key like "Ranma ½", but the parser's
@@ -76,14 +76,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var ani = new AniListSeries
             {
-                RomajiTitle = "Re:Zero kara Hajimeru Isekai Seikatsu",
-                EnglishTitle = "Re:ZERO -Starting Life in Another World-"
+                RomajiTitle = "Re:Dawn kara Hajimeru Isekai Seikatsu",
+                EnglishTitle = "Re:DAWN -Starting Life in Another World-"
             };
 
-            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Re:Zero", ani);
+            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Re:Dawn", ani);
 
-            titles[0].Should().Be("Re:ZERO -Starting Life in Another World-");
-            titles[1].Should().Be("Re:Zero kara Hajimeru Isekai Seikatsu");
+            titles[0].Should().Be("Re:DAWN -Starting Life in Another World-");
+            titles[1].Should().Be("Re:Dawn kara Hajimeru Isekai Seikatsu");
         }
 
         [Test]
@@ -91,12 +91,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var ani = new AniListSeries
             {
-                RomajiTitle = "Sword Art Online",
-                EnglishTitle = "Sword Art Online",
+                RomajiTitle = "Blade Arc Online",
+                EnglishTitle = "Blade Arc Online",
                 Synonyms = new List<string> { "S.A.O" }
             };
 
-            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Sword Art Online", ani);
+            var titles = MangaSeriesMetadataProvider.BuildAltTitles("Blade Arc Online", ani);
 
             titles.Should().Equal("S.A.O");
         }

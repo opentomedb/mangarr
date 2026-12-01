@@ -27,8 +27,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _remoteBook = new RemoteBook
             {
-                Author = new Author { Id = 3, Name = "KonoSuba" },
-                Release = new ReleaseInfo { Title = "KonoSuba Vol. 1 [EPUB]" },
+                Author = new Author { Id = 3, Name = "SoraKiba" },
+                Release = new ReleaseInfo { Title = "SoraKiba Vol. 1 [EPUB]" },
                 MediaType = MediaType.Ebook,
                 Books = new List<Book>
                 {

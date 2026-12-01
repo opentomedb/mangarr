@@ -27,8 +27,8 @@ namespace NzbDrone.Core.Test.MediaFiles
         [SetUp]
         public void Setup()
         {
-            _author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Mushoku Tensei", ForeignAuthorId = "local-mushoku-tensei~ln" } };
-            _book = new Book { Id = 12, Title = "Mushoku Tensei Vol. 1", VolumeNumber = 1, Author = _author };
+            _author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Rokushin Tensa", ForeignAuthorId = "local-rokushin-tensa~ln" } };
+            _book = new Book { Id = 12, Title = "Rokushin Tensa Vol. 1", VolumeNumber = 1, Author = _author };
 
             Mocker.GetMock<IAdoptedAudioSyncService>()
                 .Setup(s => s.Sync(It.IsAny<Author>(), It.IsAny<List<BookFile>>(), out It.Ref<string>.IsAny))
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
         private BookImportedEvent GivenEvent(List<BookFile> imported, LibraryType library = LibraryType.LightNovel)
         {
-            _author.Metadata.Value.ForeignAuthorId = library == LibraryType.LightNovel ? "local-mushoku-tensei~ln" : "local-mushoku-tensei";
+            _author.Metadata.Value.ForeignAuthorId = library == LibraryType.LightNovel ? "local-rokushin-tensa~ln" : "local-rokushin-tensa";
 
             return new BookImportedEvent(_author, _book, imported, new List<BookFile>(), true, null);
         }
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void a_grabbed_audiobooks_homed_row_scans_and_then_attempts_the_sync()
         {
-            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
+            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
 
             Subject.HandleAsync(GivenEvent(new List<BookFile> { file }));
 
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void the_shared_book_file_instances_in_the_event_are_never_mutated()
         {
-            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
+            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
 
             Subject.HandleAsync(GivenEvent(new List<BookFile> { file }));
 
@@ -115,7 +115,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         public void a_failed_scan_request_is_a_warning_and_the_sync_is_still_attempted()
         {
             Mocker.GetMock<IAudiobookshelfClient>().Setup(s => s.ScanLibrary()).Throws(new InvalidOperationException("500"));
-            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
+            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
 
             Assert.DoesNotThrow(() => Subject.HandleAsync(GivenEvent(new List<BookFile> { file })));
 
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             Mocker.GetMock<IAdoptedAudioSyncService>()
                 .Setup(s => s.Sync(It.IsAny<Author>(), It.IsAny<List<BookFile>>(), out It.Ref<string>.IsAny))
                 .Throws(new InvalidOperationException("ABS is down"));
-            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
+            var file = new BookFile { Id = 1, Path = "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b", Home = FileHome.Audiobooks, Adopted = false };
 
             Assert.DoesNotThrow(() => Subject.HandleAsync(GivenEvent(new List<BookFile> { file })));
 

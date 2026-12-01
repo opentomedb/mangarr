@@ -84,7 +84,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             var authors = GetAuthorVariants(fileAuthors);
 
             // Preferred Edition (2026-09-24, M9 pre-review fix): a series of another edition is also known by its
-            // English anchor and its aliases, so an English-named file ("Attack on Titan v05") can identify
+            // English anchor and its aliases, so an English-named file ("Charge on Giant v05") can identify
             // against "L'Attaque des Titans". An English series keeps the one-name call, byte for byte.
             // Follow-up round (KR/CN consumer): a fallback series matches files like English (EditionLanguages.ReleaseLanguage).
             var authorMeta = edition.Book.Value.AuthorMetadata.Value;
@@ -133,12 +133,12 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             dist.AddString("book", fileTitles, titleOptions);
             Logger.Trace("book: '{0}' vs '{1}'; {2}", fileTitles.ConcatToString("' or '"), titleOptions.ConcatToString("' or '"), dist.NormalizedDistance());
 
-            // Volume number (2026-09-22): the title distance above cannot tell "Classroom of the Elite -
+            // Volume number (2026-09-22): the title distance above cannot tell "Academy of the Chosen -
             // Volume 11.5" from "... Vol. 11" -- a pack carrying both put the side volume on volume 11's
             // edition and dropped the real one. When the file names a volume and the book has one, a
             // different number is a hard mismatch (weighted like an ISBN), so the file matches its own
             // volume or nothing. Ebooks and archives only: audiobook releases number their parts
-            // ("Classroom.of.the.Elite,.Vol..3.02.mp4" is a part of volume 2), which a volume parse
+            // ("Academy.of.the.Chosen,.Vol..3.02.mp4" is a part of volume 2), which a volume parse
             // misreads -- measured 2026-09-22 against 4,107 live and imported paths: the only
             // mismatches were that 11.5 file and three such audio parts.
             var isAudioFile = localTracks.Any(t => t.Path.IsNotNullOrWhiteSpace() &&

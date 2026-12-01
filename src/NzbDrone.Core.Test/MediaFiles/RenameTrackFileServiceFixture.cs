@@ -134,7 +134,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var edition = Builder<Edition>.CreateNew().Build();
 
             var entry = _trackFiles[0];
-            entry.Path = "/lightnovels/Sword Art Online/Sword Art Online - Vol. 1/Sword Art Online - Vol 001.epub";
+            entry.Path = "/lightnovels/Blade Arc Online/Blade Arc Online - Vol. 1/Blade Arc Online - Vol 001.epub";
             entry.Edition = edition;
             entry.EditionId = edition.Id;
 
@@ -146,7 +146,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 EditionId = edition.Id,
                 Home = FileHome.Calibre,
                 CalibreId = 12,
-                Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub"
+                Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub"
             };
 
             var audio = new BookFile
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Edition = edition,
                 EditionId = edition.Id,
                 Home = FileHome.Audiobooks,
-                Path = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3/Sword Art Online - Vol 003.m4b"
+                Path = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3/Blade Arc Online - Vol 003.m4b"
             };
 
             var files = new List<BookFile> { entry, calibre, audio };
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Mocker.GetMock<IBuildFileNames>()
                   .Setup(s => s.BuildBookFilePath(It.IsAny<Author>(), It.IsAny<Edition>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<FileHome>()))
-                  .Returns<Author, Edition, string, string, FileHome>((a, e, name, ext, home) => "/lightnovels/Sword Art Online/" + name + ext);
+                  .Returns<Author, Edition, string, string, FileHome>((a, e, name, ext, home) => "/lightnovels/Blade Arc Online/" + name + ext);
 
             return files;
         }

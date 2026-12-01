@@ -122,44 +122,44 @@ namespace NzbDrone.Core.Test.MetadataSource
             return new HttpResponse(request, new HttpHeader { ContentType = "application/json" }, Json.ToJson(new { Data = data }));
         }
 
-        private void GivenFairyTailPage()
+        private void GivenElfinTrailPage()
         {
             // Audit §3: rank 0 is "Pantsu Agerune" (MANGA, 1 volume, popularity 39), a hentai
-            // anthology whose synonym list is its chapter titles — one of them "Fairy Tail".
-            Given("Fairy Tail",
-                M(128087, "Pantsu Agerune", null, Manga, Finished, 1, 39, "Fairy Tail", "Kenkyuu tte Muzukashii", "Ayaka wa Goukakuken"),
-                M(30598, "FAIRY TAIL", "Fairy Tail", Manga, Finished, 63, 57000),
-                M(80035, "FAIRY TAIL ZERO", "Fairy Tail Zero", Manga, Finished, 1, 8000),
-                M(103551, "FAIRY TAIL: 100 Years Quest", "Fairy Tail: 100 Years Quest", Manga, Releasing, null, 20000));
+            // anthology whose synonym list is its chapter titles — one of them "Elfin Trail".
+            Given("Elfin Trail",
+                M(128087, "Pantsu Agerune", null, Manga, Finished, 1, 39, "Elfin Trail", "Kenkyuu tte Muzukashii", "Ayaka wa Goukakuken"),
+                M(30598, "ELFIN TRAIL", "Elfin Trail", Manga, Finished, 63, 57000),
+                M(80035, "ELFIN TRAIL ZERO", "Elfin Trail Zero", Manga, Finished, 1, 8000),
+                M(103551, "ELFIN TRAIL: 100 Years Quest", "Elfin Trail: 100 Years Quest", Manga, Releasing, null, 20000));
         }
 
         // ---- the seven audited entries ----
         [Test]
-        public void fairy_tail_binds_the_serial_not_the_anthology_carrying_its_name_as_a_synonym()
+        public void elfin_trail_binds_the_serial_not_the_anthology_carrying_its_name_as_a_synonym()
         {
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
-            var series = Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases);
+            var series = Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases);
 
             series.Id.Should().Be(30598);
             series.MatchedVia.Should().Be("primary");
-            series.EnglishTitle.Should().Be("Fairy Tail");
+            series.EnglishTitle.Should().Be("Elfin Trail");
             series.Volumes.Should().Be(63);
             series.CoverImageUrl.Should().Be(Cover(30598));
-            series.Description.Should().Be("About Fairy Tail\nSecond line.");
+            series.Description.Should().Be("About Elfin Trail\nSecond line.");
         }
 
         // KR/CN piece 2 (2026-10-02, M4): the page and the by-id read carry AniList's countryOfOrigin.
         [Test]
         public void country_of_origin_is_read_from_the_page_and_by_id()
         {
-            var korean = M(105398, "Na Honjaman Level Up", "Solo Leveling", Manga, Finished, 14, 150000);
+            var korean = M(105398, "Na Honjaman Level Up", "Lone Ascension", Manga, Finished, 14, 150000);
             korean.CountryOfOrigin = "KR";
-            Given("Solo Leveling", korean);
+            Given("Lone Ascension", korean);
 
-            Subject.FindSeries("Solo Leveling", LibraryType.Manga, 14, NoAliases).CountryOfOrigin.Should().Be("KR");
+            Subject.FindSeries("Lone Ascension", LibraryType.Manga, 14, NoAliases).CountryOfOrigin.Should().Be("KR");
             Subject.GetById(105398).CountryOfOrigin.Should().Be("KR");
-            Subject.Candidates("Solo Leveling", LibraryType.Manga).Single().CountryOfOrigin.Should().Be("KR");
+            Subject.Candidates("Lone Ascension", LibraryType.Manga).Single().CountryOfOrigin.Should().Be("KR");
 
             // The query asks for the field; without it a live AniList sends nothing.
             _requests.Should().OnlyContain(r => r.Query.Contains("countryOfOrigin"));
@@ -168,74 +168,74 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_manhwa_lines_search_never_binds_a_japanese_entry()
         {
-            var japanese = M(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000);
+            var japanese = M(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000);
             japanese.CountryOfOrigin = "JP";
-            var korean = M(105398, "Na Honjaman Level Up", "Solo Leveling", Manga, Finished, 14, 150000);
+            var korean = M(105398, "Na Honjaman Level Up", "Lone Ascension", Manga, Finished, 14, 150000);
             korean.CountryOfOrigin = "KR";
-            Given("Solo Leveling", japanese, korean);
-            Given("solo leveling manga", japanese, korean);
+            Given("Lone Ascension", japanese, korean);
+            Given("lone ascension manga", japanese, korean);
 
-            Subject.FindSeries("Solo Leveling", LibraryType.Manga, 14, NoAliases, expectedOrigin: "KR").Id.Should().Be(105398);
+            Subject.FindSeries("Lone Ascension", LibraryType.Manga, 14, NoAliases, expectedOrigin: "KR").Id.Should().Be(105398);
 
             // The relaxed (search-box) pass is filtered the same way: a near-miss term falls through the
             // strict pass, and the more popular Japanese entry is dropped there too.
-            Subject.FindSeries("solo leveling manga", LibraryType.Manga, null, NoAliases, relaxed: true, expectedOrigin: "KR").Id.Should().Be(105398);
-            Subject.FindSeries("solo leveling manga", LibraryType.Manga, null, NoAliases, relaxed: true).Id.Should().Be(1);
+            Subject.FindSeries("lone ascension manga", LibraryType.Manga, null, NoAliases, relaxed: true, expectedOrigin: "KR").Id.Should().Be(105398);
+            Subject.FindSeries("lone ascension manga", LibraryType.Manga, null, NoAliases, relaxed: true).Id.Should().Be(1);
 
             // Without the hint the Japanese entry (more popular, title-equal) still wins -- unchanged behaviour.
-            Subject.FindSeries("Solo Leveling", LibraryType.Manga, null, NoAliases).Id.Should().Be(1);
+            Subject.FindSeries("Lone Ascension", LibraryType.Manga, null, NoAliases).Id.Should().Be(1);
         }
 
         [Test]
         public void a_page_with_only_a_japanese_entry_binds_nothing_for_a_manhwa_line()
         {
-            var japanese = M(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000);
+            var japanese = M(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000);
             japanese.CountryOfOrigin = "JP";
-            Given("Solo Leveling", japanese);
+            Given("Lone Ascension", japanese);
 
-            Subject.FindSeries("Solo Leveling", LibraryType.Manga, 14, NoAliases, expectedOrigin: "KR").Should().BeNull();
+            Subject.FindSeries("Lone Ascension", LibraryType.Manga, 14, NoAliases, expectedOrigin: "KR").Should().BeNull();
 
-            _log.Logs.Should().Contain(l => l.StartsWith("Info|AniList rejected \"Solo Leveling\"") && l.Contains("origin JP (line expects KR)"));
+            _log.Logs.Should().Contain(l => l.StartsWith("Info|AniList rejected \"Lone Ascension\"") && l.Contains("origin JP (line expects KR)"));
         }
 
         [Test]
         public void the_alias_retry_is_origin_filtered_too()
         {
             // The title page is empty; the alias's fresh search page holds a title-equal Japanese entry and the Korean one.
-            Given("Solo Leveling", Array.Empty<Media>());
-            var japanese = M(1, "Na Honjaman Level Up", "Solo Leveling", Manga, Releasing, null, 900000);
+            Given("Lone Ascension", Array.Empty<Media>());
+            var japanese = M(1, "Na Honjaman Level Up", "Lone Ascension", Manga, Releasing, null, 900000);
             japanese.CountryOfOrigin = "JP";
-            var korean = M(105398, "Na Honjaman Level Up", "Solo Leveling", Manga, Finished, 14, 150000);
+            var korean = M(105398, "Na Honjaman Level Up", "Lone Ascension", Manga, Finished, 14, 150000);
             korean.CountryOfOrigin = "KR";
             Given("Na Honjaman Level Up", japanese, korean);
 
-            var series = Subject.FindSeries("Solo Leveling", LibraryType.Manga, 14, new[] { "Na Honjaman Level Up" }, expectedOrigin: "KR");
+            var series = Subject.FindSeries("Lone Ascension", LibraryType.Manga, 14, new[] { "Na Honjaman Level Up" }, expectedOrigin: "KR");
 
             series.Id.Should().Be(105398);
             series.MatchedVia.Should().Be("alias");
         }
 
         [Test]
-        public void fairy_tail_still_binds_the_serial_when_the_volume_rule_cannot_run()
+        public void elfin_trail_still_binds_the_serial_when_the_volume_rule_cannot_run()
         {
             // No catalogue count: the anthology survives the size guard and must still lose on
             // primary-over-synonym, however AniList ranks it.
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, null, NoAliases).Id.Should().Be(30598);
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, null, NoAliases).Id.Should().Be(30598);
         }
 
         [Test]
-        public void black_clover_binds_the_serial_not_the_one_shot_pilot()
+        public void black_thistle_binds_the_serial_not_the_one_shot_pilot()
         {
-            // Audit §3: the 2014 Jump NEXT!! prototype (ONE_SHOT, romaji "Black Clover") is rank 0
+            // Audit §3: the 2014 Jump NEXT!! prototype (ONE_SHOT, romaji "Black Thistle") is rank 0
             // in the app's single-query shape; the serial is rank 1.
-            Given("Black Clover",
-                M(114652, "Black Clover", "Black Clover", OneShot, Finished, 1, 3982),
-                M(86123, "Black Clover", "Black Clover", Manga, Releasing, null, 107312),
-                M(97865, "Black Clover Gaiden: Quartet Knights", "Black Clover: Quartet Knights", Manga, Finished, 7, 2000));
+            Given("Black Thistle",
+                M(114652, "Black Thistle", "Black Thistle", OneShot, Finished, 1, 3982),
+                M(86123, "Black Thistle", "Black Thistle", Manga, Releasing, null, 107312),
+                M(97865, "Black Thistle Gaiden: Quartet Knights", "Black Thistle: Quartet Knights", Manga, Finished, 7, 2000));
 
-            var series = Subject.FindSeries("Black Clover", LibraryType.Manga, 37, NoAliases);
+            var series = Subject.FindSeries("Black Thistle", LibraryType.Manga, 37, NoAliases);
 
             series.Id.Should().Be(86123);
             series.MatchedVia.Should().Be("primary");
@@ -243,14 +243,14 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         [Test]
-        public void blue_box_binds_the_serial_not_the_one_shot()
+        public void teal_crate_binds_the_serial_not_the_one_shot()
         {
-            // Audit §3: the "Ao no Hako" one-shot (synonym "Blue Box", popularity 8,511) is rank 0.
-            Given("Blue Box",
-                M(122342, "Ao no Hako", null, OneShot, Finished, null, 8511, "Blue Box"),
-                M(132182, "Ao no Hako", "Blue Box", Manga, Releasing, null, 55252));
+            // Audit §3: the "Ao no Hako" one-shot (synonym "Teal Crate", popularity 8,511) is rank 0.
+            Given("Teal Crate",
+                M(122342, "Ao no Hako", null, OneShot, Finished, null, 8511, "Teal Crate"),
+                M(132182, "Ao no Hako", "Teal Crate", Manga, Releasing, null, 55252));
 
-            var series = Subject.FindSeries("Blue Box", LibraryType.Manga, 22, NoAliases);
+            var series = Subject.FindSeries("Teal Crate", LibraryType.Manga, 22, NoAliases);
 
             series.Id.Should().Be(132182);
             series.MatchedVia.Should().Be("primary");
@@ -260,37 +260,37 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void a_typographic_apostrophe_is_folded_before_the_search()
         {
             // Audit §3: the stored name with U+2019 returned ZERO candidates; the ASCII form finds it.
-            Given("Let's Do It Already!",
-                M(120768, "Hayaku Shitai Futari", "Let's Do It Already!", Manga, Releasing, null, 6000));
+            Given("Let's Try It Already!",
+                M(120768, "Hayaku Shitai Futari", "Let's Try It Already!", Manga, Releasing, null, 6000));
 
-            var series = Subject.FindSeries("Let’s Do It Already!", LibraryType.Manga, 9, NoAliases);
+            var series = Subject.FindSeries("Let’s Try It Already!", LibraryType.Manga, 9, NoAliases);
 
             series.Id.Should().Be(120768);
             series.MatchedVia.Should().Be("primary");
-            _requests.Single().Variables.Search.Should().Be("Let's Do It Already!");
+            _requests.Single().Variables.Search.Should().Be("Let's Try It Already!");
         }
 
         [Test]
-        public void mushoku_tensei_binds_through_the_catalogue_alias_without_a_second_request()
+        public void rokushin_tensa_binds_through_the_catalogue_alias_without_a_second_request()
         {
             // Audit §3: the stored name lacks the subtitle; rank 0 IS the right entry but is not
-            // strict-equal. OpenTome's line 799116509 carries "Mushoku Tensei: Jobless
+            // strict-equal. OpenTome's line 799116509 carries "Rokushin Tensa: Jobless
             // Reincarnation" as an alias (series_alias, read 2026-09-15); the provider puts the
             // de-slugged id first. Either strict-equals the entry already on the page.
-            Given("Mushoku Tensei",
-                M(85564, "Mushoku Tensei: Isekai Ittara Honki Dasu", "Mushoku Tensei: Jobless Reincarnation", Manga, Releasing, null, 60000, "Jobless Reincarnation"),
-                M(104724, "Mushoku Tensei: Roxy datte Honki desu", "Mushoku Tensei: Roxy Gets Serious", Manga, Finished, 11, 4007),
-                M(110000, "Mushoku Tensei: Isekai Ittara Honki Dasu - Eris the Goblin Slayer", null, Manga, Finished, 1, 800));
+            Given("Rokushin Tensa",
+                M(85564, "Rokushin Tensa: Isekai Ittara Honki Dasu", "Rokushin Tensa: Jobless Reincarnation", Manga, Releasing, null, 60000, "Jobless Reincarnation"),
+                M(104724, "Rokushin Tensa: Roxy datte Honki desu", "Rokushin Tensa: Roxy Gets Serious", Manga, Finished, 11, 4007),
+                M(110000, "Rokushin Tensa: Isekai Ittara Honki Dasu - Eris the Gremlin Hunter", null, Manga, Finished, 1, 800));
 
             var aliases = new[]
             {
-                "Mushoku Tensei Jobless Reincarnation",      // the de-slugged foreign id
-                "Mushoku Tensei",                             // OpenTome alias == the name (skipped)
+                "Rokushin Tensa Jobless Reincarnation",      // the de-slugged foreign id
+                "Rokushin Tensa",                             // OpenTome alias == the name (skipped)
                 "Jobless Reincarnation",
-                "Mushoku Tensei: Jobless Reincarnation"
+                "Rokushin Tensa: Jobless Reincarnation"
             };
 
-            var series = Subject.FindSeries("Mushoku Tensei", LibraryType.Manga, 24, aliases);
+            var series = Subject.FindSeries("Rokushin Tensa", LibraryType.Manga, 24, aliases);
 
             series.Id.Should().Be(85564);
             series.MatchedVia.Should().Be("alias");
@@ -298,27 +298,27 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         [Test]
-        public void re_zero_chapter_4_binds_through_the_de_slugged_id()
+        public void re_dawn_chapter_4_binds_through_the_de_slugged_id()
         {
             // Audit §3: OpenTome's parenthetical arc form vs AniList's "Chapter 4:" form; rank 0
             // IS the right entry. The line's series_alias rows (read 2026-09-15) carry no
-            // "Chapter 4" form — only "The Sanctuary and the Witch of Greed", "Re:Zero", "Memory
+            // "Chapter 4" form — only "The Sanctuary and the Witch of Greed", "Re:Dawn", "Memory
             // Snow", "List of Re" … — so it is the entry's own de-slugged id that strict-equals.
-            Given("Re:Zero (The Sanctuary and the Witch of Greed)",
-                M(112218, "Re:Zero kara Hajimeru Isekai Seikatsu: Daiyonshou - Seiiki to Gouyoku no Majo", "Re:ZERO -Starting Life in Another World-, Chapter 4: The Sanctuary and the Witch of Greed", Manga, Finished, 11, 3000),
-                M(85736, "Re:Zero kara Hajimeru Isekai Seikatsu: Daiisshou - Outo no Ichinichi-hen", "Re:ZERO -Starting Life in Another World- Chapter 1: A Day in the Capital", Manga, Finished, 2, 8412),
-                M(118370, "Re:Zero kara Hajimeru Isekai Seikatsu: Hyouketsu no Kizuna", "Re:ZERO -Starting Life in Another World-, The Frozen Bond", Manga, Finished, 3, 1632));
+            Given("Re:Dawn (The Sanctuary and the Witch of Greed)",
+                M(112218, "Re:Dawn kara Hajimeru Isekai Seikatsu: Daiyonshou - Seiiki to Gouyoku no Majo", "Re:DAWN -Starting Life in Another World-, Chapter 4: The Sanctuary and the Witch of Greed", Manga, Finished, 11, 3000),
+                M(85736, "Re:Dawn kara Hajimeru Isekai Seikatsu: Daiisshou - Outo no Ichinichi-hen", "Re:DAWN -Starting Life in Another World- Chapter 1: A Day in the Capital", Manga, Finished, 2, 8412),
+                M(118370, "Re:Dawn kara Hajimeru Isekai Seikatsu: Hyouketsu no Kizuna", "Re:DAWN -Starting Life in Another World-, The Frozen Bond", Manga, Finished, 3, 1632));
 
             var aliases = new[]
             {
-                "Rezero Starting Life In Another World Chapter 4 The Sanctuary And The Witch Of Greed",
+                "Redawn Starting Life In Another World Chapter 4 The Sanctuary And The Witch Of Greed",
                 "The Sanctuary and the Witch of Greed",
-                "List of Re:Zero volumes",
-                "Re:Zero",
+                "List of Re:Dawn volumes",
+                "Re:Dawn",
                 "Memory Snow"
             };
 
-            var series = Subject.FindSeries("Re:Zero (The Sanctuary and the Witch of Greed)", LibraryType.Manga, 11, aliases);
+            var series = Subject.FindSeries("Re:Dawn (The Sanctuary and the Witch of Greed)", LibraryType.Manga, 11, aliases);
 
             series.Id.Should().Be(112218);
             series.MatchedVia.Should().Be("alias");
@@ -330,11 +330,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             // Audit §3: the novel 51479 is unreachable under format_not: NOVEL; the light-novel
             // library queries format: NOVEL (D2) and the main line outranks Progressive.
-            Given("Sword Art Online",
-                M(51479, "Sword Art Online", "Sword Art Online", Novel, Releasing, null, 40000),
-                M(87540, "Sword Art Online: Progressive", "Sword Art Online Progressive", Novel, Finished, 9, 9000));
+            Given("Blade Arc Online",
+                M(51479, "Blade Arc Online", "Blade Arc Online", Novel, Releasing, null, 40000),
+                M(87540, "Blade Arc Online: Progressive", "Blade Arc Online Progressive", Novel, Finished, 9, 9000));
 
-            var series = Subject.FindSeries("Sword Art Online", LibraryType.LightNovel, 28, NoAliases);
+            var series = Subject.FindSeries("Blade Arc Online", LibraryType.LightNovel, 28, NoAliases);
 
             series.Id.Should().Be(51479);
             series.Format.Should().Be(Novel);
@@ -346,9 +346,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_manga_query_still_excludes_novels()
         {
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases);
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases);
 
             _requests.Single().Query.Should().Contain("type: MANGA, format_not: NOVEL");
             _requests.Single().Variables.PerPage.Should().Be(10);
@@ -358,26 +358,26 @@ namespace NzbDrone.Core.Test.MetadataSource
 
         // Bound id + AniList title + popularity from the audit table; AniList volumes as AniList
         // carries them (null while RELEASING); the catalogue count from the OpenTome line column
-        // as-is — Erased's 5 EN 2-in-1 books against AniList's 9, Vinland Saga's 15 against 29 are
+        // as-is — Undone's 5 EN 2-in-1 books against AniList's 9, Fenland Saga's 15 against 29 are
         // the two collected-edition lines the one-sided rule exists for.
         // The page also carries the decoys the ranking exists for: a same-titled ONE_SHOT at
         // rank 0, a more popular anthology with the name as a synonym, and a subtitled spin-off.
-        [TestCase("Attack on Titan", 53390, "Shingeki no Kyojin", "Attack on Titan", Finished, 34, 226876, 34)]
-        [TestCase("Berserk", 30002, "Berserk", "Berserk", Releasing, null, 244979, 43)]
-        [TestCase("Chainsaw Man", 105778, "Chainsaw Man", "Chainsaw Man", Releasing, null, 332163, 22)]
-        [TestCase("Demon Slayer: Kimetsu no Yaiba", 87216, "Kimetsu no Yaiba", "Demon Slayer: Kimetsu no Yaiba", Finished, 23, 210127, 23)]
-        [TestCase("Erased", 69325, "Boku dake ga Inai Machi", "Erased", Finished, 9, 29480, 5)]
-        [TestCase("Frieren: Beyond Journey’s End", 118586, "Sousou no Frieren", "Frieren: Beyond Journey’s End", Releasing, null, 85291, 15)]
-        [TestCase("Jujutsu Kaisen", 101517, "Jujutsu Kaisen", "Jujutsu Kaisen", Finished, 30, 252923, 30)]
-        [TestCase("Kaiju No.8", 120760, "Kaijuu 8-gou", "Kaiju No. 8", Releasing, null, 106340, 16)]
-        [TestCase("Kaiju No. 8: Relax", 177806, "Kaijuu 8-gou: Relax", "Kaiju No. 8: Relax", Finished, 3, 1088, 3)]
-        [TestCase("My Hero Academia", 85486, "Boku no Hero Academia", "My Hero Academia", Finished, 42, 178102, 42)]
-        [TestCase("Re:ZERO -Starting Life in Another World-, Chapter 3: Truth of Zero", 87259, "Re:Zero kara Hajimeru Isekai Seikatsu: Daisanshou - Truth of Zero", "Re:ZERO -Starting Life in Another World- Chapter 3: Truth of Zero", Finished, 11, 5413, 11)]
-        [TestCase("Solo Leveling", 105398, "Na Honjaman Level Up", "Solo Leveling", Finished, 14, 284806, 15)]
-        [TestCase("Tokyo Ghoul", 63327, "Tokyo Ghoul", "Tokyo Ghoul", Finished, 14, 196440, 14)]
-        [TestCase("Vinland Saga", 30642, "Vinland Saga", "Vinland Saga", Finished, 29, 138273, 15)]
-        [TestCase("[Oshi no Ko]", 117195, "[Oshi no Ko]", "[Oshi no Ko]", Finished, 16, 106680, 14)]
-        [TestCase("your name.", 97337, "Kimi no Na wa.", "your name.", Finished, 3, 20186, 3)]
+        [TestCase("Charge on Giant", 53390, "Shingeki no Kyojin", "Charge on Giant", Finished, 34, 226876, 34)]
+        [TestCase("Furor", 30002, "Furor", "Furor", Releasing, null, 244979, 43)]
+        [TestCase("Sawblade Man", 105778, "Sawblade Man", "Sawblade Man", Releasing, null, 332163, 22)]
+        [TestCase("Fiend Hunter: Kimetsu no Yaiba", 87216, "Kimetsu no Yaiba", "Fiend Hunter: Kimetsu no Yaiba", Finished, 23, 210127, 23)]
+        [TestCase("Undone", 69325, "Boku dake ga Inai Machi", "Undone", Finished, 9, 29480, 5)]
+        [TestCase("Fjorda: Beyond Journey’s End", 118586, "Sousou no Fjorda", "Fjorda: Beyond Journey’s End", Releasing, null, 85291, 15)]
+        [TestCase("Majutsu Kaiten", 101517, "Majutsu Kaiten", "Majutsu Kaiten", Finished, 30, 252923, 30)]
+        [TestCase("Golem No.8", 120760, "Kaijuu 8-gou", "Golem No. 8", Releasing, null, 106340, 16)]
+        [TestCase("Golem No. 8: Relax", 177806, "Kaijuu 8-gou: Relax", "Golem No. 8: Relax", Finished, 3, 1088, 3)]
+        [TestCase("My Champion Institute", 85486, "Boku no Champion Institute", "My Champion Institute", Finished, 42, 178102, 42)]
+        [TestCase("Re:DAWN -Starting Life in Another World-, Chapter 3: Truth of Zero", 87259, "Re:Dawn kara Hajimeru Isekai Seikatsu: Daisanshou - Truth of Zero", "Re:DAWN -Starting Life in Another World- Chapter 3: Truth of Zero", Finished, 11, 5413, 11)]
+        [TestCase("Lone Ascension", 105398, "Na Honjaman Level Up", "Lone Ascension", Finished, 14, 284806, 15)]
+        [TestCase("Kyoto Wraith", 63327, "Kyoto Wraith", "Kyoto Wraith", Finished, 14, 196440, 14)]
+        [TestCase("Fenland Saga", 30642, "Fenland Saga", "Fenland Saga", Finished, 29, 138273, 15)]
+        [TestCase("[Hoshi no Uta]", 117195, "[Hoshi no Uta]", "[Hoshi no Uta]", Finished, 16, 106680, 14)]
+        [TestCase("your tune.", 97337, "Kimi no Na wa.", "your tune.", Finished, 3, 20186, 3)]
         public void an_entry_the_audit_found_right_keeps_its_id(string name, int id, string romaji, string english, string status, int? volumes, int popularity, int catalogueVolumes)
         {
             Given(name,
@@ -399,9 +399,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void the_old_overload_is_the_manga_search_without_hints()
         {
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
-            var series = Subject.FindSeries("Fairy Tail");
+            var series = Subject.FindSeries("Elfin Trail");
 
             series.Id.Should().Be(30598);
             series.MatchedVia.Should().Be("primary");
@@ -409,25 +409,25 @@ namespace NzbDrone.Core.Test.MetadataSource
 
         // ---- the other rules ----
 
-        // "apothecary diaries" alone is an article-only difference from "The Apothecary Diaries",
+        // "herbalist chronicles" alone is an article-only difference from "The Herbalist Chronicles",
         // which R7 binds strictly (below); an extra word is the near-miss only the relaxed pass takes.
         [Test]
         public void the_strict_pass_never_takes_a_near_miss()
         {
-            Given("apothecary diaries manga",
-                M(99022, "Kusuriya no Hitorigoto", "The Apothecary Diaries", Manga, Releasing, null, 46645));
+            Given("herbalist chronicles manga",
+                M(99022, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", Manga, Releasing, null, 46645));
 
-            Subject.FindSeries("apothecary diaries manga", LibraryType.Manga, null, NoAliases).Should().BeNull();
+            Subject.FindSeries("herbalist chronicles manga", LibraryType.Manga, null, NoAliases).Should().BeNull();
         }
 
         [Test]
         public void the_relaxed_pass_still_rejects_one_shots()
         {
-            Given("apothecary diaries manga",
-                M(1, "Kusuriya no Hitorigoto", "The Apothecary Diaries", OneShot, Finished, 1, 999999),
-                M(99022, "Kusuriya no Hitorigoto", "The Apothecary Diaries", Manga, Releasing, null, 46645));
+            Given("herbalist chronicles manga",
+                M(1, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", OneShot, Finished, 1, 999999),
+                M(99022, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", Manga, Releasing, null, 46645));
 
-            var series = Subject.FindSeries("apothecary diaries manga", LibraryType.Manga, null, NoAliases, relaxed: true);
+            var series = Subject.FindSeries("herbalist chronicles manga", LibraryType.Manga, null, NoAliases, relaxed: true);
 
             series.Id.Should().Be(99022);
             series.MatchedVia.Should().Be("relaxed");
@@ -438,12 +438,12 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             // R7 (OpenTome 2026-09-24): the ranker's fallback tiers run inside the strict pass on
             // every call, the search box's included; the relaxed pass only sees what they leave.
-            Given("apothecary diaries",
-                M(1, "Kusuriya no Hitorigoto", "The Apothecary Diaries", OneShot, Finished, 1, 999999),
-                M(99022, "Kusuriya no Hitorigoto", "The Apothecary Diaries", Manga, Releasing, null, 46645));
+            Given("herbalist chronicles",
+                M(1, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", OneShot, Finished, 1, 999999),
+                M(99022, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", Manga, Releasing, null, 46645));
 
-            Subject.FindSeries("apothecary diaries", LibraryType.Manga, null, NoAliases).MatchedVia.Should().Be("article");
-            Subject.FindSeries("apothecary diaries", LibraryType.Manga, null, NoAliases, relaxed: true).MatchedVia.Should().Be("article");
+            Subject.FindSeries("herbalist chronicles", LibraryType.Manga, null, NoAliases).MatchedVia.Should().Be("article");
+            Subject.FindSeries("herbalist chronicles", LibraryType.Manga, null, NoAliases, relaxed: true).MatchedVia.Should().Be("article");
             _requests.Should().HaveCount(2);
         }
 
@@ -633,7 +633,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void an_alias_that_matches_nothing_on_the_page_is_searched_for_itself_up_to_the_cap()
         {
             Given("Hayaku Shitai Futari",
-                M(120768, "Hayaku Shitai Futari", "Let's Do It Already!", Manga, Releasing, null, 6000));
+                M(120768, "Hayaku Shitai Futari", "Let's Try It Already!", Manga, Releasing, null, 6000));
 
             // Three junk aliases spend the cap before the real one is reached.
             Subject.FindSeries("Warum warten?", LibraryType.Manga, 9, new[] { "junk one", "junk two", "junk three", "Hayaku Shitai Futari" }).Should().BeNull();
@@ -654,12 +654,12 @@ namespace NzbDrone.Core.Test.MetadataSource
             // R3: the 2-volume spin-off line must not bind the 34-volume main serial through the
             // bare franchise alias — neither against the name's page nor the alias's own search —
             // while the same serial binds a 2-volume line whose OWN name it equals.
-            var serial = M(53390, "Shingeki no Kyojin", "Attack on Titan", Manga, Finished, 34, 226876);
-            Given("Attack on Titan: Harsh Mistress of the City", serial);
+            var serial = M(53390, "Shingeki no Kyojin", "Charge on Giant", Manga, Finished, 34, 226876);
+            Given("Charge on Giant: Harsh Mistress of the City", serial);
             Given("Shingeki no Kyojin", serial);
 
-            Subject.FindSeries("Attack on Titan: Harsh Mistress of the City", LibraryType.Manga, 2, new[] { "Shingeki no Kyojin" }).Should().BeNull();
-            _requests.Select(r => r.Variables.Search).Should().Equal("Attack on Titan: Harsh Mistress of the City", "Shingeki no Kyojin");
+            Subject.FindSeries("Charge on Giant: Harsh Mistress of the City", LibraryType.Manga, 2, new[] { "Shingeki no Kyojin" }).Should().BeNull();
+            _requests.Select(r => r.Variables.Search).Should().Equal("Charge on Giant: Harsh Mistress of the City", "Shingeki no Kyojin");
 
             Subject.FindSeries("Shingeki no Kyojin", LibraryType.Manga, 2, NoAliases).Id.Should().Be(53390);
         }
@@ -667,13 +667,13 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void get_by_id_fetches_the_entry_as_is()
         {
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
             var series = Subject.GetById(30598);
 
             series.Id.Should().Be(30598);
             series.MatchedVia.Should().Be("id");
-            series.EnglishTitle.Should().Be("Fairy Tail");
+            series.EnglishTitle.Should().Be("Elfin Trail");
             series.Volumes.Should().Be(63);
             series.Popularity.Should().Be(57000);
             _requests.Single().Variables.Id.Should().Be(30598);
@@ -689,16 +689,16 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void candidates_are_the_raw_page_in_anilist_order()
         {
-            Given("Blue Box",
-                M(122342, "Ao no Hako", null, OneShot, Finished, null, 8511, "Blue Box"),
-                M(132182, "Ao no Hako", "Blue Box", Manga, Releasing, null, 55252));
+            Given("Teal Crate",
+                M(122342, "Ao no Hako", null, OneShot, Finished, null, 8511, "Teal Crate"),
+                M(132182, "Ao no Hako", "Teal Crate", Manga, Releasing, null, 55252));
 
-            var page = Subject.Candidates("Blue Box", LibraryType.Manga);
+            var page = Subject.Candidates("Teal Crate", LibraryType.Manga);
 
             page.Select(c => c.Id).Should().Equal(122342, 132182);
             page[0].Format.Should().Be(OneShot);
-            page[1].DisplayTitle.Should().Be("Blue Box");
-            page[1].Description.Should().Be("About Blue Box\nSecond line.");
+            page[1].DisplayTitle.Should().Be("Teal Crate");
+            page[1].Description.Should().Be("About Teal Crate\nSecond line.");
             _requests.Single().Variables.PerPage.Should().Be(10);
         }
 
@@ -709,9 +709,9 @@ namespace NzbDrone.Core.Test.MetadataSource
                   .Setup(c => c.Post(It.IsAny<HttpRequest>()))
                   .Throws(new WebException("boom"));
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
             Subject.GetById(30598).Should().BeNull();
-            Subject.Candidates("Fairy Tail", LibraryType.Manga).Should().BeEmpty();
+            Subject.Candidates("Elfin Trail", LibraryType.Manga).Should().BeEmpty();
 
             ExceptionVerification.ExpectedWarns(3);
         }
@@ -724,9 +724,9 @@ namespace NzbDrone.Core.Test.MetadataSource
                   .Setup(c => c.Post(It.IsAny<HttpRequest>()))
                   .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader { ContentType = "application/json" }, "{\"errors\":[{\"message\":\"Too Many Requests\",\"status\":429}]}", HttpStatusCode.TooManyRequests));
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
 
-            _log.Logs.Should().Contain("Warn|AniList returned 429 for 'Fairy Tail'; keeping local data");
+            _log.Logs.Should().Contain("Warn|AniList returned 429 for 'Elfin Trail'; keeping local data");
             _log.Logs.Should().NotContain(l => l.Contains("no match"));
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -745,23 +745,23 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_match_logs_the_decision_at_info()
         {
-            GivenFairyTailPage();
+            GivenElfinTrailPage();
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases);
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases);
 
-            _log.Logs.Should().Contain("Info|AniList match \"Fairy Tail\" -> 30598 \"Fairy Tail\" (MANGA, 63 vols, pop 57000) via primary");
+            _log.Logs.Should().Contain("Info|AniList match \"Elfin Trail\" -> 30598 \"Elfin Trail\" (MANGA, 63 vols, pop 57000) via primary");
         }
 
         [Test]
         public void a_page_with_nothing_eligible_logs_every_rejection_at_info()
         {
-            Given("Fairy Tail",
-                M(128087, "Pantsu Agerune", null, Manga, Finished, 1, 39, "Fairy Tail"),
-                M(80035, "FAIRY TAIL ZERO", "Fairy Tail Zero", Manga, Finished, 1, 8000));
+            Given("Elfin Trail",
+                M(128087, "Pantsu Agerune", null, Manga, Finished, 1, 39, "Elfin Trail"),
+                M(80035, "ELFIN TRAIL ZERO", "Elfin Trail Zero", Manga, Finished, 1, 8000));
 
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases).Should().BeNull();
 
-            _log.Logs.Should().Contain("Info|AniList rejected \"Fairy Tail\": 2 candidate(s) — 128087 \"Pantsu Agerune\": 1 vols vs catalogue 63; 80035 \"Fairy Tail Zero\": 1 vols vs catalogue 63");
+            _log.Logs.Should().Contain("Info|AniList rejected \"Elfin Trail\": 2 candidate(s) — 128087 \"Pantsu Agerune\": 1 vols vs catalogue 63; 80035 \"Elfin Trail Zero\": 1 vols vs catalogue 63");
         }
 
         [Test]
@@ -775,15 +775,15 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void the_relaxed_pass_logs_its_decisions_below_info()
         {
-            GivenFairyTailPage();
-            Given("apothecary diaries manga",
-                M(99022, "Kusuriya no Hitorigoto", "The Apothecary Diaries", Manga, Releasing, null, 46645));
+            GivenElfinTrailPage();
+            Given("herbalist chronicles manga",
+                M(99022, "Kusuriya no Hitorigoto", "The Herbalist Chronicles", Manga, Releasing, null, 46645));
             Given("Lone Shot",
                 M(1, "Lone Shot", null, OneShot, Finished, 1, 10));
 
             // A strict hit, a relaxed hit, a page with only rejections, and an empty page.
-            Subject.FindSeries("Fairy Tail", LibraryType.Manga, 63, NoAliases, relaxed: true).Id.Should().Be(30598);
-            Subject.FindSeries("apothecary diaries manga", LibraryType.Manga, null, NoAliases, relaxed: true).MatchedVia.Should().Be("relaxed");
+            Subject.FindSeries("Elfin Trail", LibraryType.Manga, 63, NoAliases, relaxed: true).Id.Should().Be(30598);
+            Subject.FindSeries("herbalist chronicles manga", LibraryType.Manga, null, NoAliases, relaxed: true).MatchedVia.Should().Be("relaxed");
             Subject.FindSeries("Lone Shot", LibraryType.Manga, null, NoAliases, relaxed: true).Should().BeNull();
             Subject.FindSeries("Nothing Here", LibraryType.Manga, null, NoAliases, relaxed: true).Should().BeNull();
 

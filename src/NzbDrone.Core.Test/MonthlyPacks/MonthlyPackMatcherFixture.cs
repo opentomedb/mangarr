@@ -34,16 +34,16 @@ namespace NzbDrone.Core.Test.MonthlyPacks
 
         private List<Book> Eligible() => new List<Book>
         {
-            Volume("Kaiju No. 8", 16),
-            Volume("Kaiju No. 8: Relax", 2),
-            Volume("Akira Failing in Love", 4)
+            Volume("Golem No. 8", 16),
+            Volume("Golem No. 8: Relax", 2),
+            Volume("Akemi Failing in Love", 4)
         };
 
         [Test]
         public void should_match_the_longer_series_name()
         {
             var eligible = Eligible();
-            var result = Run(eligible, "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz");
+            var result = Run(eligible, "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz");
 
             result.Should().ContainSingle().Which.Book.Should().BeSameAs(eligible[1]);
         }
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_match_the_shorter_series_name()
         {
             var eligible = Eligible();
-            var result = Run(eligible, "Kaiju No. 8 v16 (2026) (Digital) (Rillant).cbz");
+            var result = Run(eligible, "Golem No. 8 v16 (2026) (Digital) (Rillant).cbz");
 
             result.Should().ContainSingle().Which.Book.Should().BeSameAs(eligible[0]);
         }
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_match_a_file_inside_a_subfolder()
         {
             var eligible = Eligible();
-            var result = Run(eligible, "Pack/Akira Failing in Love v04 (2026) (Digital) (Rillant).cbz");
+            var result = Run(eligible, "Pack/Akemi Failing in Love v04 (2026) (Digital) (Rillant).cbz");
 
             result.Should().ContainSingle().Which.Book.Should().BeSameAs(eligible[2]);
             result[0].Author.Should().BeSameAs(eligible[2].Author.Value);
@@ -77,27 +77,27 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_not_match_a_volume_range()
         {
-            Run(Eligible(), "Akira Failing in Love v01-03 (2026) (Digital).cbz").Should().BeEmpty();
+            Run(Eligible(), "Akemi Failing in Love v01-03 (2026) (Digital).cbz").Should().BeEmpty();
         }
 
         [Test]
         public void should_not_match_a_chapter_file()
         {
-            Run(Eligible(), "Akira Failing in Love c021 (2026) (Digital).cbz").Should().BeEmpty();
+            Run(Eligible(), "Akemi Failing in Love c021 (2026) (Digital).cbz").Should().BeEmpty();
         }
 
         [Test]
         public void should_not_match_a_volume_that_is_not_eligible()
         {
-            Run(Eligible(), "Akira Failing in Love v05 (2026) (Digital).cbz").Should().BeEmpty();
+            Run(Eligible(), "Akemi Failing in Love v05 (2026) (Digital).cbz").Should().BeEmpty();
         }
 
         [Test]
         public void should_not_match_when_two_followed_series_fit_equally()
         {
-            var eligible = new List<Book> { Volume("Dandadan", 5), Volume("Dan Da Dan Remake", 5, "en", "Dandadan") };
+            var eligible = new List<Book> { Volume("Zanzazan", 5), Volume("Zan Za Zan Remake", 5, "en", "Zanzazan") };
 
-            Run(eligible, "Dandadan v05 (2026) (Digital).cbz").Should().BeEmpty();
+            Run(eligible, "Zanzazan v05 (2026) (Digital).cbz").Should().BeEmpty();
         }
 
         [Test]
@@ -108,9 +108,9 @@ namespace NzbDrone.Core.Test.MonthlyPacks
             Run(eligible, "My Hero Pack v03 (2026) (Digital).cbz").Should().ContainSingle();
         }
 
-        [TestCase("Akira Failing in Love v04 (2026).txt")]
-        [TestCase("Akira Failing in Love v04 (2026).nfo")]
-        [TestCase("Akira Failing in Love v04 (2026).jpg")]
+        [TestCase("Akemi Failing in Love v04 (2026).txt")]
+        [TestCase("Akemi Failing in Love v04 (2026).nfo")]
+        [TestCase("Akemi Failing in Love v04 (2026).jpg")]
         public void should_ignore_non_comic_files(string path)
         {
             Run(Eligible(), path).Should().BeEmpty();
@@ -148,18 +148,18 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_not_match_when_two_wanted_volumes_of_the_series_share_the_number()
         {
-            var first = Volume("Kaiju No. 8", 16);
-            var second = new Book { Id = ++_id, VolumeNumber = 16, Title = "Kaiju No. 8 Vol. 16 (Special)", Author = first.Author };
+            var first = Volume("Golem No. 8", 16);
+            var second = new Book { Id = ++_id, VolumeNumber = 16, Title = "Golem No. 8 Vol. 16 (Special)", Author = first.Author };
 
-            Run(new List<Book> { first, second }, "Kaiju No. 8 v16 (2026) (Digital) (Rillant).cbz").Should().BeEmpty();
+            Run(new List<Book> { first, second }, "Golem No. 8 v16 (2026) (Digital) (Rillant).cbz").Should().BeEmpty();
         }
 
         [Test]
         public void should_not_match_a_french_edition_file_without_a_french_marker()
         {
-            var eligible = new List<Book> { Volume("Attack on Titan", 5, "fr") };
+            var eligible = new List<Book> { Volume("Charge on Giant", 5, "fr") };
 
-            Run(eligible, "Attack on Titan v05 (2026) (Digital).cbz").Should().BeEmpty();
+            Run(eligible, "Charge on Giant v05 (2026) (Digital).cbz").Should().BeEmpty();
         }
     }
 }

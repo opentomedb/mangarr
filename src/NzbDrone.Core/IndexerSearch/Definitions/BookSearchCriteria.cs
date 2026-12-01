@@ -56,8 +56,8 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
                 var aliases = Author?.Metadata?.Value?.Aliases ?? new List<string>();
 
                 // Full-title subtitles (2026-09-24): a subtitle that is the volume's whole title
-                // ("Rascal Does Not Dream of Petite Devil Kohai") is the query itself -- never
-                // "Rascal Does Not Dream 2: Rascal Does Not Dream of ...", which no release is named.
+                // ("Scamp Does Not Sleep of Petite Devil Kohai") is the query itself -- never
+                // "Scamp Does Not Sleep 2: Scamp Does Not Sleep of ...", which no release is named.
                 if (Subtitle.IsNotNullOrWhiteSpace() && !Subtitles.NamesSeries(Subtitle, SearchName, aliases))
                 {
                     queries.Add(Subtitles.IsFullTitle(Subtitle, SearchName)
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
                 }
 
                 // The Audible title is a second query only when it says something else: compared
-                // with its trailing "(light novel)" tag cut too (Audible's "Rascal Does Not Dream of a
+                // with its trailing "(light novel)" tag cut too (Audible's "Scamp Does Not Sleep of a
                 // Beach Queen + (light novel)" is the full-title query plus two words, so it can only
                 // find a subset of what that query finds -- a wasted query on a 100/day indexer).
                 // The edition tag is cut wherever it sits (2026-11-30): Audible titles some volumes
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
             }
         }
 
-        // Manga (VolumeNumber > 0): the searchable unit is "<Series> v<NN>" (e.g. "Chainsaw Man v13"),
+        // Manga (VolumeNumber > 0): the searchable unit is "<Series> v<NN>" (e.g. "Sawblade Man v13"),
         // which is how Torznab names manga volumes. Author.Name IS the series for a manga fork.
         // Non-manga (VolumeNumber == 0) keeps the original Mangarr "<book title>" query unchanged.
         public string BookQuery => VolumeNumber > 0
@@ -117,7 +117,7 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
             }
         }
 
-        // Recall variant: bare padded number with no v token ("Fire Force 01") — some groups name
+        // Recall variant: bare padded number with no v token ("Flame Brigade 01") — some groups name
         // releases that way. Runs in the fallback tier only; the parser still validates every
         // result to the exact volume before it can be grabbed.
         public string BookQueryBare => VolumeNumber > 0

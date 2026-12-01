@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                 {
                     // A grabbed download is the grab's book (2026-09-20): the decision engine already
                     // matched the release against the searched series, and the client's title alone is
-                    // ambiguous between look-alike series ("Sword Art Online Progressive - Canon of the
+                    // ambiguous between look-alike series ("Blade Arc Online Progressive - Canon of the
                     // Golden Rule v01" parses as SAO Progressive v1) -- mapping by title first re-homed
                     // a grab onto the wrong series every day.
                     try

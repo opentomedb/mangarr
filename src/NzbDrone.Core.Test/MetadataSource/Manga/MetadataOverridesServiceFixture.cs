@@ -43,10 +43,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             // 2026-09-17: the same value MangaSeriesMetadataProvider.ParseDate produces, so a pinned
             // volume's stored row compares equal to the remote on the next pass.
-            GivenPinsFile(@"{ ""Berserk"": { ""10"": { ""releaseDate"": ""2020-09-22"" } } }");
+            GivenPinsFile(@"{ ""Furor"": { ""10"": { ""releaseDate"": ""2020-09-22"" } } }");
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 10 } };
 
-            Subject.Apply("Berserk", volumes);
+            Subject.Apply("Furor", volumes);
 
             var expected = new DateTime(2020, 9, 22, 0, 0, 0, DateTimeKind.Local).ToUniversalTime();
             volumes[0].ReleaseDate.Should().Be(expected);
@@ -70,12 +70,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pinned_cover_replaces_the_volumes_cover_with_source_pin()
         {
-            GivenPinsFile(@"{ ""Fairy Tail"": { ""24"": { ""coverUrl"": "" https://example.org/fairy-tail-24.jpg "" } } }");
+            GivenPinsFile(@"{ ""Elfin Trail"": { ""24"": { ""coverUrl"": "" https://example.org/elfin-trail-24.jpg "" } } }");
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 24, CoverUrl = "https://books.google.com/24", CoverSource = "google" } };
 
-            Subject.Apply("Fairy Tail", volumes);
+            Subject.Apply("Elfin Trail", volumes);
 
-            volumes[0].CoverUrl.Should().Be("https://example.org/fairy-tail-24.jpg");
+            volumes[0].CoverUrl.Should().Be("https://example.org/elfin-trail-24.jpg");
             volumes[0].CoverSource.Should().Be("pin");
         }
 
@@ -84,10 +84,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_cover_pin_that_is_not_an_http_url_is_ignored_with_a_warning()
         {
-            GivenPinsFile(@"{ ""Fairy Tail"": { ""24"": { ""coverUrl"": ""not a url"" } } }");
+            GivenPinsFile(@"{ ""Elfin Trail"": { ""24"": { ""coverUrl"": ""not a url"" } } }");
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 24, CoverUrl = "https://books.google.com/24", CoverSource = "google" } };
 
-            Subject.Apply("Fairy Tail", volumes);
+            Subject.Apply("Elfin Trail", volumes);
 
             volumes[0].CoverUrl.Should().Be("https://books.google.com/24");
             volumes[0].CoverSource.Should().Be("google");
@@ -97,10 +97,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pin_without_a_cover_leaves_the_cover_alone()
         {
-            GivenPinsFile(@"{ ""Fairy Tail"": { ""24"": { ""pageCount"": 192 } } }");
+            GivenPinsFile(@"{ ""Elfin Trail"": { ""24"": { ""pageCount"": 192 } } }");
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 24, CoverUrl = "https://books.google.com/24", CoverSource = "google" } };
 
-            Subject.Apply("Fairy Tail", volumes);
+            Subject.Apply("Elfin Trail", volumes);
 
             volumes[0].PageCount.Should().Be(192);
             volumes[0].CoverUrl.Should().Be("https://books.google.com/24");
@@ -111,31 +111,31 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_cover_only_pin_is_written_not_removed()
         {
-            Subject.Set("Fairy Tail", "24", new VolumeOverride { CoverUrl = "https://example.org/fairy-tail-24.jpg" });
+            Subject.Set("Elfin Trail", "24", new VolumeOverride { CoverUrl = "https://example.org/elfin-trail-24.jpg" });
 
             Mocker.GetMock<IDiskProvider>()
-                  .Verify(d => d.WriteAllText(OverridesPath + ".tmp", It.Is<string>(json => json.Contains("\"coverUrl\": \"https://example.org/fairy-tail-24.jpg\""))), Times.Once());
+                  .Verify(d => d.WriteAllText(OverridesPath + ".tmp", It.Is<string>(json => json.Contains("\"coverUrl\": \"https://example.org/elfin-trail-24.jpg\""))), Times.Once());
         }
 
         [Test]
         public void audiobook_title_pin_replaces_the_audible_product_title()
         {
-            Subject.Set("Mushoku Tensei: Jobless Reincarnation (light novel)", "18", new VolumeOverride { AudiobookTitle = "Mushoku Tensei: Jobless Reincarnation, Vol. 18" });
+            Subject.Set("Rokushin Tensa: Jobless Reincarnation (light novel)", "18", new VolumeOverride { AudiobookTitle = "Rokushin Tensa: Jobless Reincarnation, Vol. 18" });
 
-            var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 18, Audio = new AudiobookIdentity { Asin = "B0X", Title = "Mushoku Tensei: Jobless Reincarnatio, Vol. 18" } } };
-            Subject.Apply("Mushoku Tensei: Jobless Reincarnation (light novel)", volumes);
+            var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 18, Audio = new AudiobookIdentity { Asin = "B0X", Title = "Rokushin Tensa: Jobless Reincarnatio, Vol. 18" } } };
+            Subject.Apply("Rokushin Tensa: Jobless Reincarnation (light novel)", volumes);
 
-            volumes[0].Audio.Title.Should().Be("Mushoku Tensei: Jobless Reincarnation, Vol. 18");
+            volumes[0].Audio.Title.Should().Be("Rokushin Tensa: Jobless Reincarnation, Vol. 18");
             volumes[0].Audio.Asin.Should().Be("B0X");
         }
 
         [Test]
         public void audiobook_title_pin_is_ignored_without_an_audio_identity()
         {
-            Subject.Set("Mushoku Tensei: Jobless Reincarnation (light novel)", "18", new VolumeOverride { AudiobookTitle = "Mushoku Tensei: Jobless Reincarnation, Vol. 18" });
+            Subject.Set("Rokushin Tensa: Jobless Reincarnation (light novel)", "18", new VolumeOverride { AudiobookTitle = "Rokushin Tensa: Jobless Reincarnation, Vol. 18" });
 
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 18 } };
-            Subject.Apply("Mushoku Tensei: Jobless Reincarnation (light novel)", volumes);
+            Subject.Apply("Rokushin Tensa: Jobless Reincarnation (light novel)", volumes);
 
             volumes[0].Audio.Should().BeNull();
         }
@@ -151,28 +151,28 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_series_row_s_author_is_read_by_get_series_author()
         {
-            GivenPinsFile(@"{ ""Mushoku Tensei: Jobless Reincarnation (light novel)"": { ""*"": { ""author"": "" Rifujin na Magonote "" }, ""18"": { ""pageCount"": 300 } } }");
+            GivenPinsFile(@"{ ""Rokushin Tensa: Jobless Reincarnation (light novel)"": { ""*"": { ""author"": "" Rifujin na Magonote "" }, ""18"": { ""pageCount"": 300 } } }");
 
-            Subject.GetSeriesAuthor("Mushoku Tensei: Jobless Reincarnation (light novel)").Should().Be("Rifujin na Magonote");
+            Subject.GetSeriesAuthor("Rokushin Tensa: Jobless Reincarnation (light novel)").Should().Be("Rifujin na Magonote");
         }
 
         [Test]
         public void get_series_author_is_null_without_a_series_row_or_a_series()
         {
-            GivenPinsFile(@"{ ""Berserk"": { ""10"": { ""pageCount"": 240 } } }");
+            GivenPinsFile(@"{ ""Furor"": { ""10"": { ""pageCount"": 240 } } }");
 
-            Subject.GetSeriesAuthor("Berserk").Should().BeNull();
-            Subject.GetSeriesAuthor("Vinland Saga").Should().BeNull();
+            Subject.GetSeriesAuthor("Furor").Should().BeNull();
+            Subject.GetSeriesAuthor("Fenland Saga").Should().BeNull();
             Subject.GetSeriesAuthor(null).Should().BeNull();
         }
 
         [Test]
         public void the_series_row_is_ignored_by_apply()
         {
-            GivenPinsFile(@"{ ""Mushoku Tensei: Jobless Reincarnation (light novel)"": { ""*"": { ""author"": ""Rifujin na Magonote"" }, ""18"": { ""pageCount"": 300 } } }");
+            GivenPinsFile(@"{ ""Rokushin Tensa: Jobless Reincarnation (light novel)"": { ""*"": { ""author"": ""Rifujin na Magonote"" }, ""18"": { ""pageCount"": 300 } } }");
             var volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 18 }, new MangaVolumeMetadata { VolumeNumber = 1 } };
 
-            Subject.Apply("Mushoku Tensei: Jobless Reincarnation (light novel)", volumes);
+            Subject.Apply("Rokushin Tensa: Jobless Reincarnation (light novel)", volumes);
 
             volumes[0].PageCount.Should().Be(300);
             volumes[1].PageCount.Should().Be(0);
@@ -181,11 +181,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_author_pin_on_the_series_row_is_written_under_the_star_key()
         {
-            Subject.Set("Mushoku Tensei: Jobless Reincarnation (light novel)", MetadataOverridesService.SeriesKey, new VolumeOverride { Author = "Rifujin na Magonote" });
+            Subject.Set("Rokushin Tensa: Jobless Reincarnation (light novel)", MetadataOverridesService.SeriesKey, new VolumeOverride { Author = "Rifujin na Magonote" });
 
             Mocker.GetMock<IDiskProvider>()
                   .Verify(d => d.WriteAllText(OverridesPath + ".tmp", It.Is<string>(json => json.Contains("\"*\": {") && json.Contains("\"author\": \"Rifujin na Magonote\""))), Times.Once());
-            Subject.GetSeriesAuthor("Mushoku Tensei: Jobless Reincarnation (light novel)").Should().Be("Rifujin na Magonote");
+            Subject.GetSeriesAuthor("Rokushin Tensa: Jobless Reincarnation (light novel)").Should().Be("Rifujin na Magonote");
         }
 
         [Test]

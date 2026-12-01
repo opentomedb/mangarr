@@ -16,9 +16,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
             return new LocalBook { Path = path, FileTrackInfo = new ParsedTrackInfo { BookTitle = bookTitle } };
         }
 
-        [TestCase("/dl/pack/Classroom of the Elite - Volume 11.5 [TLG].epub", 11.5)]
-        [TestCase("/dl/pack/Classroom of the Elite - Volume 11 [Confused].epub", 11)]
-        [TestCase("/abs/Classroom of the Elite - Vol. 10/Classroom of the Elite - Vol 010.m4b", 10)]
+        [TestCase("/dl/pack/Academy of the Chosen - Volume 11.5 [TLG].epub", 11.5)]
+        [TestCase("/dl/pack/Academy of the Chosen - Volume 11 [Confused].epub", 11)]
+        [TestCase("/abs/Academy of the Chosen - Vol. 10/Academy of the Chosen - Vol 010.m4b", 10)]
         [TestCase("/books/Some Novel.epub", 0)]
         public void file_volume_comes_from_the_file_name(string path, double expected)
         {
@@ -29,9 +29,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         {
             var book = new Book
             {
-                Title = "Classroom of the Elite Vol. " + volume,
+                Title = "Academy of the Chosen Vol. " + volume,
                 VolumeNumber = volume,
-                AuthorMetadata = new AuthorMetadata { Name = "Classroom of the Elite" },
+                AuthorMetadata = new AuthorMetadata { Name = "Academy of the Chosen" },
                 SeriesLinks = new List<SeriesBookLink>()
             };
 
@@ -41,8 +41,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void a_side_volume_file_is_far_from_the_whole_volume_and_near_its_own()
         {
-            var side = new List<LocalBook> { File("/dl/pack/Classroom of the Elite - Volume 11.5 [TLG].epub", "Classroom of the Elite - Volume 11.5") };
-            side[0].FileTrackInfo.Authors = new List<string> { "Classroom of the Elite" };
+            var side = new List<LocalBook> { File("/dl/pack/Academy of the Chosen - Volume 11.5 [TLG].epub", "Academy of the Chosen - Volume 11.5") };
+            side[0].FileTrackInfo.Authors = new List<string> { "Academy of the Chosen" };
 
             var toEleven = DistanceCalculator.BookDistance(side, VolumeEdition(11)).NormalizedDistance();
             var toElevenHalf = DistanceCalculator.BookDistance(side, VolumeEdition(11.5)).NormalizedDistance();
@@ -55,7 +55,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         public void a_file_without_a_volume_token_is_not_penalised()
         {
             var plain = new List<LocalBook> { File("/books/Some Novel.epub", "Some Novel") };
-            plain[0].FileTrackInfo.Authors = new List<string> { "Classroom of the Elite" };
+            plain[0].FileTrackInfo.Authors = new List<string> { "Academy of the Chosen" };
 
             var d = DistanceCalculator.BookDistance(plain, VolumeEdition(3));
 
@@ -65,8 +65,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void an_audio_part_number_is_not_read_as_a_volume()
         {
-            var part = new List<LocalBook> { File("/dl/[PZG].Classroom.of.the.Elite,.Vol..02/Classroom.of.the.Elite,.Vol..3.02.mp4", "Classroom of the Elite, Vol. 02") };
-            part[0].FileTrackInfo.Authors = new List<string> { "Classroom of the Elite" };
+            var part = new List<LocalBook> { File("/dl/[PZG].Academy.of.the.Chosen,.Vol..02/Academy.of.the.Chosen,.Vol..3.02.mp4", "Academy of the Chosen, Vol. 02") };
+            part[0].FileTrackInfo.Authors = new List<string> { "Academy of the Chosen" };
 
             var d = DistanceCalculator.BookDistance(part, VolumeEdition(2));
 
@@ -76,7 +76,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void file_volume_falls_back_to_the_title_tag()
         {
-            DistanceCalculator.FileVolume(new List<LocalBook> { File("/dl/abc123.epub", "Classroom of the Elite Vol. 7") }).Should().Be(7);
+            DistanceCalculator.FileVolume(new List<LocalBook> { File("/dl/abc123.epub", "Academy of the Chosen Vol. 7") }).Should().Be(7);
         }
 
         [Test]

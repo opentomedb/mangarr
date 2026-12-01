@@ -219,8 +219,8 @@ namespace NzbDrone.Core.MetadataSource.Gcd
 
         // Pick one release line for a title. Measured against the live library with a multi-market
         // artifact (13,001 lines): the old order — language, then !omnibus, then volume count — bound
-        // "Attack on Titan" to its 17-volume "Before the Fall" spin-off, "Tokyo Ghoul" to the
-        // 3-volume light novel and "Solo Leveling" to an undated line with a bigger count, because a
+        // "Charge on Giant" to its 17-volume "Before the Fall" spin-off, "Kyoto Wraith" to the
+        // 3-volume light novel and "Lone Ascension" to an undated line with a bigger count, because a
         // work's aliases fan out to every line of the work and count alone is not a tell.
         //
         //   1. English lines only. The artifact carries ja/fr/de lines too, but this app hard-codes
@@ -228,8 +228,8 @@ namespace NzbDrone.Core.MetadataSource.Gcd
         //      would be presented as English data. No English line -> null -> the live-source chain,
         //      exactly what the English-only artifact did before.
         //   2. The library's own class first: in a manga library a manga line beats a light-novel line,
-        //      even one NAMED exactly what was asked for (OpenTome round C, 2026-10-02: The Water
-        //      Magician's novel line is the bare title, the manga's "(Part 1)" carries it as an alias).
+        //      even one NAMED exactly what was asked for (OpenTome round C, 2026-10-02: The Tide
+        //      Sorcerer's novel line is the bare title, the manga's "(Part 1)" carries it as an alias).
         //   3. A line NAMED what was asked for beats one that merely carries the name as an alias, then
         //      the work's main line for the market.
         //   4. Non-omnibus (the standard tankoubon-equivalent people collect), then the line with
@@ -422,7 +422,7 @@ namespace NzbDrone.Core.MetadataSource.Gcd
             }
         }
 
-        // Fallback for folder names that carry a franchise prefix ("Re:ZERO -Starting Life in
+        // Fallback for folder names that carry a franchise prefix ("Re:DAWN -Starting Life in
         // Another World-, Chapter 1: A Day in the Capital"): when the full name matches nothing, try
         // the arc title after the last ':' or ',' — but only a specific one (3+ words), so "Extra" or
         // "Side Story" can never bind a franchise folder to some unrelated line. Exact alias

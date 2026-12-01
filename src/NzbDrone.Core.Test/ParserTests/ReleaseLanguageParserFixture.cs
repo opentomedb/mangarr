@@ -18,18 +18,18 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("Angriff auf Titan Band 05 (Deutsch)", new[] { "de" })]
         [TestCase("進撃の巨人 第5巻 RAW", new[] { "ja" })]
         [TestCase("Shingeki no Kyojin v05 [JP]", new[] { "ja" })]
-        [TestCase("Attack on Titan v05 [ENG]", new[] { "en" })]
+        [TestCase("Charge on Giant v05 [ENG]", new[] { "en" })]
         [TestCase("L'Attaque des Titans T05", new string[0])]
         [TestCase("Journal de la guerre des Titans T05", new string[0])]
-        [TestCase("Attack on Titan v05 (Digital) (danke-Empire)", new string[0])]
+        [TestCase("Charge on Giant v05 (Digital) (danke-Empire)", new string[0])]
 
         // Review Focus 4: a French edition's release named in romaji and tagged [FR] still carries evidence.
         [TestCase("Shingeki no Kyojin T05 [FR]", new[] { "fr" })]
 
         // M10 fix round 1: ko/zh/es/it/pt tags, in the same word + short-code style as fr/de/ja.
-        [TestCase("Solo Leveling Vol. 05 KOREAN", new[] { "ko" })]
-        [TestCase("Solo Leveling Vol. 05 [KOR]", new[] { "ko" })]
-        [TestCase("Solo Leveling Vol. 05 KR", new[] { "ko" })]
+        [TestCase("Lone Ascension Vol. 05 KOREAN", new[] { "ko" })]
+        [TestCase("Lone Ascension Vol. 05 [KOR]", new[] { "ko" })]
+        [TestCase("Lone Ascension Vol. 05 KR", new[] { "ko" })]
         [TestCase("One Piece Vol. 05 CHINESE", new[] { "zh" })]
         [TestCase("One Piece Vol. 05 MANDARIN", new[] { "zh" })]
         [TestCase("One Piece Vol. 05 [CHT]", new[] { "zh" })]
@@ -53,9 +53,9 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Bare "IT"/"PT" and "CN" are deliberately not tags: common English words/abbreviations and
         // an overloaded group/region code respectively, standing alone in an all-caps title.
-        [TestCase("ATTACK ON TITAN VOL 05 IT SCAN", new string[0])]
-        [TestCase("ATTACK ON TITAN VOL 05 PT SCAN", new string[0])]
-        [TestCase("ATTACK ON TITAN VOL 05 CN SCAN", new string[0])]
+        [TestCase("CHARGE ON GIANT VOL 05 IT SCAN", new string[0])]
+        [TestCase("CHARGE ON GIANT VOL 05 PT SCAN", new string[0])]
+        [TestCase("CHARGE ON GIANT VOL 05 CN SCAN", new string[0])]
 
         // Final fix round I1 (2026-09-24): kana are ja evidence. KR/CN piece 2 (2026-10-02, M5): Hangul is ko evidence, a Chinese volume marker (卷/册/冊 after a digit) zh evidence; kanji alone still are not.
         [TestCase("進撃の巨人 第05巻", new[] { "ja" })]

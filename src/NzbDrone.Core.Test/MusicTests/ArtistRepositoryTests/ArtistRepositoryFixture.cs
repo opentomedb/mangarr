@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.MusicTests.AuthorRepositoryTests
             };
             Db.Insert(audioProfile);
 
-            AddAuthor("Mushoku Tensei", "local-mushoku-tensei~ln");
+            AddAuthor("Rokushin Tensa", "local-rokushin-tensa~ln");
             var stored = _authorRepo.All().Single();
             stored.AudioQualityProfileId.Should().BeNull();
             stored.AudioQualityProfile.Value.Should().BeNull();

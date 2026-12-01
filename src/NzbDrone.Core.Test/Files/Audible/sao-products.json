@@ -2,14 +2,14 @@
  "products": [
   {
    "asin": "B0HFW954VF",
-   "title": "Sword Art Online 23 (light novel)",
+   "title": "Blade Arc Online 23 (light novel)",
    "subtitle": "Unital Ring II",
    "series": [
     {
      "asin": "B09BDCDLHJ",
      "sequence": "23",
-     "title": "Sword Art Online",
-     "url": "/pd/Sword-Art-Online-Audiobook/B09BDCDLHJ"
+     "title": "Blade Arc Online",
+     "url": "/pd/Blade-Arc-Online-Audiobook/B09BDCDLHJ"
     }
    ],
    "runtime_length_min": 390,
@@ -28,14 +28,14 @@
   },
   {
    "asin": "1975337182",
-   "title": "Sword Art Online 1: Aincrad",
+   "title": "Blade Arc Online 1: Aincrad",
    "subtitle": null,
    "series": [
     {
      "asin": "B09BDCDLHJ",
      "sequence": "1",
-     "title": "Sword Art Online",
-     "url": "/pd/Sword-Art-Online-Audiobook/B09BDCDLHJ"
+     "title": "Blade Arc Online",
+     "url": "/pd/Blade-Arc-Online-Audiobook/B09BDCDLHJ"
     }
    ],
    "runtime_length_min": 483,
@@ -53,14 +53,14 @@
   },
   {
    "asin": "B0B29JDH9K",
-   "title": "Sword Art Online 6",
+   "title": "Blade Arc Online 6",
    "subtitle": "Phantom Bullet",
    "series": [
     {
      "asin": "B09BDCDLHJ",
      "sequence": "6",
-     "title": "Sword Art Online",
-     "url": "/pd/Sword-Art-Online-Audiobook/B09BDCDLHJ"
+     "title": "Blade Arc Online",
+     "url": "/pd/Blade-Arc-Online-Audiobook/B09BDCDLHJ"
     }
    ],
    "runtime_length_min": 635,
@@ -81,12 +81,12 @@
   },
   {
    "asin": "1774241307",
-   "title": "The Beginning After the End: Publisher's Pack",
+   "title": "The Dawn After the Dusk: Publisher's Pack",
    "subtitle": "Books 1-2",
    "series": [
     {
      "asin": "B07ZZ9S3G2",
-     "title": "The Beginning After the End",
+     "title": "The Dawn After the Dusk",
      "sequence": "1-2"
     }
    ],
@@ -105,12 +105,12 @@
   },
   {
    "asin": "B0FAKEDE01",
-   "title": "Sword Art Online - Aincrad 01",
+   "title": "Blade Arc Online - Aincrad 01",
    "subtitle": null,
    "series": [
     {
      "asin": "X",
-     "title": "Sword Art Online",
+     "title": "Blade Arc Online",
      "sequence": "1"
     }
    ],

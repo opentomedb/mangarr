@@ -12,14 +12,14 @@ namespace NzbDrone.Core.MetadataSource
     // Audiobook identity B1 (2026-09-17, D3): the one subtitle rule for an Audible product and a Google
     // ISBN record. The record's own subtitle wins, then Google's shortSeriesBookTitle, then the title
     // itself when it is "<series> <N>: <subtitle>" for THIS series and THIS volume — the same regex on
-    // "Sword Art Online 1: Aincrad" (Audible) and "Sword Art Online 2: Aincrad (light novel)" (Google).
+    // "Blade Arc Online 1: Aincrad" (Audible) and "Blade Arc Online 2: Aincrad (light novel)" (Google).
     // Every candidate goes through the same gate: a bare volume label ("Vol. 1"), the series name
     // itself (or an alias, or either followed by a volume number: "Overlord, Book 1"), an edition
     // label ("A Light Novel"), a stub shorter than 3 characters, or (fix round 3, 2026-09-24) a
     // re-stated volume/book number or "(Light Novel)" tag anywhere in the text, or the series' own
     // name anywhere in the text (IsJunk) is no subtitle, and a rejected candidate is null — there is
     // no second guess from a weaker source. Exception (2026-09-24): a full volume title that OPENS
-    // with the whole series name ("Rascal Does Not Dream of Petite Devil Kohai") is kept (IsFullTitle),
+    // with the whole series name ("Scamp Does Not Sleep of Petite Devil Kohai") is kept (IsFullTitle),
     // and "<series>: X" is cut to X (WithoutSeriesPrefix) -- both for the trusted catalogue title only.
     public static class Subtitles
     {
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.MetadataSource
         // Junk subtitle filter (fix round 3, 2026-09-24; live finding after 10.0.0.557): Audible and
         // Google sometimes put the WHOLE volume label into their "subtitle" field instead of a real
         // arc name -- "Jobless Reincarnation (Light Novel), Vol. 1", "Light Novel, Vol. 5", "Light
-        // Novel (Classroom of the Elite, Book 26)" all reached storage this way before this filter
+        // Novel (Academy of the Chosen, Book 26)" all reached storage this way before this filter
         // existed. None of a re-stated volume/book number, the "(Light Novel)" edition tag anywhere
         // in the text (TrailingEditionTag only strips it at the very end), or the series' own name is
         // ever a real subtitle.
@@ -49,9 +49,9 @@ namespace NzbDrone.Core.MetadataSource
         // word inside a real title ("Book One of the Saga") is not a label.
         private static readonly Regex SpelledVolumeLabel = new Regex(@"^\s*(?:vol\.?|volume|book)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // Full-title subtitles (2026-09-24, the maintainer: "Rascal Does Not Dream have subtitles that should be
+        // Full-title subtitles (2026-09-24, the maintainer: "Scamp Does Not Sleep have subtitles that should be
         // present in Mangarr for LN's too"): words after the series name that say nothing about THIS
-        // volume -- a bare number ("Sword Art Online Progressive 2") or an edition/generic word -- do
+        // volume -- a bare number ("Blade Arc Online Progressive 2") or an edition/generic word -- do
         // not count towards the two a full volume title needs.
         private static readonly Regex BareNumber = new Regex(@"^\d+(?:\.\d+)?$", RegexOptions.Compiled);
         private static readonly HashSet<string> EditionWords = new HashSet<string> { "light", "novel", "novels", "manga", "series", "edition", "collection", "omnibus", "audiobook", "unabridged", "audio" };
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.MetadataSource
 
             // Review fix (2026-09-24): the "<series>: X" cut and the full-title exception are for the
             // catalogue's own volume title only -- an Audible/Google field that opens with the series
-            // name is far more often a product/edition label ("Sword Art Online Progressive Barcarolle
+            // name is far more often a product/edition label ("Blade Arc Online Progressive Barcarolle
             // of Froth", "Overlord Unabridged Audiobook") than a volume title, so it keeps the strict gate.
             var stripped = TrailingEditionTag.Replace(candidate, string.Empty).Trim();
             candidate = trustedArtifactCandidate ? WithoutSeriesPrefix(stripped, seriesName) : stripped;
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.MetadataSource
 
         // Fix round 3 (2026-09-24): a re-stated volume/book number ("Vol. 1", "Book 26", "#3"), the
         // "(Light Novel)" edition tag anywhere in the text, or the series' own name -- the whole name,
-        // or (a colon-separated series like "Mushoku Tensei: Jobless Reincarnation") one of its main
+        // or (a colon-separated series like "Rokushin Tensa: Jobless Reincarnation") one of its main
         // segments -- appearing anywhere in the candidate, unless the whole name opens a full volume
         // title (IsFullTitle, 2026-09-24). Public so LightNovelTitles.Display can run
         // the same test as defence in depth against a Book.Subtitle stored before this filter existed
@@ -177,8 +177,8 @@ namespace NzbDrone.Core.MetadataSource
                 return TitleMatcher.Normalize(candidate) == TitleMatcher.Normalize(seriesName);
             }
 
-            // Full-title subtitles (2026-09-24): Yen Press names Rascal's volumes "Rascal Does Not
-            // Dream of Petite Devil Kohai" -- the series name opening a real volume title is that
+            // Full-title subtitles (2026-09-24): Yen Press names Rascal's volumes "Scamp Does Not
+            // Sleep of Petite Devil Kohai" -- the series name opening a real volume title is that
             // title, not a restatement of the series. Only the whole name as a word prefix counts;
             // the series name anywhere else still rejects below.
             if (allowFullTitle && IsFullTitle(candidate, seriesName, editionLanguage))
@@ -189,9 +189,9 @@ namespace NzbDrone.Core.MetadataSource
             var normalisedCandidate = TitleMatcher.Normalize(candidate);
 
             // Split only on ": " (colon-space) -- the "Series: Subtitle-restating-text" shape from
-            // the brief's own example ("Mushoku Tensei: Jobless Reincarnation"). A bare colon with no
-            // following space is part of a stylised single name ("Re:Zero"), and splitting on it too
-            // would cut that down to "Re" / "Zero" -- "Zero" alone then false-positives against a
+            // the brief's own example ("Rokushin Tensa: Jobless Reincarnation"). A bare colon with no
+            // following space is part of a stylised single name ("Re:Dawn"), and splitting on it too
+            // would cut that down to "Re" / "Dawn" -- "Zero" alone then false-positives against a
             // genuine arc name like "Truth of Zero" (an_alias_series_prefix_is_accepted).
             return seriesName.Split(new[] { ": " }, StringSplitOptions.None)
                 .Select(s => s.Trim())
@@ -223,9 +223,9 @@ namespace NzbDrone.Core.MetadataSource
 
         // "<series>: X" subtitles (2026-09-24): a candidate that opens with the exact series name
         // (case aside) followed by ": " is the series naming its own volume -- the remainder is the
-        // subtitle ("Tokyo Ghoul: Days" -> "Days", shown "Tokyo Ghoul: Days (Vol. N)"). The
+        // subtitle ("Kyoto Wraith: Days" -> "Days", shown "Kyoto Wraith: Days (Vol. N)"). The
         // remainder still goes through every gate (volume label, series name/alias, IsJunk), so
-        // "Mushoku Tensei: Jobless Reincarnation: Jobless Reincarnation (Light Novel), Vol. 1"
+        // "Rokushin Tensa: Jobless Reincarnation: Jobless Reincarnation (Light Novel), Vol. 1"
         // stays junk; a name that is not at the start ("The Melancholy of Haruhi Suzumiya") is
         // untouched here and IsJunk rejects it as before. Public so LightNovelTitles.ShownSubtitle
         // applies the same cut to a stored value.
@@ -251,8 +251,8 @@ namespace NzbDrone.Core.MetadataSource
         // Full-title subtitles (2026-09-24): the candidate opens with the WHOLE series name as a word
         // prefix (TitleMatcher-normalised, so punctuation and case are ignored: "Fullmetal Alchemist:
         // The Land of Sand") and goes on with at least two words that are neither a bare number nor an
-        // edition word ("Rascal Does Not Dream of Petite Devil Kohai" -- yes; "Sword Art Online
-        // Progressive 2", "Rascal Does Not Dream Novel Series", "Rascal Does Not Dreamer of X" -- no).
+        // edition word ("Scamp Does Not Sleep of Petite Devil Kohai" -- yes; "Blade Arc Online
+        // Progressive 2", "Scamp Does Not Sleep Novel Series", "Scamp Does Not Sleeper of X" -- no).
         // A token with no letter or digit ("+" in "...of a Beach Queen +") is not a word. The volume
         // label / "(Light Novel)" tokens are IsJunk's to reject, before this is asked.
         // Preferred Edition (2026-09-24): a non-English edition's own edition words ("Roman", "Tome",
@@ -362,7 +362,7 @@ namespace NzbDrone.Core.MetadataSource
         }
 
         // The candidate is the series name or an alias, or one of those followed by nothing but a
-        // volume number ("Sword Art Online 2", "Overlord, Book 1"), or an edition label. Public
+        // volume number ("Blade Arc Online 2", "Overlord, Book 1"), or an edition label. Public
         // since the search tier (B3b, D4) asks the same question of a stored subtitle.
         //
         // Aincrad subtitle (2026-09-23): a trusted artifact candidate skips only the ALIAS exact-

@@ -1,22 +1,22 @@
 [
   {
-    "Name": "Attack on Titan Vol. 5",
+    "Name": "Charge on Giant Vol. 5",
     "Parsed": true,
-    "Series": "Attack on Titan",
+    "Series": "Charge on Giant",
     "Volume": 5.0,
     "Single": 5.0,
     "Token": true
   },
   {
-    "Name": "Attack on Titan - Vol 005",
+    "Name": "Charge on Giant - Vol 005",
     "Parsed": true,
-    "Series": "Attack on Titan",
+    "Series": "Charge on Giant",
     "Volume": 5.0,
     "Single": 5.0,
     "Token": true
   },
   {
-    "Name": "Attack on Titan Tome 5",
+    "Name": "Charge on Giant Tome 5",
     "Parsed": false,
     "Series": null,
     "Volume": 0.0,
@@ -48,9 +48,9 @@
     "Token": false
   },
   {
-    "Name": "Kaiju No. 8 v03.5",
+    "Name": "Golem No. 8 v03.5",
     "Parsed": true,
-    "Series": "Kaiju No 8",
+    "Series": "Golem No 8",
     "Volume": 3.5,
     "Single": 3.5,
     "Token": true
@@ -72,9 +72,9 @@
     "Token": false
   },
   {
-    "Name": "Chainsaw Man - Vol. 13 (2023)",
+    "Name": "Sawblade Man - Vol. 13 (2023)",
     "Parsed": true,
-    "Series": "Chainsaw Man",
+    "Series": "Sawblade Man",
     "Volume": 13.0,
     "Single": 13.0,
     "Token": true

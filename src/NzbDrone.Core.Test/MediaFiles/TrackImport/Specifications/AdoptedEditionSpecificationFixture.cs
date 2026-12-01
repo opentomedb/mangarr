@@ -21,8 +21,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         {
             _localBook = new LocalBook
             {
-                Path = "/downloads/x/KonoSuba - Vol 001.epub",
-                Author = new Author { Metadata = new AuthorMetadata { Name = "KonoSuba", ForeignAuthorId = "local-konosuba~ln" } },
+                Path = "/downloads/x/SoraKiba - Vol 001.epub",
+                Author = new Author { Metadata = new AuthorMetadata { Name = "SoraKiba", ForeignAuthorId = "local-sorakiba~ln" } },
                 Edition = new Edition { Id = 11, MediaType = MediaType.Ebook, BookFiles = new List<BookFile>() }
             };
         }

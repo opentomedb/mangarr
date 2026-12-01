@@ -353,7 +353,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
                 BookFiles = new List<BookFile> { new BookFile { Quality = new QualityModel(onDisk) } }
             };
 
-            return new LocalBook { Path = "/manga/Your Lie in April/Vol 003.cbz", Author = author, Edition = edition, Quality = new QualityModel(incoming) };
+            return new LocalBook { Path = "/manga/Your Fib in March/Vol 003.cbz", Author = author, Edition = edition, Quality = new QualityModel(incoming) };
         }
 
         [Test]

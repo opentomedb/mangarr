@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class ChapterReleaseSpecificationFixture : CoreTest<ChapterReleaseSpecification>
     {
-        private const string Title = "Marriagetoxin c001-073 (Digital) (empyrealarrow)";
+        private const string Title = "Weddingvenom c001-073 (Digital) (empyrealarrow)";
 
         private RemoteBook _remoteBook;
 
@@ -30,7 +30,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             {
                 Release = new ReleaseInfo { Title = Title },
                 MediaType = MediaType.Archive,
-                Author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Marriagetoxin", ForeignAuthorId = "local-marriagetoxin" } },
+                Author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Weddingvenom", ForeignAuthorId = "local-weddingvenom" } },
                 Books = new List<Book> { new Book { Id = 1, VolumeNumber = 1 } },
                 ParsedBookInfo = new ParsedBookInfo
                 {
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void chapter_release_is_rejected_for_a_light_novel()
         {
-            _remoteBook.Author.Metadata.Value.ForeignAuthorId = "local-marriagetoxin~ln";
+            _remoteBook.Author.Metadata.Value.ForeignAuthorId = "local-weddingvenom~ln";
 
             ShouldReject("Chapter releases build manga volumes only");
         }
@@ -121,7 +121,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             GivenHistory(
                 History(EntityHistoryEventType.Grabbed, "abc123", Title.ToUpperInvariant()),
-                History(EntityHistoryEventType.BookFileImported, "abc123", "Marriagetoxin Vol. 08 (Built from chapters 62–71)"));
+                History(EntityHistoryEventType.BookFileImported, "abc123", "Weddingvenom Vol. 08 (Built from chapters 62–71)"));
 
             ShouldReject("Chapter release already built the volumes it completes");
         }
@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void another_release_that_built_volumes_does_not_reject_this_one()
         {
             GivenHistory(
-                History(EntityHistoryEventType.Grabbed, "abc123", "Marriagetoxin c001-040 (Digital) (empyrealarrow)"),
+                History(EntityHistoryEventType.Grabbed, "abc123", "Weddingvenom c001-040 (Digital) (empyrealarrow)"),
                 History(EntityHistoryEventType.BookFileImported, "abc123"));
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeTrue();

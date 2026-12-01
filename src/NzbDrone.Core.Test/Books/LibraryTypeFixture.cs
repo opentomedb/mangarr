@@ -9,10 +9,10 @@ namespace NzbDrone.Core.Test.BookTests
     {
         [TestCase(null, LibraryType.Manga)]
         [TestCase("", LibraryType.Manga)]
-        [TestCase("local-chainsaw-man", LibraryType.Manga)]
-        [TestCase("local-mushoku-tensei~ln", LibraryType.LightNovel)]
-        [TestCase("local-mushoku-tensei~ln-v5", LibraryType.LightNovel)]
-        [TestCase("local-mushoku-tensei~ln-v5-audio-ed", LibraryType.LightNovel)]
+        [TestCase("local-sawblade-man", LibraryType.Manga)]
+        [TestCase("local-rokushin-tensa~ln", LibraryType.LightNovel)]
+        [TestCase("local-rokushin-tensa~ln-v5", LibraryType.LightNovel)]
+        [TestCase("local-rokushin-tensa~ln-v5-audio-ed", LibraryType.LightNovel)]
         public void parses_the_library_out_of_any_foreign_id(string id, LibraryType expected)
         {
             LibraryTypes.Parse(id).Should().Be(expected);
@@ -46,11 +46,11 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void clean_name_and_pin_key_carry_the_library()
         {
-            LibraryTypes.CleanNameFor("mushokutensei", LibraryType.Manga).Should().Be("mushokutensei");
-            LibraryTypes.CleanNameFor("mushokutensei", LibraryType.LightNovel).Should().Be("mushokutensei~ln");
+            LibraryTypes.CleanNameFor("rokushintensa", LibraryType.Manga).Should().Be("rokushintensa");
+            LibraryTypes.CleanNameFor("rokushintensa", LibraryType.LightNovel).Should().Be("rokushintensa~ln");
 
-            LibraryTypes.PinKey("Re:Zero", LibraryType.Manga).Should().Be("Re:Zero");
-            LibraryTypes.PinKey("Re:Zero", LibraryType.LightNovel).Should().Be("Re:Zero (light novel)");
+            LibraryTypes.PinKey("Re:Dawn", LibraryType.Manga).Should().Be("Re:Dawn");
+            LibraryTypes.PinKey("Re:Dawn", LibraryType.LightNovel).Should().Be("Re:Dawn (light novel)");
         }
 
         [Test]

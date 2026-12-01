@@ -24,13 +24,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private static readonly GcdSeries Anchor = new GcdSeries
         {
-            GcdSeriesId = 1001, Name = "Attack on Titan", Language = "en", VolumeCount = 34, Status = "completed",
+            GcdSeriesId = 1001, Name = "Charge on Giant", Language = "en", VolumeCount = 34, Status = "completed",
             OrigSeriesId = 1003, TomeId = "rl_en", TomeWorkId = "w_aot", Medium = "manga", IsMain = true
         };
 
         private static readonly GcdSeries French = new GcdSeries
         {
-            GcdSeriesId = 1004, Name = "Attack on Titan", Language = "fr", VolumeCount = 20, Status = "stalled",
+            GcdSeriesId = 1004, Name = "Charge on Giant", Language = "fr", VolumeCount = 20, Status = "stalled",
             OrigSeriesId = 1003, TomeId = "rl_fr", TomeWorkId = "w_aot", Medium = "manga", IsMain = true,
             LocalName = "L'Attaque des Titans", YearBegan = 2013
         };
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var gcd = Mocker.GetMock<IGcdMetadataService>();
             gcd.SetupGet(s => s.Available).Returns(true);
-            gcd.Setup(s => s.FindSeriesByTitle("Attack on Titan", LibraryType.Manga)).Returns(Anchor);
+            gcd.Setup(s => s.FindSeriesByTitle("Charge on Giant", LibraryType.Manga)).Returns(Anchor);
             gcd.Setup(s => s.GetVolumes(It.IsAny<int>())).Returns(new List<GcdVolume>());
 
             // Ruling S5 (2026-09-24, D6): the edition path reads its volumes with the edition dates.
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.FindSeries(It.IsAny<string>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(new AniListSeries { Id = 53390, EnglishTitle = "Attack on Titan", RomajiTitle = "Shingeki no Kyojin", Status = "FINISHED", Volumes = 34, MatchedVia = "primary" });
+                  .Returns(new AniListSeries { Id = 53390, EnglishTitle = "Charge on Giant", RomajiTitle = "Shingeki no Kyojin", Status = "FINISHED", Volumes = 34, MatchedVia = "primary" });
 
             Mocker.GetMock<IAudibleCatalogService>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()))
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private MangaSeriesMetadata FrenchSeries(bool details = false)
         {
-            return Subject.GetSeries("Attack on Titan", 0, details, LibraryType.Manga, null, "Attack On Titan", new EditionRequest { Chain = new[] { "fr", "en" } });
+            return Subject.GetSeries("Charge on Giant", 0, details, LibraryType.Manga, null, "Charge On Giant", new EditionRequest { Chain = new[] { "fr", "en" } });
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             s.Status.Should().Be(AuthorStatusType.Stalled);
             s.OriginTotal.Should().Be(34);
             s.DisplayName.Should().Be("L'Attaque des Titans");
-            s.IdentityName.Should().Be("Attack on Titan");
+            s.IdentityName.Should().Be("Charge on Giant");
             s.EditionLanguage.Should().Be("fr");
             s.TomeLineId.Should().Be("rl_fr");
         }
@@ -102,10 +102,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_japanese_edition_is_named_by_the_romaji_title()
         {
-            var japanese = new GcdSeries { GcdSeriesId = 1003, Name = "Attack on Titan", Language = "ja", VolumeCount = 34, TomeId = "rl_ja", TomeWorkId = "w_aot", Medium = "manga", LocalName = "進撃の巨人" };
+            var japanese = new GcdSeries { GcdSeriesId = 1003, Name = "Charge on Giant", Language = "ja", VolumeCount = 34, TomeId = "rl_ja", TomeWorkId = "w_aot", Medium = "manga", LocalName = "進撃の巨人" };
             GivenResolution(japanese, "ja");
 
-            var s = Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan", new EditionRequest { Language = "ja" });
+            var s = Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant", new EditionRequest { Language = "ja" });
 
             s.DisplayName.Should().Be("Shingeki no Kyojin");
             s.EditionLanguage.Should().Be("ja");
@@ -117,7 +117,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenResolution(null, null);
 
             Assert.Throws<EditionUnavailableException>(() =>
-                Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan", new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }));
+                Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant", new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }));
         }
 
         // Fix round 1: no catalogue at all is no line of the bound language either -- never English
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             Mocker.GetMock<IGcdMetadataService>().SetupGet(s => s.Available).Returns(false);
 
             var ex = Assert.Throws<EditionUnavailableException>(() =>
-                Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan", new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }));
+                Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant", new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }));
 
             ex.Language.Should().Be("fr");
             ex.TomeLineId.Should().Be("rl_fr");
@@ -140,10 +140,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var japanese = new GcdSeries { GcdSeriesId = 1003, Language = "ja", LocalName = "進撃の巨人" };
 
-            MangaSeriesMetadataProvider.EditionDisplayName(japanese, "ja", new AniListSeries { EnglishTitle = "Attack on Titan" }, "Attack on Titan", LibraryType.Manga)
-                .Should().Be("Attack on Titan");
-            MangaSeriesMetadataProvider.EditionDisplayName(japanese, "ja", null, "Attack on Titan", LibraryType.Manga)
-                .Should().Be("Attack on Titan");
+            MangaSeriesMetadataProvider.EditionDisplayName(japanese, "ja", new AniListSeries { EnglishTitle = "Charge on Giant" }, "Charge on Giant", LibraryType.Manga)
+                .Should().Be("Charge on Giant");
+            MangaSeriesMetadataProvider.EditionDisplayName(japanese, "ja", null, "Charge on Giant", LibraryType.Manga)
+                .Should().Be("Charge on Giant");
         }
 
         // KR/CN piece 2 (2026-10-02, M5): a Korean or Chinese edition is named like a Japanese one -- AniList's
@@ -151,18 +151,18 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_korean_edition_is_named_by_the_romaji_title_and_keeps_native_aliases()
         {
-            var korean = new GcdSeries { GcdSeriesId = 1007, Name = "Solo Leveling", Language = "ko", VolumeCount = 14, TomeId = "rl_ko", TomeWorkId = "w_sl", Medium = "manhwa", LocalName = "나 혼자만 레벨업" };
+            var korean = new GcdSeries { GcdSeriesId = 1007, Name = "Lone Ascension", Language = "ko", VolumeCount = 14, TomeId = "rl_ko", TomeWorkId = "w_sl", Medium = "manhwa", LocalName = "나 혼자만 레벨업" };
             GivenResolution(korean, "ko");
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.FindSeries(It.IsAny<string>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(new AniListSeries { Id = 105398, EnglishTitle = "Solo Leveling", RomajiTitle = "Na Honjaman Level Up", NativeTitle = "나 혼자만 레벨업", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
+                  .Returns(new AniListSeries { Id = 105398, EnglishTitle = "Lone Ascension", RomajiTitle = "Na Honjaman Level Up", NativeTitle = "나 혼자만 레벨업", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
 
-            var s = Subject.GetSeries("Solo Leveling", 0, false, LibraryType.Manga, null, "Solo Leveling", new EditionRequest { Language = "ko" });
+            var s = Subject.GetSeries("Lone Ascension", 0, false, LibraryType.Manga, null, "Lone Ascension", new EditionRequest { Language = "ko" });
 
             s.DisplayName.Should().Be("Na Honjaman Level Up");
             s.EditionLanguage.Should().Be("ko");
             s.AltTitles.Should().Contain("나 혼자만 레벨업");
-            s.AltTitles.Should().Contain("Solo Leveling");
+            s.AltTitles.Should().Contain("Lone Ascension");
         }
 
         [Test]
@@ -181,9 +181,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var frenchNovel = new GcdSeries { GcdSeriesId = 7001, Language = "fr", LocalName = "Les Carnets de l'apothicaire (light novel)" };
 
-            MangaSeriesMetadataProvider.EditionDisplayName(frenchNovel, "fr", null, "The Apothecary Diaries", LibraryType.LightNovel)
+            MangaSeriesMetadataProvider.EditionDisplayName(frenchNovel, "fr", null, "The Herbalist Chronicles", LibraryType.LightNovel)
                 .Should().Be("Les Carnets de l'apothicaire");
-            MangaSeriesMetadataProvider.EditionDisplayName(frenchNovel, "fr", null, "The Apothecary Diaries", LibraryType.Manga)
+            MangaSeriesMetadataProvider.EditionDisplayName(frenchNovel, "fr", null, "The Herbalist Chronicles", LibraryType.Manga)
                 .Should().Be("Les Carnets de l'apothicaire (light novel)");
         }
 
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var s = FrenchSeries();
 
             s.EditionLanguage.Should().BeNull();
-            s.DisplayName.Should().Be("Attack on Titan");
+            s.DisplayName.Should().Be("Charge on Giant");
             s.VolumeCount.Should().Be(34);
             s.TomeLineId.Should().Be("rl_en");
         }
@@ -203,9 +203,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_six_argument_call_never_asks_the_resolver()
         {
-            var s = Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan");
+            var s = Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant");
 
-            s.IdentityName.Should().Be("Attack on Titan");
+            s.IdentityName.Should().Be("Charge on Giant");
             s.TomeLineId.Should().Be("rl_en");
             Mocker.GetMock<IEditionResolver>().VerifyNoOtherCalls();
 
@@ -236,42 +236,42 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             s.Volumes[3].ReleaseDatePrecision.Should().BeNull();
         }
 
-        // Ruling S1: a compatible re-resolve to French that kept the stored name ("Attack on Titan") keeps
+        // Ruling S1: a compatible re-resolve to French that kept the stored name ("Charge on Giant") keeps
         // the pins keyed by that name -- not by the French display name the edition line computes.
         [Test]
         public void pins_survive_a_compatible_re_resolve_without_a_rename()
         {
             GivenResolution(French, "fr");
 
-            Subject.GetSeries("Attack on Titan",
+            Subject.GetSeries("Charge on Giant",
                 0,
                 false,
                 LibraryType.Manga,
                 null,
-                "Attack On Titan",
-                new EditionRequest { Language = "fr", TomeLineId = "rl_fr", StoredName = "Attack on Titan" });
+                "Charge On Giant",
+                new EditionRequest { Language = "fr", TomeLineId = "rl_fr", StoredName = "Charge on Giant" });
 
             Mocker.GetMock<IMetadataOverridesService>()
-                  .Verify(s => s.Apply("Attack on Titan", It.IsAny<List<MangaVolumeMetadata>>()), Times.Once());
+                  .Verify(s => s.Apply("Charge on Giant", It.IsAny<List<MangaVolumeMetadata>>()), Times.Once());
             Mocker.GetMock<IMetadataOverridesService>()
                   .Verify(s => s.Apply("L'Attaque des Titans", It.IsAny<List<MangaVolumeMetadata>>()), Times.Never());
         }
 
         // M13 pre-review fix, ruling (c): an English entry that was localized and came back to English without
-        // Rename (Name "L'Attaque des Titans", AnchorName "Attack on Titan") is resolved by the six-argument call
+        // Rename (Name "L'Attaque des Titans", AnchorName "Charge on Giant") is resolved by the six-argument call
         // inside BookInfoProxy's scope, and its pins are read where MetadataPinController wrote them.
         [Test]
         public void an_english_resolve_in_a_stored_name_scope_pins_by_the_stored_name()
         {
             using (MangaSeriesMetadataProvider.PinsUnder("L'Attaque des Titans"))
             {
-                Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan");
+                Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant");
             }
 
             Mocker.GetMock<IMetadataOverridesService>()
                   .Verify(s => s.Apply("L'Attaque des Titans", It.IsAny<List<MangaVolumeMetadata>>()), Times.Once());
             Mocker.GetMock<IMetadataOverridesService>()
-                  .Verify(s => s.Apply("Attack on Titan", It.IsAny<List<MangaVolumeMetadata>>()), Times.Never());
+                  .Verify(s => s.Apply("Charge on Giant", It.IsAny<List<MangaVolumeMetadata>>()), Times.Never());
             Mocker.GetMock<IEditionResolver>()
                   .Verify(s => s.Resolve(It.IsAny<GcdSeries>(), It.IsAny<EditionRequest>(), It.IsAny<LibraryType>(), It.IsAny<string>()), Times.Never());
         }
@@ -285,11 +285,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             {
             }
 
-            Subject.GetSeries("Attack on Titan", 0, false, LibraryType.Manga, null, "Attack On Titan");
+            Subject.GetSeries("Charge on Giant", 0, false, LibraryType.Manga, null, "Charge On Giant");
 
             MangaSeriesMetadataProvider.ScopedEnglishPinName.Should().BeNull();
             Mocker.GetMock<IMetadataOverridesService>()
-                  .Verify(s => s.Apply("Attack on Titan", It.IsAny<List<MangaVolumeMetadata>>()), Times.Once());
+                  .Verify(s => s.Apply("Charge on Giant", It.IsAny<List<MangaVolumeMetadata>>()), Times.Once());
             Mocker.GetMock<IMetadataOverridesService>()
                   .Verify(s => s.Apply("L'Attaque des Titans", It.IsAny<List<MangaVolumeMetadata>>()), Times.Never());
         }
@@ -344,7 +344,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             {
                 new GcdVolume { VolumeNumber = 1, Isbn13 = "9782811611699", CoverUrl = "https://covers.openlibrary.org/b/isbn/9782811611699-L.jpg", CoverSource = "openlibrary" }
             });
-            Mocker.GetMock<IMangaDexService>().Setup(s => s.GetLocaleCovers(53390, "Attack on Titan", "fr"))
+            Mocker.GetMock<IMangaDexService>().Setup(s => s.GetLocaleCovers(53390, "Charge on Giant", "fr"))
                   .Returns(new MangaDexCovers { MangaId = "x", CoversByVolume = new Dictionary<int, string> { { 1, "https://uploads.mangadex.org/covers/x/fr1.jpg" }, { 2, "https://uploads.mangadex.org/covers/x/fr2.jpg" } } });
             Mocker.GetMock<IGoogleBooksService>().Setup(s => s.LookupByIsbn(It.IsAny<string>())).Returns(new VolumeDetails());
 
@@ -360,7 +360,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void a_french_edition_without_an_artifact_cover_takes_mangadex_locale_art_for_the_poster()
         {
             GivenResolution(French, "fr");
-            Mocker.GetMock<IMangaDexService>().Setup(s => s.GetLocaleCovers(53390, "Attack on Titan", "fr"))
+            Mocker.GetMock<IMangaDexService>().Setup(s => s.GetLocaleCovers(53390, "Charge on Giant", "fr"))
                   .Returns(new MangaDexCovers { MangaId = "x", CoversByVolume = new Dictionary<int, string> { { 1, "https://uploads.mangadex.org/covers/x/fr1.jpg" } } });
             Mocker.GetMock<IGoogleBooksService>().Setup(s => s.LookupByIsbn(It.IsAny<string>())).Returns(new VolumeDetails());
 
@@ -380,7 +380,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenResolution(French, "fr");
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.GetAliasRows(1004)).Returns(new List<GcdAlias>
             {
-                new GcdAlias { Alias = "Attack on Titan", Kind = "line" },
+                new GcdAlias { Alias = "Charge on Giant", Kind = "line" },
                 new GcdAlias { Alias = "Les Titans Colossaux", Language = "fr", Kind = "alias" }
             });
             Mocker.GetMock<IGoogleBooksService>().Setup(s => s.LookupByIsbn("9782811611699"))
@@ -390,7 +390,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             s.Volumes[0].Overview.Should().Be(frBlurb);
             s.Volumes[0].OverviewSource.Should().Be("isbn");
-            s.AltTitles.Should().Equal("Les Titans Colossaux", "Attack on Titan", "Shingeki no Kyojin");
+            s.AltTitles.Should().Equal("Les Titans Colossaux", "Charge on Giant", "Shingeki no Kyojin");
             Mocker.GetMock<IGcdMetadataService>().Verify(g => g.GetAliasRows(1004), Times.Once());
         }
 
@@ -445,29 +445,29 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private static readonly GcdSeries EnglishNovel = new GcdSeries
         {
-            GcdSeriesId = 5001, Name = "Sword Art Online", Language = "en", VolumeCount = 2, OrigSeriesId = 5003,
+            GcdSeriesId = 5001, Name = "Blade Arc Online", Language = "en", VolumeCount = 2, OrigSeriesId = 5003,
             TomeId = "rl_enln", TomeWorkId = "w_sao", Medium = "light_novel"
         };
 
         private static readonly GcdSeries FrenchNovel = new GcdSeries
         {
-            GcdSeriesId = 5002, Name = "Sword Art Online", Language = "fr", VolumeCount = 2, OrigSeriesId = 5003,
-            TomeId = "rl_frln", TomeWorkId = "w_sao", Medium = "light_novel", LocalName = "Sword Art Online"
+            GcdSeriesId = 5002, Name = "Blade Arc Online", Language = "fr", VolumeCount = 2, OrigSeriesId = 5003,
+            TomeId = "rl_frln", TomeWorkId = "w_sao", Medium = "light_novel", LocalName = "Blade Arc Online"
         };
 
         private void GivenNovelEdition()
         {
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Sword Art Online", LibraryType.LightNovel)).Returns(EnglishNovel);
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Blade Arc Online", LibraryType.LightNovel)).Returns(EnglishNovel);
             GivenResolution(FrenchNovel, "fr");
             Mocker.GetMock<IGoogleBooksService>().Setup(s => s.LookupByIsbn(It.IsAny<string>())).Returns(new VolumeDetails());
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.FindSeries(It.IsAny<string>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(new AniListSeries { Id = 86302, EnglishTitle = "Sword Art Online", Format = "NOVEL", MatchedVia = "primary" });
+                  .Returns(new AniListSeries { Id = 86302, EnglishTitle = "Blade Arc Online", Format = "NOVEL", MatchedVia = "primary" });
         }
 
         private MangaSeriesMetadata FrenchNovelSeries()
         {
-            return Subject.GetSeries("Sword Art Online", 0, true, LibraryType.LightNovel, null, "Sword Art Online", new EditionRequest { Language = "fr" });
+            return Subject.GetSeries("Blade Arc Online", 0, true, LibraryType.LightNovel, null, "Blade Arc Online", new EditionRequest { Language = "fr" });
         }
 
         [Test]
@@ -479,7 +479,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             s.AudioSkipped.Should().BeFalse();
             s.AudibleAnswered.Should().BeTrue();
-            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Sword Art Online", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Blade Arc Online", It.IsAny<IEnumerable<string>>()), Times.Once());
         }
 
         [Test]
@@ -503,17 +503,17 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenNovelEdition();
             var localized = new GcdSeries
             {
-                GcdSeriesId = 5002, Name = "Sword Art Online", Language = "fr", VolumeCount = 2, OrigSeriesId = 5003,
-                TomeId = "rl_frln", TomeWorkId = "w_sao", Medium = "light_novel", LocalName = "Sword Art Online - Le Roman"
+                GcdSeriesId = 5002, Name = "Blade Arc Online", Language = "fr", VolumeCount = 2, OrigSeriesId = 5003,
+                TomeId = "rl_frln", TomeWorkId = "w_sao", Medium = "light_novel", LocalName = "Blade Arc Online - Le Roman"
             };
             GivenResolution(localized, "fr");
 
             var s = FrenchNovelSeries();
 
-            s.DisplayName.Should().Be("Sword Art Online - Le Roman");
+            s.DisplayName.Should().Be("Blade Arc Online - Le Roman");
             s.AudioSkipped.Should().BeFalse();
-            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Sword Art Online", It.IsAny<IEnumerable<string>>()), Times.Once());
-            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Sword Art Online - Le Roman", It.IsAny<IEnumerable<string>>()), Times.Never());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Blade Arc Online", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Blade Arc Online - Le Roman", It.IsAny<IEnumerable<string>>()), Times.Never());
         }
 
         // D8: a French novel with no English line has no English audiobook to take.
@@ -521,7 +521,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void a_french_novel_with_no_english_line_skips_audible()
         {
             GivenNovelEdition();
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Sword Art Online", LibraryType.LightNovel)).Returns((GcdSeries)null);
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Blade Arc Online", LibraryType.LightNovel)).Returns((GcdSeries)null);
 
             var s = FrenchNovelSeries();
 
@@ -537,12 +537,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             GivenNovelEdition();
 
-            var s = Subject.GetSeries("Sword Art Online", 0, true, LibraryType.LightNovel, null, "Sword Art Online");
+            var s = Subject.GetSeries("Blade Arc Online", 0, true, LibraryType.LightNovel, null, "Blade Arc Online");
 
             s.AudioSkipped.Should().BeFalse();
             s.AudibleAnswered.Should().BeTrue();
             s.EditionLanguage.Should().BeNull();
-            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Sword Art Online", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Blade Arc Online", It.IsAny<IEnumerable<string>>()), Times.Once());
             Mocker.GetMock<IEditionResolver>().Verify(r => r.IsCollected(It.IsAny<GcdSeries>()), Times.Never());
         }
 
@@ -550,7 +550,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         // details -- the skip is decided there too, so the Audio editions they mint are unmonitored.
         private MangaSeriesMetadata FrenchNovelLookup()
         {
-            return Subject.GetSeries("Sword Art Online", 0, false, LibraryType.LightNovel, null, "Sword Art Online", new EditionRequest { Language = "fr" });
+            return Subject.GetSeries("Blade Arc Online", 0, false, LibraryType.LightNovel, null, "Blade Arc Online", new EditionRequest { Language = "fr" });
         }
 
         [Test]
@@ -567,7 +567,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void a_french_novel_with_no_english_line_is_skipped_without_volume_details()
         {
             GivenNovelEdition();
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Sword Art Online", LibraryType.LightNovel)).Returns((GcdSeries)null);
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Blade Arc Online", LibraryType.LightNovel)).Returns((GcdSeries)null);
 
             FrenchNovelLookup().AudioSkipped.Should().BeTrue();
         }
@@ -586,7 +586,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             GivenNovelEdition();
 
-            var s = Subject.GetSeries("Sword Art Online", 0, false, LibraryType.LightNovel, null, "Sword Art Online");
+            var s = Subject.GetSeries("Blade Arc Online", 0, false, LibraryType.LightNovel, null, "Blade Arc Online");
 
             s.AudioSkipped.Should().BeFalse();
             Mocker.GetMock<IEditionResolver>().Verify(r => r.IsCollected(It.IsAny<GcdSeries>()), Times.Never());
@@ -600,7 +600,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenNovelEdition();
             GivenResolution(new GcdSeries
             {
-                GcdSeriesId = gcdSeriesId, Name = "Sword Art Online", Language = "ja", VolumeCount = 2, OrigSeriesId = null,
+                GcdSeriesId = gcdSeriesId, Name = "Blade Arc Online", Language = "ja", VolumeCount = 2, OrigSeriesId = null,
                 TomeId = "rl_jaln", TomeWorkId = "w_sao", Medium = "light_novel", LocalName = "ソードアート・オンライン"
             },
             "ja");
@@ -608,7 +608,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private MangaSeriesMetadata JapaneseNovelSeries()
         {
-            return Subject.GetSeries("Sword Art Online", 0, true, LibraryType.LightNovel, null, "Sword Art Online", new EditionRequest { Language = "ja" });
+            return Subject.GetSeries("Blade Arc Online", 0, true, LibraryType.LightNovel, null, "Blade Arc Online", new EditionRequest { Language = "ja" });
         }
 
         [Test]
@@ -620,7 +620,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             s.AudioSkipped.Should().BeFalse();
             s.AudibleAnswered.Should().BeTrue();
-            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Sword Art Online", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(a => a.GetSeries("Blade Arc Online", It.IsAny<IEnumerable<string>>()), Times.Once());
         }
 
         [Test]
@@ -762,7 +762,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             using (MangaSeriesMetadataProvider.NewEntryFallback(new[] { "en" }))
             {
-                var s = Subject.GetSeries("Attack on Titan", 0, false);
+                var s = Subject.GetSeries("Charge on Giant", 0, false);
 
                 s.EditionLanguage.Should().BeNull();
                 s.TomeLineId.Should().Be("rl_en");

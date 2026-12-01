@@ -33,12 +33,12 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void author_metadata_ratchets_the_edition_binding()
         {
-            var stored = new AuthorMetadata { EditionLanguage = "fr", TomeLineId = "rl_fr", AnchorName = "Attack on Titan" };
+            var stored = new AuthorMetadata { EditionLanguage = "fr", TomeLineId = "rl_fr", AnchorName = "Charge on Giant" };
             stored.UseMetadataFrom(new AuthorMetadata());
 
             stored.EditionLanguage.Should().Be("fr");
             stored.TomeLineId.Should().Be("rl_fr");
-            stored.AnchorName.Should().Be("Attack on Titan");
+            stored.AnchorName.Should().Be("Charge on Giant");
         }
 
         // 2026-09-26 (migration 058): the collected flag follows the line -- kept when the remote binds no

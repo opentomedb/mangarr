@@ -97,13 +97,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
 
         [TestCase("Inuyasha", "Inuyasha (VizBig edition)")]
         [TestCase("Marmalade Boy", "Marmalade Boy (Collector's edition)")]
-        [TestCase("Solo Leveling", "Solo Leveling (Second edition)", "ko")]
+        [TestCase("Lone Ascension", "Lone Ascension (Second edition)", "ko")]
         [TestCase("Fruits Basket", "Fruits Basket Collector's Edition")]
         [TestCase("One Piece", "One Piece 3-in-1 Edition")]
         [TestCase("Vagabond", "Vagabond VIZBIG")]
         [TestCase("Rurouni Kenshin", "Rurouni Kenshin Kanzenban")]
         [TestCase("Slam Dunk", "Slam Dunk Shinsōban")]
-        [TestCase("Berserk", "Berserk Deluxe")]
+        [TestCase("Furor", "Furor Deluxe")]
         [TestCase("Nana", "Nana 2in1")]
         [TestCase("Blame!", "Blame! (Première édition)")]
         public void an_edition_of_the_main_run_is_not_labelled_a_spin_off(string main, string line, string language = "en")
@@ -116,11 +116,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         // Ported from mangarrbot/spinoff.py's tests: rule 2 only counts a MEDIUM word when it is the
         // whole last parenthetical -- these name nothing else there, so they are an edition/format, not
         // a spin-off.
-        [TestCase("Solo Leveling", "Solo Leveling (Roman web)", "ko")]
-        [TestCase("Solo Leveling", "Solo Leveling (Médias)", "ko")]
-        [TestCase("Goblin Slayer", "Goblin Slayer (Roman illustré)")]
+        [TestCase("Lone Ascension", "Lone Ascension (Roman web)", "ko")]
+        [TestCase("Lone Ascension", "Lone Ascension (Médias)", "ko")]
+        [TestCase("Gremlin Hunter", "Gremlin Hunter (Roman illustré)")]
         [TestCase("Yurikuma Arashi", "Yurikuma Arashi (Printed media)")]
-        [TestCase("Mushoku Tensei", "Mushoku Tensei (Web novel)")]
+        [TestCase("Rokushin Tensa", "Rokushin Tensa (Web novel)")]
         public void a_medium_only_last_parenthetical_is_not_labelled_a_spin_off(string main, string line, string language = "en")
         {
             var work = MangaWork(main, line, language);
@@ -132,8 +132,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         // at all -- leaves the line a real spin-off, unlabelled as an edition/format.
         [TestCase("86", "86 (novel series) (Alter)")]
         [TestCase("Rail Wars!", "Rail Wars! (Light novel - side story)")]
-        [TestCase("Goblin Slayer", "Goblin Slayer (Illustrated)")]
-        [TestCase("Goblin Slayer", "Goblin Slayer (Printed)")]
+        [TestCase("Gremlin Hunter", "Gremlin Hunter (Illustrated)")]
+        [TestCase("Gremlin Hunter", "Gremlin Hunter (Printed)")]
         public void a_medium_word_short_of_the_whole_last_parenthetical_stays_a_spin_off(string main, string line)
         {
             var work = MangaWork(main, line);

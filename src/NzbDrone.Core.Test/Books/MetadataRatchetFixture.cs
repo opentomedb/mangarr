@@ -66,8 +66,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void author_metadata_keeps_its_anilist_binding_when_remote_has_none()
         {
-            var local = new AuthorMetadata { Name = "Fairy Tail", AniListId = 30598 };
-            var remote = new AuthorMetadata { Name = "Fairy Tail" };
+            var local = new AuthorMetadata { Name = "Elfin Trail", AniListId = 30598 };
+            var remote = new AuthorMetadata { Name = "Elfin Trail" };
 
             local.UseMetadataFrom(remote);
 
@@ -77,8 +77,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void author_metadata_adopts_a_remote_anilist_binding()
         {
-            var local = new AuthorMetadata { Name = "Fairy Tail", AniListId = 128087 };
-            var remote = new AuthorMetadata { Name = "Fairy Tail", AniListId = 30598 };
+            var local = new AuthorMetadata { Name = "Elfin Trail", AniListId = 128087 };
+            var remote = new AuthorMetadata { Name = "Elfin Trail", AniListId = 30598 };
 
             local.UseMetadataFrom(remote);
 
@@ -90,8 +90,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_replaces_the_placeholder_with_a_real_description()
         {
-            var local = new Edition { Title = "Fairy Tail Vol. 1", Overview = "Fairy Tail, volume 1." };
-            var remote = new Edition { Title = "Fairy Tail Vol. 1", Overview = "Created by manga-ka Hiro Mashima of Rave Master fame, FAIRY TAIL takes place in a unique magical world." };
+            var local = new Edition { Title = "Elfin Trail Vol. 1", Overview = "Elfin Trail, volume 1." };
+            var remote = new Edition { Title = "Elfin Trail Vol. 1", Overview = "Created by manga-ka Hiro Mashima of Rave Master fame, ELFIN TRAIL takes place in a unique magical world." };
 
             local.UseMetadataFrom(remote);
 
@@ -101,8 +101,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_clears_the_placeholder_when_remote_is_empty()
         {
-            var local = new Edition { Title = "Fairy Tail Vol. 32", Overview = "Fairy Tail, volume 32." };
-            var remote = new Edition { Title = "Fairy Tail Vol. 32" };
+            var local = new Edition { Title = "Elfin Trail Vol. 32", Overview = "Elfin Trail, volume 32." };
+            var remote = new Edition { Title = "Elfin Trail Vol. 32" };
 
             local.UseMetadataFrom(remote);
 
@@ -112,8 +112,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_keeps_a_real_description_when_remote_is_empty()
         {
-            var local = new Edition { Title = "Berserk Vol. 3", Overview = "Guts joins the Band of the Hawk and its charismatic leader Griffith, volume 3." };
-            var remote = new Edition { Title = "Berserk Vol. 3" };
+            var local = new Edition { Title = "Furor Vol. 3", Overview = "Guts joins the Band of the Hawk and its charismatic leader Griffith, volume 3." };
+            var remote = new Edition { Title = "Furor Vol. 3" };
 
             local.UseMetadataFrom(remote);
 
@@ -123,13 +123,13 @@ namespace NzbDrone.Core.Test.BookTests
         // Finding #4 (2026-09-16 review): a stored text that fails D2 — what older builds stored
         // unvalidated — is not local data either: cleared by an empty remote, replaced by a real one.
         [TestCase("**************Note: This is Notebook Not Manga Volume. Lined pages for your own ideas.")]
-        [TestCase("Fire Force Notebook Cover Arts Designed Happy Birthday Gifts, 120 lined pages.")]
+        [TestCase("Flame Brigade Notebook Cover Arts Designed Happy Birthday Gifts, 120 lined pages.")]
         [TestCase("TV・CMなどで活躍中の人気アイドル木村好珠ちゃんとのコラボ写真集。第1巻。")]
         [TestCase("Too short to be a blurb.")]
         public void edition_clears_a_stored_description_that_fails_validation_when_remote_is_empty(string stored)
         {
-            var local = new Edition { Title = "Fire Force Vol. 14", Overview = stored };
-            var remote = new Edition { Title = "Fire Force Vol. 14" };
+            var local = new Edition { Title = "Flame Brigade Vol. 14", Overview = stored };
+            var remote = new Edition { Title = "Flame Brigade Vol. 14" };
 
             local.UseMetadataFrom(remote);
 
@@ -145,8 +145,8 @@ namespace NzbDrone.Core.Test.BookTests
         [TestCase("fra", "Dans son journal, Kafka raconte comment une étrange créature a bouleversé sa vie de nettoyeur.")]
         public void an_edition_keeps_a_stored_blurb_in_its_own_language_when_remote_is_empty(string language, string stored)
         {
-            var local = new Edition { Title = "Kaiju No. 8 Tome 3", Language = language, Overview = stored };
-            var remote = new Edition { Title = "Kaiju No. 8 Tome 3", Language = language };
+            var local = new Edition { Title = "Golem No. 8 Tome 3", Language = language, Overview = stored };
+            var remote = new Edition { Title = "Golem No. 8 Tome 3", Language = language };
 
             local.UseMetadataFrom(remote);
 
@@ -156,8 +156,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void an_english_edition_still_clears_a_stored_cjk_blurb_when_remote_is_empty()
         {
-            var local = new Edition { Title = "Kaiju No. 8 Vol. 3", Language = "eng", Overview = "日比野カフカは防衛隊への入隊を夢見ていたが、謎の生物がすべてを変えてしまう。そして物語が始まる。" };
-            var remote = new Edition { Title = "Kaiju No. 8 Vol. 3", Language = "eng" };
+            var local = new Edition { Title = "Golem No. 8 Vol. 3", Language = "eng", Overview = "日比野カフカは防衛隊への入隊を夢見ていたが、謎の生物がすべてを変えてしまう。そして物語が始まる。" };
+            var remote = new Edition { Title = "Golem No. 8 Vol. 3", Language = "eng" };
 
             local.UseMetadataFrom(remote);
 
@@ -167,8 +167,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_replaces_a_stored_description_that_fails_validation_with_a_real_one()
         {
-            var local = new Edition { Title = "Fire Force Vol. 14", Overview = "Fire Force Notebook Cover Arts Designed Happy Birthday Gifts, 120 lined pages." };
-            var remote = new Edition { Title = "Fire Force Vol. 14", Overview = "Shinra and Company 8 push deeper into the Nether as the Evangelist's plan comes into focus." };
+            var local = new Edition { Title = "Flame Brigade Vol. 14", Overview = "Flame Brigade Notebook Cover Arts Designed Happy Birthday Gifts, 120 lined pages." };
+            var remote = new Edition { Title = "Flame Brigade Vol. 14", Overview = "Shinra and Company 8 push deeper into the Nether as the Evangelist's plan comes into focus." };
 
             local.UseMetadataFrom(remote);
 
@@ -178,8 +178,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_keeps_an_english_description_that_passes_validation_when_remote_is_empty()
         {
-            var local = new Edition { Title = "Attack on Titan Vol. 22", Overview = "The three notebooks in Eren's basement hold the truth about the Titans and the world beyond the walls." };
-            var remote = new Edition { Title = "Attack on Titan Vol. 22" };
+            var local = new Edition { Title = "Charge on Giant Vol. 22", Overview = "The three notebooks in Eren's basement hold the truth about the Titans and the world beyond the walls." };
+            var remote = new Edition { Title = "Charge on Giant Vol. 22" };
 
             local.UseMetadataFrom(remote);
 
@@ -216,8 +216,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_rejected_remote_overview_clears_the_local_text()
         {
-            var local = new Edition { Title = "Fairy Tail Vol. 24", Overview = new string('y', 200), Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/publisher/content?id=WWWQEAAAQBAJ&zoom=4") } };
-            var remote = new Edition { Title = "Fairy Tail Vol. 24", Overview = null, OverviewRejected = true, Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://poster/ft.jpg") } };
+            var local = new Edition { Title = "Elfin Trail Vol. 24", Overview = new string('y', 200), Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://books.google.com/books/publisher/content?id=WWWQEAAAQBAJ&zoom=4") } };
+            var remote = new Edition { Title = "Elfin Trail Vol. 24", Overview = null, OverviewRejected = true, Images = new List<MediaCover.MediaCover> { new MediaCover.MediaCover(MediaCoverTypes.Cover, "https://poster/ft.jpg") } };
 
             local.UseMetadataFrom(remote);
 
@@ -228,8 +228,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void an_empty_remote_overview_that_is_not_rejected_keeps_the_local_text()
         {
-            var local = new Edition { Title = "Fairy Tail Vol. 24", Overview = new string('y', 200) };
-            var remote = new Edition { Title = "Fairy Tail Vol. 24", Overview = null, OverviewRejected = false };
+            var local = new Edition { Title = "Elfin Trail Vol. 24", Overview = new string('y', 200) };
+            var remote = new Edition { Title = "Elfin Trail Vol. 24", Overview = null, OverviewRejected = false };
 
             local.UseMetadataFrom(remote);
 
@@ -241,8 +241,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void the_rejected_flag_does_not_make_an_otherwise_equal_edition_stale()
         {
-            new Edition { Title = "Fairy Tail Vol. 24", Overview = string.Empty }
-                .Equals(new Edition { Title = "Fairy Tail Vol. 24", Overview = string.Empty, OverviewRejected = true })
+            new Edition { Title = "Elfin Trail Vol. 24", Overview = string.Empty }
+                .Equals(new Edition { Title = "Elfin Trail Vol. 24", Overview = string.Empty, OverviewRejected = true })
                 .Should().BeTrue();
         }
 
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.Test.BookTests
             var local = new Edition
             {
                 Asin = "1975337182",
-                AudiobookTitle = "Sword Art Online 1: Aincrad",
+                AudiobookTitle = "Blade Arc Online 1: Aincrad",
                 AudiobookSubtitle = "Light Novel",
                 RuntimeMinutes = 484,
                 AudioReleaseDate = new DateTime(2020, 4, 28),
@@ -266,7 +266,7 @@ namespace NzbDrone.Core.Test.BookTests
             local.UseMetadataFrom(remote);
 
             local.Asin.Should().Be("1975337182");
-            local.AudiobookTitle.Should().Be("Sword Art Online 1: Aincrad");
+            local.AudiobookTitle.Should().Be("Blade Arc Online 1: Aincrad");
             local.AudiobookSubtitle.Should().Be("Light Novel");
             local.RuntimeMinutes.Should().Be(484);
             local.AudioReleaseDate.Should().Be(new DateTime(2020, 4, 28));
@@ -276,13 +276,13 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_keeps_its_audiobook_identity_when_remote_strings_are_blank()
         {
-            var local = new Edition { Asin = "1975337182", AudiobookTitle = "Sword Art Online 1: Aincrad", AudiobookSubtitle = "Light Novel" };
+            var local = new Edition { Asin = "1975337182", AudiobookTitle = "Blade Arc Online 1: Aincrad", AudiobookSubtitle = "Light Novel" };
             var remote = new Edition { Asin = " ", AudiobookTitle = string.Empty, AudiobookSubtitle = " " };
 
             local.UseMetadataFrom(remote);
 
             local.Asin.Should().Be("1975337182");
-            local.AudiobookTitle.Should().Be("Sword Art Online 1: Aincrad");
+            local.AudiobookTitle.Should().Be("Blade Arc Online 1: Aincrad");
             local.AudiobookSubtitle.Should().Be("Light Novel");
         }
 
@@ -301,7 +301,7 @@ namespace NzbDrone.Core.Test.BookTests
             var remote = new Edition
             {
                 Asin = "1975337182",
-                AudiobookTitle = "Sword Art Online 1: Aincrad",
+                AudiobookTitle = "Blade Arc Online 1: Aincrad",
                 AudiobookSubtitle = "Light Novel",
                 RuntimeMinutes = 484,
                 AudioReleaseDate = new DateTime(2020, 4, 28),
@@ -311,7 +311,7 @@ namespace NzbDrone.Core.Test.BookTests
             local.UseMetadataFrom(remote);
 
             local.Asin.Should().Be("1975337182");
-            local.AudiobookTitle.Should().Be("Sword Art Online 1: Aincrad");
+            local.AudiobookTitle.Should().Be("Blade Arc Online 1: Aincrad");
             local.AudiobookSubtitle.Should().Be("Light Novel");
             local.RuntimeMinutes.Should().Be(484);
             local.AudioReleaseDate.Should().Be(new DateTime(2020, 4, 28));
@@ -558,8 +558,8 @@ namespace NzbDrone.Core.Test.BookTests
         }
 
         // 2026-10-20: Google's plain search (its isbn:/intitle: operators answer nothing since
-        // 10-17) does not find every volume an earlier pass matched -- Fairy Tail Vol. 38's English
-        // record is not in the top 20 for "Fairy Tail Vol 38". A pass that ends with only the series
+        // 10-17) does not find every volume an earlier pass matched -- Elfin Trail Vol. 38's English
+        // record is not in the top 20 for "Elfin Trail Vol 38". A pass that ends with only the series
         // poster for a volume keeps the Google cover it stored instead of downgrading to the poster.
         [Test]
         public void a_poster_fallback_remote_keeps_the_stored_google_cover()
@@ -767,14 +767,14 @@ namespace NzbDrone.Core.Test.BookTests
             local.Chapters.Should().Equal(72, 73);
         }
 
-        [TestCase("Fairy Tail, volume 1.", "Fairy Tail Vol. 1", true)]
-        [TestCase("Kaiju No.8, volume 3.5.", "Kaiju No.8 Vol. 3.5", true)]
-        [TestCase("Re:ZERO -Starting Life in Another World-, Chapter 3: Truth of Zero, volume 04.", "Re:ZERO -Starting Life in Another World-, Chapter 3: Truth of Zero Vol. 04", true)]
-        [TestCase("Fairy Tail, volume 1", "Fairy Tail Vol. 1", false)]
-        [TestCase("Fairy Tail, volume 2.", "Fairy Tail Vol. 1", false)]
-        [TestCase("Guts joins the Band of the Hawk, volume 3.", "Berserk Vol. 3", false)]
-        [TestCase("", "Berserk Vol. 3", false)]
-        [TestCase("Berserk, volume 3.", "Berserk", false)]
+        [TestCase("Elfin Trail, volume 1.", "Elfin Trail Vol. 1", true)]
+        [TestCase("Golem No.8, volume 3.5.", "Golem No.8 Vol. 3.5", true)]
+        [TestCase("Re:DAWN -Starting Life in Another World-, Chapter 3: Truth of Zero, volume 04.", "Re:DAWN -Starting Life in Another World-, Chapter 3: Truth of Zero Vol. 04", true)]
+        [TestCase("Elfin Trail, volume 1", "Elfin Trail Vol. 1", false)]
+        [TestCase("Elfin Trail, volume 2.", "Elfin Trail Vol. 1", false)]
+        [TestCase("Guts joins the Band of the Hawk, volume 3.", "Furor Vol. 3", false)]
+        [TestCase("", "Furor Vol. 3", false)]
+        [TestCase("Furor, volume 3.", "Furor", false)]
         public void placeholder_form_is_exact(string overview, string title, bool placeholder)
         {
             Edition.IsPlaceholderOverview(overview, title).Should().Be(placeholder);

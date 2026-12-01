@@ -202,15 +202,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeFalse();
         }
 
-        // Berserk Vol. 43 (2026-10-15): the same usenet release came back from another indexer as
-        // "Dark.Horse.-.Berserk..." against the imported "Dark.Horse.Berserk..." and was downloaded again.
+        // Furor Vol. 43 (2026-10-15): the same usenet release came back from another indexer as
+        // "Dark.Horse.-.Furor..." against the imported "Dark.Horse.Furor..." and was downloaded again.
         [Test]
         public void should_be_rejected_if_release_title_differs_from_the_imported_one_only_in_punctuation()
         {
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
 
-            _remoteBook.Release.Title = "Dark.Horse.-.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook";
+            _remoteBook.Release.Title = "Dark.Horse.-.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook";
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeFalse();
         }
@@ -219,11 +219,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_be_rejected_if_an_older_imported_grab_had_the_same_title_as_a_newer_failed_one()
         {
-            GivenHistoryItem("nzb2", "Dark.Horse.-.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
+            GivenHistoryItem("nzb2", "Dark.Horse.-.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
 
-            _remoteBook.Release.Title = "Dark Horse - Berserk Vol 43 2026 Retail Comic eBook-BitBook";
+            _remoteBook.Release.Title = "Dark Horse - Furor Vol 43 2026 Retail Comic eBook-BitBook";
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeFalse();
         }
@@ -231,10 +231,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_be_accepted_if_release_title_differs_from_the_imported_one_in_words()
         {
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
-            GivenHistoryItem("nzb1", "Dark.Horse.Berserk.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _mp3, EntityHistoryEventType.Grabbed);
+            GivenHistoryItem("nzb1", "Dark.Horse.Furor.Vol.43.2026.Retail.Comic.eBook-BitBook", _flac, EntityHistoryEventType.BookFileImported);
 
-            _remoteBook.Release.Title = "Dark.Horse.Berserk.Vol.43.2026.Hybrid.Comic.eBook-Stick";
+            _remoteBook.Release.Title = "Dark.Horse.Furor.Vol.43.2026.Hybrid.Comic.eBook-Stick";
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeTrue();
         }

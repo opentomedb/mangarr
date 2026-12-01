@@ -385,7 +385,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Setup(s => s.Import(It.IsAny<List<ImportDecision<LocalBook>>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), It.IsAny<ImportMode>()))
                   .Returns(new List<ImportResult>());
 
-            var epubPath = @"c:\drop\Dandadan - Vol 001.epub".AsOsAgnostic();
+            var epubPath = @"c:\drop\Zanzazan - Vol 001.epub".AsOsAgnostic();
             GivenAudioFiles(new[] { epubPath }, 10);
 
             Subject.ProcessPath(epubPath, ImportMode.Auto, author, _trackedDownload.DownloadItem, manga);
@@ -401,12 +401,12 @@ namespace NzbDrone.Core.Test.MediaFiles
         // folder keeps per-file identification (D7: manga byte-identical).
         private static Author LightNovelAuthor()
         {
-            return new Author { Id = 3, Name = "The Beginning After the End", Metadata = new AuthorMetadata { Name = "The Beginning After the End", ForeignAuthorId = "local-the-beginning-after-the-end~ln" } };
+            return new Author { Id = 3, Name = "The Dawn After the Dusk", Metadata = new AuthorMetadata { Name = "The Dawn After the Dusk", ForeignAuthorId = "local-the-dawn-after-the-dusk~ln" } };
         }
 
         private static Author MangaAuthor()
         {
-            return new Author { Id = 4, Name = "Dandadan", Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+            return new Author { Id = 4, Name = "Zanzazan", Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
         }
 
         private IdentificationOverrides GivenFolderImportCapturingOverrides(string folder, params string[] files)
@@ -444,8 +444,8 @@ namespace NzbDrone.Core.Test.MediaFiles
             var ebook = volume.WithEdition(MediaType.Ebook, id: 61);
             var audio = volume.WithEdition(MediaType.Audio, id: 62);
 
-            var audioFolder = @"c:\drop\The Beginning After the End Vol 6 [M4B]".AsOsAgnostic();
-            var seen = GivenFolderImportCapturingOverrides(audioFolder, Path.Combine(audioFolder, "The Beginning After the End Vol 6.m4b"));
+            var audioFolder = @"c:\drop\The Dawn After the Dusk Vol 6 [M4B]".AsOsAgnostic();
+            var seen = GivenFolderImportCapturingOverrides(audioFolder, Path.Combine(audioFolder, "The Dawn After the Dusk Vol 6.m4b"));
 
             Subject.ProcessPath(audioFolder, ImportMode.Auto, author, _trackedDownload.DownloadItem, volume);
 
@@ -453,8 +453,8 @@ namespace NzbDrone.Core.Test.MediaFiles
             seen.Book.Should().BeSameAs(volume);
             seen.Edition.Should().BeSameAs(audio);
 
-            var epubFolder = @"c:\drop\The Beginning After the End Vol 6 [EPUB]".AsOsAgnostic();
-            seen = GivenFolderImportCapturingOverrides(epubFolder, Path.Combine(epubFolder, "The Beginning After the End Vol 6.epub"));
+            var epubFolder = @"c:\drop\The Dawn After the Dusk Vol 6 [EPUB]".AsOsAgnostic();
+            seen = GivenFolderImportCapturingOverrides(epubFolder, Path.Combine(epubFolder, "The Dawn After the Dusk Vol 6.epub"));
 
             Subject.ProcessPath(epubFolder, ImportMode.Auto, author, _trackedDownload.DownloadItem, volume);
 
@@ -470,9 +470,9 @@ namespace NzbDrone.Core.Test.MediaFiles
             volume.WithEdition(MediaType.Ebook, id: 41);
             var audio = volume.WithEdition(MediaType.Audio, id: 42);
 
-            var folder = @"c:\drop\[PZG].Classroom.of.the.Elite,.Vol..04. Audiobook .[Seven.Seas.Siren]-xpost".AsOsAgnostic();
-            var epub = Path.Combine(folder, "Classroom of the Elite - Volume 04 [Seven Seas] [LuCaZ].epub");
-            var m4b = Path.Combine(folder, "Classroom of the Elite, Vol. 04 [PZG].m4b");
+            var folder = @"c:\drop\[PZG].Academy.of.the.Chosen,.Vol..04. Audiobook .[Seven.Seas.Siren]-xpost".AsOsAgnostic();
+            var epub = Path.Combine(folder, "Academy of the Chosen - Volume 04 [Seven Seas] [LuCaZ].epub");
+            var m4b = Path.Combine(folder, "Academy of the Chosen, Vol. 04 [PZG].m4b");
 
             // the audiobook is far bigger than the bundled EPUB that sorts first
             FileSystem.AddFile(epub, new MockFileData("".PadRight(100)));
@@ -490,8 +490,8 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             var author = LightNovelAuthor();
 
-            var folder = @"c:\drop\The Beginning After the End Vol 6 [M4B]".AsOsAgnostic();
-            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Beginning After the End Vol 6.m4b"));
+            var folder = @"c:\drop\The Dawn After the Dusk Vol 6 [M4B]".AsOsAgnostic();
+            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Dawn After the Dusk Vol 6.m4b"));
 
             Subject.ProcessPath(folder, ImportMode.Auto, author, _trackedDownload.DownloadItem);
 
@@ -507,8 +507,8 @@ namespace NzbDrone.Core.Test.MediaFiles
             var audioOnly = new Book { Id = 7 };
             audioOnly.WithEdition(MediaType.Audio, id: 72);
 
-            var folder = @"c:\drop\The Beginning After the End Vol 7 [EPUB]".AsOsAgnostic();
-            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Beginning After the End Vol 7.epub"));
+            var folder = @"c:\drop\The Dawn After the Dusk Vol 7 [EPUB]".AsOsAgnostic();
+            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Dawn After the Dusk Vol 7.epub"));
 
             Subject.ProcessPath(folder, ImportMode.Auto, author, _trackedDownload.DownloadItem, audioOnly);
 
@@ -525,8 +525,8 @@ namespace NzbDrone.Core.Test.MediaFiles
             var manga = new Book { Id = 8 };
             manga.WithEdition(MediaType.Archive, id: 81);
 
-            var folder = @"c:\drop\Dandadan Vol 1".AsOsAgnostic();
-            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "Dandadan Vol 1.cbz"));
+            var folder = @"c:\drop\Zanzazan Vol 1".AsOsAgnostic();
+            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "Zanzazan Vol 1.cbz"));
 
             Subject.ProcessPath(folder, ImportMode.Auto, author, _trackedDownload.DownloadItem, manga);
 
@@ -682,8 +682,8 @@ namespace NzbDrone.Core.Test.MediaFiles
             var ebook = volume.WithEdition(MediaType.Ebook, id: 91);
             volume.WithEdition(MediaType.Audio, id: 92);
 
-            var folder = @"c:\drop\The Beginning After the End Vol 9 [PDF]".AsOsAgnostic();
-            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Beginning After the End Vol 9.pdf"));
+            var folder = @"c:\drop\The Dawn After the Dusk Vol 9 [PDF]".AsOsAgnostic();
+            var seen = GivenFolderImportCapturingOverrides(folder, Path.Combine(folder, "The Dawn After the Dusk Vol 9.pdf"));
 
             Subject.ProcessPath(folder, ImportMode.Auto, author, _trackedDownload.DownloadItem, volume);
 
@@ -700,7 +700,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             volume.WithEdition(MediaType.Audio, id: 92);
             var seen = GivenImportCapturingEveryOverride();
 
-            var pdfPath = @"c:\drop\The Beginning After the End - Vol 009.pdf".AsOsAgnostic();
+            var pdfPath = @"c:\drop\The Dawn After the Dusk - Vol 009.pdf".AsOsAgnostic();
             GivenAudioFiles(new[] { pdfPath }, 10);
 
             Subject.ProcessPath(pdfPath, ImportMode.Auto, author, _trackedDownload.DownloadItem, volume);
@@ -716,7 +716,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var archive = manga.WithEdition(MediaType.Archive, id: 81);
             var seen = GivenImportCapturingEveryOverride();
 
-            var pdfPath = @"c:\drop\Dandadan - Vol 001.pdf".AsOsAgnostic();
+            var pdfPath = @"c:\drop\Zanzazan - Vol 001.pdf".AsOsAgnostic();
             GivenAudioFiles(new[] { pdfPath }, 10);
 
             Subject.ProcessPath(pdfPath, ImportMode.Auto, author, _trackedDownload.DownloadItem, manga);

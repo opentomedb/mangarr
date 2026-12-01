@@ -922,7 +922,7 @@
     "EnableProfile": "Activer profil",
     "Development": "Développement",
     "FilesTotal": "Fichiers  ({0})",
-    "SearchBoxPlaceHolder": "ex. Berserk, One Piece, Chainsaw Man",
+    "SearchBoxPlaceHolder": "ex. One Piece, Naruto, Bleach",
     "ExtraFileExtensionsHelpText": "Liste de fichiers supplémentaires séparés par des virgules à importer (.nfo sera importé en tant que .nfo-orig)",
     "ExtraFileExtensionsHelpTextsExamples": "Exemples : '.sub, .nfo' ou 'sub,nfo'",
     "UseSSL": "Utiliser SSL",

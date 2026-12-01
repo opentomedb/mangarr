@@ -25,8 +25,8 @@ namespace NzbDrone.Core.Test.Datastore.Migration
         {
             c.Insert.IntoTable("Authors").Row(new
             {
-                CleanName = "chainsawman",
-                Path = "/manga/Chainsaw Man",
+                CleanName = "sawblademan",
+                Path = "/manga/Sawblade Man",
                 Monitored = true,
                 MonitorNewItems = 0,
                 QualityProfileId = 1,
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
         {
             c.Insert.IntoTable("BookFiles").Row(new
             {
-                Path = "/manga/Chainsaw Man/Chainsaw Man - Vol 001.cbz",
+                Path = "/manga/Sawblade Man/Sawblade Man - Vol 001.cbz",
                 Size = 1,
                 Modified = DateTime.UtcNow,
                 DateAdded = DateTime.UtcNow,

@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
                 .Verify(w => w.WriteForFile(It.IsAny<Author>(), It.IsAny<Book>(), It.IsAny<BookFile>()), Times.Exactly(writes));
         }
 
-        // Berserk Vol. 43 (2026-10-17): a PDF the converter refuses as not 1:1 was extracted again by every
+        // Furor Vol. 43 (2026-10-17): a PDF the converter refuses as not 1:1 was extracted again by every
         // nightly sweep (232 images out of a 761 MB file, every day). The sweep now leaves an unchanged
         // refused file alone; the volume's own Convert action still tries it, and a replaced file is tried again.
         private void GivenTheConverterRefusesTheFile()

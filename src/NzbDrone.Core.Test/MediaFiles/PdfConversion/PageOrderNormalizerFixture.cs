@@ -12,7 +12,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
         public void should_detect_reversed_when_page_one_is_a_colophon()
         {
             // The real Fragrant Flower v1 page-1 text (Kodansha colophon).
-            var text = "The Fragrant Flower Blooms With Dignity 1\nKodansha Digital Edition\n" +
+            var text = "The Scented Bloom Opens With Grace 1\nKodansha Digital Edition\n" +
                        "copyright (c) 2022 Saka Mikami\nAll rights reserved.\nFirst published in Japan in 2022 by Kodansha\n" +
                        "ISBN: 9798889336358\nNo portion of this book may be reproduced";
 
@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
         {
             PageOrderNormalizer.IsReversed(null).Should().BeFalse();
             PageOrderNormalizer.IsReversed("").Should().BeFalse();
-            PageOrderNormalizer.IsReversed("The Fragrant Flower Blooms With Dignity").Should().BeFalse(); // cover title only
+            PageOrderNormalizer.IsReversed("The Scented Bloom Opens With Grace").Should().BeFalse(); // cover title only
         }
 
         [Test]
@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
         [Test]
         public void should_detect_reversed_by_saturation_when_cover_is_bright()
         {
-            // Vinland Saga v12: first page = light-gray runic endpaper (bright AND colorless),
+            // Fenland Saga v12: first page = light-gray runic endpaper (bright AND colorless),
             // last page = the true cover — too bright for the brightness bands but strongly
             // saturated. The saturation vote catches what brightness can't.
             PageOrderNormalizer.IsReversed(null,
@@ -93,11 +93,11 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
         }
 
         [Test]
-        [TestCase(0.754, 0.650)] // Blue Box v7 — grayish colophon, missed by the old >0.85 gate
-        [TestCase(0.787, 0.658)] // Blue Box v12
-        [TestCase(0.821, 0.571)] // Blue Box v13
-        [TestCase(0.891, 0.742)] // Blue Box v11
-        [TestCase(0.769, 0.727)] // Blue Box v18 — small first-minus-last gap, missed by the 0.06 gate
+        [TestCase(0.754, 0.650)] // Teal Crate v7 — grayish colophon, missed by the old >0.85 gate
+        [TestCase(0.787, 0.658)] // Teal Crate v12
+        [TestCase(0.821, 0.571)] // Teal Crate v13
+        [TestCase(0.891, 0.742)] // Teal Crate v11
+        [TestCase(0.769, 0.727)] // Teal Crate v18 — small first-minus-last gap, missed by the 0.06 gate
         public void should_detect_reversed_when_page_one_is_only_grayish(double first, double last)
         {
             PageOrderNormalizer.IsReversed(null, firstBrightness: first, lastBrightness: last).Should().BeTrue();

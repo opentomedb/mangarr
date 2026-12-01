@@ -111,12 +111,12 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         {
             GivenAuthors(
                 Series("local-one-piece", null),
-                Series("local-berserk", ""),
+                Series("local-furor", ""),
                 Series("local-naruto", "en"),
                 Series("local-overlord~ln", "en"),
-                Series("local-attack-on-titan", "fr"),
-                Series("local-vinland-saga", "de"),
-                Series("local-sword-art-online~ln", "ja"));
+                Series("local-charge-on-giant", "fr"),
+                Series("local-fenland-saga", "de"),
+                Series("local-blade-arc-online~ln", "ja"));
 
             var result = Subject.GetMarkets();
 
@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         [Test]
         public void author_editions_are_the_current_edition_and_the_works_lines()
         {
-            GivenAuthor(7, "local-attack-on-titan", "fr", "rl_fr");
+            GivenAuthor(7, "local-charge-on-giant", "fr", "rl_fr");
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.EditionOptions("rl_fr", LibraryType.Manga))
                   .Returns(new List<EditionOption>
@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         [Test]
         public void an_unbound_series_is_english_with_no_options()
         {
-            GivenAuthor(7, "local-attack-on-titan", null, null);
+            GivenAuthor(7, "local-charge-on-giant", null, null);
 
             var result = Subject.GetAuthorEditions(7);
 
@@ -178,8 +178,8 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         [Test]
         public void preview_answers_one_row_per_series_in_order()
         {
-            GivenAuthor(1, "local-attack-on-titan", null, "rl_en");
-            GivenAuthor(2, "local-vinland-saga", null, "rl_en2");
+            GivenAuthor(1, "local-charge-on-giant", null, "rl_en");
+            GivenAuthor(2, "local-fenland-saga", null, "rl_en2");
             Mocker.GetMock<IEditionPreviewService>()
                   .Setup(s => s.Preview(It.IsAny<Author>(), "fr"))
                   .Returns((Author a, string l) => new EditionPreview { AuthorId = a.Id, ToLanguage = l });
@@ -194,7 +194,7 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         [Test]
         public void preview_skips_a_series_that_no_longer_exists()
         {
-            GivenAuthor(1, "local-attack-on-titan", null, "rl_en");
+            GivenAuthor(1, "local-charge-on-giant", null, "rl_en");
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(2)).Throws(new ModelNotFoundException(typeof(Author), 2));
             Mocker.GetMock<IEditionPreviewService>()
                   .Setup(s => s.Preview(It.IsAny<Author>(), "fr"))
@@ -209,11 +209,11 @@ namespace NzbDrone.Core.Test.Api.PreferredEdition
         [Test]
         public void a_rename_only_row_is_blocked_in_a_bulk_preview_but_not_for_one_series()
         {
-            GivenAuthor(1, "local-attack-on-titan", null, "rl_en");
-            GivenAuthor(2, "local-vinland-saga", null, "rl_en2");
+            GivenAuthor(1, "local-charge-on-giant", null, "rl_en");
+            GivenAuthor(2, "local-fenland-saga", null, "rl_en2");
             Mocker.GetMock<IEditionPreviewService>()
                   .Setup(s => s.Preview(It.IsAny<Author>(), "en"))
-                  .Returns((Author a, string l) => new EditionPreview { AuthorId = a.Id, ToLanguage = l, RenameOnly = a.Id == 1, NewName = a.Id == 1 ? "Attack on Titan" : null });
+                  .Returns((Author a, string l) => new EditionPreview { AuthorId = a.Id, ToLanguage = l, RenameOnly = a.Id == 1, NewName = a.Id == 1 ? "Charge on Giant" : null });
 
             var bulk = Subject.Preview(new PreferredEditionController.EditionPreviewRequestResource { AuthorIds = new List<int> { 1, 2 }, Language = "en" });
             var single = Subject.Preview(new PreferredEditionController.EditionPreviewRequestResource { AuthorIds = new List<int> { 1 }, Language = "en" });

@@ -1408,7 +1408,7 @@ SearchAllMissingMessageText,missing,,Are you sure you want to search for all {to
 SearchAudiobook,missing,,Search Audiobook,,,,オーディオブックを検索,
 SearchAudiobookTooltip,missing,,Search for the audiobook of this volume,,,,この巻のオーディオブックを検索します,
 SearchBook,missing,Search Book,Search Volume,,,,巻を検索,
-SearchBoxPlaceHolder,missing,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Berserk, One Piece, Chainsaw Man",,,,例：Berserk、One Piece、Chainsaw Man,
+SearchBoxPlaceHolder,missing,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Furor, One Piece, Sawblade Man",,,,例：Furor、One Piece、Sawblade Man,
 SearchEbook,missing,,Search Ebook,,,,電子書籍を検索,
 SearchEbookTooltip,missing,,Search for the ebook of this volume,,,,この巻の電子書籍を検索します,
 SearchFiltered,upstream,,Search Filtered,,フィルタリングされた検索,,フィルター結果を検索,upstream fix: 'a filtered search'

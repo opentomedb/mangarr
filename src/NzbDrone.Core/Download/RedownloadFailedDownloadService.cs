@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Download
 
         // Light novels (2026-09-22): when a new series' batch of grabs fails one by one, each failure
         // used to queue its own single-volume search -- 13 failures in two minutes were 13 volume
-        // searches across every indexer (Classroom of the Elite exhausted a private tracker's hourly limit). One
+        // searches across every indexer (Academy of the Chosen exhausted a private tracker's hourly limit). One
         // typed series search now answers the burst; this remembers when it last ran per
         // (series, media type) so the next failures of the same burst do not repeat it. The scheduled
         // missing search picks up anything the series search did not.

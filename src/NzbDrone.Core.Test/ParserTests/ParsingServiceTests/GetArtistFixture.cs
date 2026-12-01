@@ -73,14 +73,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             // "(Light Novel)" / "(Digital)" / "(Omnibus)" in the release's series name must not
             // block attribution — the parenthetical is stripped before the clean-name compare.
             var author = Builder<Author>.CreateNew()
-                                        .With(a => a.CleanName = "mushokutenseijoblessreincarnation")
+                                        .With(a => a.CleanName = "rokushintensajoblessreincarnation")
                                         .Build();
 
             var searchCriteria = new AuthorSearchCriteria { Author = author };
 
             var parsed = new ParsedBookInfo
             {
-                ReleaseTitle = "Mushoku Tensei: Jobless Reincarnation (Light Novel) Vol. 21 by Rifujin na Magonote [ENG / EPUB]",
+                ReleaseTitle = "Rokushin Tensa: Jobless Reincarnation (Light Novel) Vol. 21 by Rifujin na Magonote [ENG / EPUB]",
                 AuthorName = "Rifujin na Magonote",
                 VolumeNumber = 21,
                 Quality = new QualityModel()
@@ -98,14 +98,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         // Beta polish (2026-09-28): a light novel's stored CleanName carries "~ln" (and, before the
         // refresh fix, could keep interior articles), so it never equalled a parsed name. A release whose
         // parsed series name is the searched entry's own name now resolves to it without a name lookup.
-        [TestCase("trappedinadatingsimtheworldofotomegamesistoughformobs~ln")]
-        [TestCase("trappedindatingsimworldotomegamesistoughformobs~ln")]
+        [TestCase("stuckinaromancesimtheworldofotomegamesistoughformobs~ln")]
+        [TestCase("stuckinromancesimworldotomegamesistoughformobs~ln")]
         public void light_novel_release_named_as_the_searched_series_resolves_to_it(string storedCleanName)
         {
-            const string name = "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs";
+            const string name = "Stuck in a Romance Sim: The World of Otome Games Is Tough for Mobs";
 
             var author = Builder<Author>.CreateNew()
-                                        .With(a => a.Metadata = new AuthorMetadata { Name = name, ForeignAuthorId = "local-trapped-in-a-dating-sim~ln" })
+                                        .With(a => a.Metadata = new AuthorMetadata { Name = name, ForeignAuthorId = "local-stuck-in-a-romance-sim~ln" })
                                         .With(a => a.CleanName = storedCleanName)
                                         .Build();
 
@@ -132,7 +132,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void a_release_of_another_name_still_goes_to_the_name_lookup()
         {
             var author = Builder<Author>.CreateNew()
-                                        .With(a => a.Metadata = new AuthorMetadata { Name = "Classroom of the Elite", ForeignAuthorId = "local-classroom-of-the-elite~ln" })
+                                        .With(a => a.Metadata = new AuthorMetadata { Name = "Academy of the Chosen", ForeignAuthorId = "local-academy-of-the-chosen~ln" })
                                         .With(a => a.CleanName = "classroomofelite~ln")
                                         .Build();
 
@@ -143,21 +143,21 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Mocker.GetMock<IAuthorService>().Verify(s => s.FindByName("Syougo Kinugasa", It.IsAny<LibraryType>()), Times.AtLeastOnce());
         }
 
-        // Mushoku Tensei (2026-10-17): the entry is stored as "Mushoku Tensei", and the English pack names the
-        // series "Mushoku Tensei - Jobless Reincarnation" -- longer than the stored name, so it read as a sequel.
+        // Rokushin Tensa (2026-10-17): the entry is stored as "Rokushin Tensa", and the English pack names the
+        // series "Rokushin Tensa - Jobless Reincarnation" -- longer than the stored name, so it read as a sequel.
         // A release series that is one of the searched series' own aliases is that series.
         [Test]
         public void should_attribute_release_whose_series_is_an_alias_of_the_searched_author()
         {
             var author = Builder<Author>.CreateNew()
-                                        .With(a => a.CleanName = "mushokutensei")
-                                        .With(a => a.Metadata = new AuthorMetadata { Name = "Mushoku Tensei", Aliases = new List<string> { "Mushoku Tensei: Jobless Reincarnation" } })
+                                        .With(a => a.CleanName = "rokushintensa")
+                                        .With(a => a.Metadata = new AuthorMetadata { Name = "Rokushin Tensa", Aliases = new List<string> { "Rokushin Tensa: Jobless Reincarnation" } })
                                         .Build();
 
             var parsed = new ParsedBookInfo
             {
-                ReleaseTitle = "Mushoku Tensei - Jobless Reincarnation v01-23 (2015-2026) (Digital) (danke-Empire)",
-                AuthorName = "Mushoku Tensei",
+                ReleaseTitle = "Rokushin Tensa - Jobless Reincarnation v01-23 (2015-2026) (Digital) (danke-Empire)",
+                AuthorName = "Rokushin Tensa",
                 VolumeStart = 1,
                 VolumeEnd = 23,
                 Quality = new QualityModel()
@@ -175,20 +175,20 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_reject_sequel_release_whose_series_extends_the_searched_author()
         {
-            // The generic ParseBookTitle mis-splits "Tokyo Ghoul - re v01" into AuthorName "Tokyo
-            // Ghoul" (the searched author). But the release's own series is "Tokyo Ghoul - re" = the
+            // The generic ParseBookTitle mis-splits "Kyoto Wraith - re v01" into AuthorName "Kyoto
+            // Wraith" (the searched author). But the release's own series is "Kyoto Wraith - re" = the
             // searched author PLUS extra tokens, i.e. the DIFFERENT ":re" sequel. It must resolve to
             // no author (rejected), not silently grab the wrong series via the mis-parsed AuthorName.
             var author = Builder<Author>.CreateNew()
-                                        .With(a => a.CleanName = "tokyoghoul")
+                                        .With(a => a.CleanName = "kyotowraith")
                                         .Build();
 
             var searchCriteria = new AuthorSearchCriteria { Author = author };
 
             var parsed = new ParsedBookInfo
             {
-                ReleaseTitle = "Tokyo Ghoul - re v01 (2017) (Digital) (danke-Empire)",
-                AuthorName = "Tokyo Ghoul",
+                ReleaseTitle = "Kyoto Wraith - re v01 (2017) (Digital) (danke-Empire)",
+                AuthorName = "Kyoto Wraith",
                 VolumeNumber = 1,
                 Quality = new QualityModel()
             };

@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Datastore.Migration
     // Mangarr: the duplicate-series guard hangs off AuthorRepository.FindByName, which uses
     // ExclusiveOrDefault — the moment two rows share a CleanName it returns null and BOTH the
     // add-time guard and the import-list pre-filters go blind (2026-08-06: a check-then-insert
-    // race double-added 'Marriagetoxin'). The service-layer probes narrow the window but cannot
+    // race double-added 'Weddingvenom'). The service-layer probes narrow the window but cannot
     // close it; this unique index is the backstop that makes a second row impossible.
     //
     // Dedupe policy (must run BEFORE the index is created): keep the lowest Id in each group

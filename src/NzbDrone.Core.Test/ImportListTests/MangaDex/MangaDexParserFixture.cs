@@ -23,12 +23,12 @@ namespace NzbDrone.Core.Test.ImportListTests.MangaDex
         [Test]
         public void should_prefer_english_title()
         {
-            var json = @"{""result"":""ok"",""data"":[{""id"":""abc"",""attributes"":{""title"":{""en"":""Kaiju No. 8"",""ja"":""怪獣8号""},""altTitles"":[]}}],""total"":1}";
+            var json = @"{""result"":""ok"",""data"":[{""id"":""abc"",""attributes"":{""title"":{""en"":""Golem No. 8"",""ja"":""怪獣8号""},""altTitles"":[]}}],""total"":1}";
 
             var items = Subject.ParseResponse(GivenResponse(json));
 
             items.Should().HaveCount(1);
-            items.First().Author.Should().Be("Kaiju No. 8");
+            items.First().Author.Should().Be("Golem No. 8");
         }
 
         [Test]

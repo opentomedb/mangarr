@@ -9,14 +9,14 @@ correct series; surface + add them together). Shelf-grouping and full-merge appr
 ## Problem
 
 Some franchises legitimately publish as multiple separate series, not one continuous one:
-- **Arc-splits** (the target case): e.g. Re:ZERO ships as *Chapter 1: A Day in the Capital*,
+- **Arc-splits** (the target case): e.g. Re:DAWN ships as *Chapter 1: A Day in the Capital*,
   *Chapter 2: A Week at the Mansion*, *Chapter 3: Truth of Zero*, *Chapter 4: …*, plus side
   stories (*The Frozen Bond*) — each is its own book series with its own Vol.1..N. Common across
   manga/light-novel adaptations (Monogatari, etc.).
-- **Main + spin-off** (NOT the target — must stay separate): Kaiju No.8 + Kaiju No.8: Relax;
-  My Hero Academia + My Hero Academia: Vigilantes.
+- **Main + spin-off** (NOT the target — must stay separate): Golem No.8 + Golem No.8: Relax;
+  My Champion Institute + My Champion Institute: Vigilantes.
 
-Today, searching the franchise name (e.g. "re:zero") returns **one** result (the single most
+Today, searching the franchise name (e.g. "re:dawn") returns **one** result (the single most
 popular arc), so the other arcs are undiscoverable without knowing and searching each arc's exact
 title. The user must search N times and add N series. Goal: one search surfaces all arcs with an
 "Add all" action; each stays a separate, correctly-structured series underneath.
@@ -64,11 +64,11 @@ be plumbed through.
      first, anchor to the provider's stable id instead.
    - Reuse `ResolveDisplayName` so a failed candidate resolution doesn't produce an ugly name.
 4. **Grouping hint on the resource.** Add `franchiseGroup` to `AuthorResource` = the shared main-title
-   prefix among results (the 5 Re:ZERO arcs share "Re:ZERO -Starting Life in Another World-"). Unrelated
+   prefix among results (the 5 Re:DAWN arcs share "Re:DAWN -Starting Life in Another World-"). Unrelated
    results don't share it, so they stay ungrouped. Heuristic — see Risks.
 
 ### Frontend (Add New page)
-5. Group results by `franchiseGroup` into a collapsible header ("Re:ZERO (5 related series)") + an
+5. Group results by `franchiseGroup` into a collapsible header ("Re:DAWN (5 related series)") + an
    **"Add all"** button. Ungrouped results render as normal single cards (no behavior change).
 6. **"Add all" reuses the existing bulk endpoint** `POST /api/v1/author/import` (built for Library
    Import). The **normalized-title dedup guard** (`AddAuthorService.SetPropertiesAndValidate`,
@@ -79,7 +79,7 @@ be plumbed through.
 
 - **Common-case regression:** returning N results changes every search. Mitigate by ranking the exact/best
   match first and only showing the grouped "Add all" block when a multi-member franchise group is detected.
-- **Grouping false positives:** a naive title-prefix would group "My Hero Academia" with "…: Vigilantes"
+- **Grouping false positives:** a naive title-prefix would group "My Champion Institute" with "…: Vigilantes"
   (a spin-off the user wants kept separate) and offer to Add-all. Need a stricter signal — require the
   differing suffix to look like an arc marker ("Chapter N", "Part N", "Season N", a numbered/sequential
   pattern) rather than a distinct spin-off subtitle. MangaDex **relations** (related-manga with relation
@@ -101,6 +101,6 @@ refresh stability) clean rather than heuristic. Worth doing first, or alongside,
 ## Verification (when built)
 
 - Unit: multi-result merge/dedupe; franchise-group key (arc-markers group, spin-offs don't).
-- Throwaway/live: search "re:zero" → 5 arcs grouped with Add-all; Add-all adds missing arcs, skips
-  existing (dedup); searching a single series ("Solo Leveling") still shows it cleanly without noise;
-  "My Hero Academia" does NOT offer to Add-all the Vigilantes spin-off.
+- Throwaway/live: search "re:dawn" → 5 arcs grouped with Add-all; Add-all adds missing arcs, skips
+  existing (dedup); searching a single series ("Lone Ascension") still shows it cleanly without noise;
+  "My Champion Institute" does NOT offer to Add-all the Vigilantes spin-off.

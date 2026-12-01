@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _author = new Author
             {
                 Id = 1,
-                Name = "Dandadan",
+                Name = "Zanzazan",
                 AuthorMetadataId = 1
             };
 
@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 .Select(n => new Book
                 {
                     Id = n,
-                    Title = $"Dandadan Vol. {n}",
+                    Title = $"Zanzazan Vol. {n}",
                     VolumeNumber = n,
                     AuthorMetadataId = 1
                 })
@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             return new ParsedBookInfo
             {
-                BookTitle = "Dandadan",
-                AuthorName = "Dandadan",
+                BookTitle = "Zanzazan",
+                AuthorName = "Zanzazan",
                 Quality = new QualityModel(Quality.CBZ),
                 VolumeStart = start,
                 VolumeEnd = end
@@ -100,14 +100,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             // It resolves to exactly one book.
             var single = new ParsedBookInfo
             {
-                BookTitle = "Dandadan Vol. 5",
-                AuthorName = "Dandadan",
+                BookTitle = "Zanzazan Vol. 5",
+                AuthorName = "Zanzazan",
                 Quality = new QualityModel(Quality.CBZ),
                 VolumeNumber = 5
             };
 
             Mocker.GetMock<IBookService>()
-                .Setup(s => s.FindByTitle(_author.AuthorMetadataId, "Dandadan Vol. 5"))
+                .Setup(s => s.FindByTitle(_author.AuthorMetadataId, "Zanzazan Vol. 5"))
                 .Returns(_volumes.Single(b => b.VolumeNumber == 5));
 
             var result = Subject.GetBooks(single, _author, null);
@@ -119,13 +119,13 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_map_single_volume_by_number_not_title()
         {
-            // "Jujutsu Kaisen v25" parses to VolumeNumber 25 with a BookTitle that does NOT
+            // "Majutsu Kaiten v25" parses to VolumeNumber 25 with a BookTitle that does NOT
             // textually match the edition title "... Vol. 25"; volume-number mapping must still
             // resolve it. No FindByTitle mock is set up on purpose, proving the mapping is by number.
             var single = new ParsedBookInfo
             {
-                BookTitle = "Jujutsu Kaisen v25",
-                AuthorName = "Dandadan",
+                BookTitle = "Majutsu Kaiten v25",
+                AuthorName = "Zanzazan",
                 Quality = new QualityModel(Quality.CBZ),
                 VolumeNumber = 9
             };
@@ -143,8 +143,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             // match — it falls through to (here unmocked) title resolution and returns empty.
             var single = new ParsedBookInfo
             {
-                BookTitle = "Dandadan Vol. 99",
-                AuthorName = "Dandadan",
+                BookTitle = "Zanzazan Vol. 99",
+                AuthorName = "Zanzazan",
                 Quality = new QualityModel(Quality.CBZ),
                 VolumeNumber = 99
             };

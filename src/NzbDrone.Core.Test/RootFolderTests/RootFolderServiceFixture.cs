@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Test.RootFolderTests
         {
             var root = @"C:\LightNovels".AsOsAgnostic();
             var mapped = Path.Combine(root, "Overlord");
-            var unmapped = Path.Combine(root, "KonoSuba");
+            var unmapped = Path.Combine(root, "SoraKiba");
             var holding = Path.Combine(root, ".adopted-holding");
 
             Mocker.GetMock<IDiskProvider>()

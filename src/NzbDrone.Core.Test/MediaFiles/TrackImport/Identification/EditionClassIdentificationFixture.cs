@@ -98,13 +98,13 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void manga_volume_with_its_one_archive_edition_matches_as_before()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", AuthorMetadataId = 1, AuthorMetadata = _volume.AuthorMetadata.Value, Author = _volume.Author.Value, SeriesLinks = new List<SeriesBookLink>() };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", AuthorMetadataId = 1, AuthorMetadata = _volume.AuthorMetadata.Value, Author = _volume.Author.Value, SeriesLinks = new List<SeriesBookLink>() };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
-            archive.Title = "Dandadan Vol. 1";
+            archive.Title = "Zanzazan Vol. 1";
             archive.Language = "eng";
             GivenCandidates(archive);
 
-            Identify("/downloads/Dandadan/Dandadan - Vol 001.cbz").Edition.Should().BeSameAs(archive);
+            Identify("/downloads/Zanzazan/Zanzazan - Vol 001.cbz").Edition.Should().BeSameAs(archive);
         }
 
         // LN PDF (2026-09-22): a light novel's PDF matches the Ebook edition (read against the
@@ -118,15 +118,15 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void manga_pdf_is_matched_to_its_archive_edition()
         {
-            var metadata = new AuthorMetadata { Id = 2, Name = "Dandadan", ForeignAuthorId = "local-dandadan" };
-            var author = new Author { Id = 2, Name = "Dandadan", AuthorMetadataId = 2, Metadata = metadata };
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", AuthorMetadataId = 2, AuthorMetadata = metadata, Author = author, SeriesLinks = new List<SeriesBookLink>() };
+            var metadata = new AuthorMetadata { Id = 2, Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" };
+            var author = new Author { Id = 2, Name = "Zanzazan", AuthorMetadataId = 2, Metadata = metadata };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", AuthorMetadataId = 2, AuthorMetadata = metadata, Author = author, SeriesLinks = new List<SeriesBookLink>() };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
-            archive.Title = "Dandadan Vol. 1";
+            archive.Title = "Zanzazan Vol. 1";
             archive.Language = "eng";
             GivenCandidates(archive);
 
-            Identify("/downloads/Dandadan/Dandadan - Vol 001.pdf").Edition.Should().BeSameAs(archive);
+            Identify("/downloads/Zanzazan/Zanzazan - Vol 001.pdf").Edition.Should().BeSameAs(archive);
         }
 
         // LN PDF fix round 1 (2026-09-22): the author-scoped fallback (idOverrides.Author set, a
@@ -227,9 +227,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
         [Test]
         public void manga_volume_group_is_unaffected_by_the_class_split()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", AuthorMetadataId = 1, AuthorMetadata = _volume.AuthorMetadata.Value, Author = _volume.Author.Value, SeriesLinks = new List<SeriesBookLink>() };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", AuthorMetadataId = 1, AuthorMetadata = _volume.AuthorMetadata.Value, Author = _volume.Author.Value, SeriesLinks = new List<SeriesBookLink>() };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
-            archive.Title = "Dandadan Vol. 1";
+            archive.Title = "Zanzazan Vol. 1";
             archive.Language = "eng";
             GivenCandidates(archive);
 
@@ -237,8 +237,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Identification
             // e.g. a bulk "assign this series" manual-import action.
             var tracks = new List<LocalBook>
             {
-                new LocalBook { Path = "/downloads/Dandadan/Dandadan - Vol 001.cbz", FileTrackInfo = new ParsedTrackInfo { Authors = new List<string> { "Dandadan" }, BookTitle = "Dandadan Vol. 1" } },
-                new LocalBook { Path = "/downloads/Dandadan/Dandadan - Vol 002.cbz", FileTrackInfo = new ParsedTrackInfo { Authors = new List<string> { "Dandadan" }, BookTitle = "Dandadan Vol. 1" } }
+                new LocalBook { Path = "/downloads/Zanzazan/Zanzazan - Vol 001.cbz", FileTrackInfo = new ParsedTrackInfo { Authors = new List<string> { "Zanzazan" }, BookTitle = "Zanzazan Vol. 1" } },
+                new LocalBook { Path = "/downloads/Zanzazan/Zanzazan - Vol 002.cbz", FileTrackInfo = new ParsedTrackInfo { Authors = new List<string> { "Zanzazan" }, BookTitle = "Zanzazan Vol. 1" } }
             };
 
             var config = new ImportDecisionMakerConfig { SingleRelease = true, KeepAllEditions = true, IncludeExisting = false };

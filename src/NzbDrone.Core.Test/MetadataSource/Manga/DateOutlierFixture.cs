@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void should_null_a_regression_flanked_by_agreeing_neighbors()
         {
-            // Fire Force shape: 2018 stamped between consistent 2022 neighbors.
+            // Flame Brigade shape: 2018 stamped between consistent 2022 neighbors.
             var vols = Volumes("2022-07-05", "2022-08-16", "2018-10-18", "2022-12-20");
 
             MangaSeriesMetadataProvider.NullDateOutliers(vols);

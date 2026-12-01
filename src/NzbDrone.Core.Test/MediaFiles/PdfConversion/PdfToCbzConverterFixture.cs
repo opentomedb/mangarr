@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
             ms.ToArray().Should().Equal(page.Concat(new byte[] { 0 }).ToArray()); // byte-for-byte
         }
 
-        // Berserk 43 (2026-10-19): 216 pages, 232 images. A page with one JPEG is lifted byte-for-byte;
+        // Furor 43 (2026-10-19): 216 pages, 232 images. A page with one JPEG is lifted byte-for-byte;
         // a layered page (two images, an image + soft mask) is rendered as the reader would draw it, and
         // so is a 1-bit stencil page (pdfimages writes those inverted), at the volume's resolution <= 600.
         [Test]
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
             _renders.Should().Equal((1, 300, PdfRenderMode.Color));
         }
 
-        // Berserk 43 (2026-10-19): page 184 is a JPEG with the English lettering drawn over it as vector
+        // Furor 43 (2026-10-19): page 184 is a JPEG with the English lettering drawn over it as vector
         // shapes, page 212 a JPEG the page clips and covers. The lone JPEG is lifted only when the page,
         // drawn small, looks like it (difference <= 20 of 255; matching pages measured 9-15, those 30-60).
         [TestCase(15.0, false)]
@@ -299,7 +299,7 @@ namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
             File.ReadAllText(cbz).Should().Be("existing cbz"); // untouched
         }
 
-        // Dandadan Vol. 19 (2026-10-17): a PDF tracked beside its own CBZ was extracted and rebuilt in full every
+        // Zanzazan Vol. 19 (2026-10-17): a PDF tracked beside its own CBZ was extracted and rebuilt in full every
         // night before the existing CBZ was noticed. The existing CBZ is checked before any extraction.
         [Test]
         public void should_not_extract_anything_when_the_cbz_already_exists()

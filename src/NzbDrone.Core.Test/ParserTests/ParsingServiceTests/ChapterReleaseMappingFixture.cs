@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     [TestFixture]
     public class ChapterReleaseMappingFixture : CoreTest<ParsingService>
     {
-        private const string Title = "Marriagetoxin c001-073 (Digital) (empyrealarrow)";
+        private const string Title = "Weddingvenom c001-073 (Digital) (empyrealarrow)";
 
         private static readonly (int Volume, int First, int Last)[] Layout =
         {
@@ -42,10 +42,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             {
                 Id = 1,
                 AuthorMetadataId = 1,
-                Metadata = new AuthorMetadata { Name = "Marriagetoxin", ForeignAuthorId = "local-marriagetoxin" }
+                Metadata = new AuthorMetadata { Name = "Weddingvenom", ForeignAuthorId = "local-weddingvenom" }
             };
 
-            var books = Layout.Select(v => new Book { Id = v.Volume, VolumeNumber = v.Volume, Title = $"Marriagetoxin, Vol. {v.Volume}", AuthorMetadataId = 1, Monitored = true }).ToList();
+            var books = Layout.Select(v => new Book { Id = v.Volume, VolumeNumber = v.Volume, Title = $"Weddingvenom, Vol. {v.Volume}", AuthorMetadataId = 1, Monitored = true }).ToList();
             _books = books;
             var editions = _editions = Layout.Select(v => new Edition
             {
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Mocker.GetMock<IBookService>().Setup(s => s.GetCandidates(It.IsAny<int>(), It.IsAny<string>())).Returns(new List<Book>());
             Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionsByAuthor(_author.Id)).Returns(editions);
             Mocker.GetMock<IEditionService>().Setup(s => s.GetCandidates(It.IsAny<int>(), It.IsAny<string>())).Returns(new List<Edition>());
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Marriagetoxin", LibraryType.Manga)).Returns(_author);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Weddingvenom", LibraryType.Manga)).Returns(_author);
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetReportCandidates(It.IsAny<string>())).Returns(new List<Author> { _author });
 
             Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesByAuthor(_author.Id)).Returns(new List<BookFile>());
@@ -109,7 +109,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [TestCase(Title)]
-        [TestCase("Marriagetoxin - c001-073 (Digital) (empyrealarrow)")]
+        [TestCase("Weddingvenom - c001-073 (Digital) (empyrealarrow)")]
         public void rss_chapter_release_maps_to_the_volumes_it_completes(string title)
         {
             var remoteBook = MapRss(title);
@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenFeature(false);
 
-            var parsed = Parser.Parser.ParseBookTitle("Marriagetoxin - c001-073 (Digital) (empyrealarrow)");
+            var parsed = Parser.Parser.ParseBookTitle("Weddingvenom - c001-073 (Digital) (empyrealarrow)");
             var remoteBook = Subject.Map(parsed);
 
             remoteBook.ParsedBookInfo.ChapterRange.Should().BeNull();
@@ -158,12 +158,12 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void chapter_range_maps_nothing_for_a_light_novel()
         {
-            _author.Metadata.Value.ForeignAuthorId = "local-marriagetoxin~ln";
+            _author.Metadata.Value.ForeignAuthorId = "local-weddingvenom~ln";
 
             var parsed = new ParsedBookInfo
             {
-                AuthorName = "Marriagetoxin",
-                BookTitle = "Marriagetoxin",
+                AuthorName = "Weddingvenom",
+                BookTitle = "Weddingvenom",
                 ReleaseTitle = Title,
                 Quality = new QualityModel(Quality.CBZ)
             };
@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         // Vol. 10 = chapters 82-90: a c001-090 pack searched for Vol. 10 with Vols. 1-9 unmonitored.
         private void GivenVolumeTen()
         {
-            _books.Add(new Book { Id = 10, VolumeNumber = 10, Title = "Marriagetoxin, Vol. 10", AuthorMetadataId = 1, Monitored = true });
+            _books.Add(new Book { Id = 10, VolumeNumber = 10, Title = "Weddingvenom, Vol. 10", AuthorMetadataId = 1, Monitored = true });
             _editions.Add(new Edition
             {
                 Id = 10,
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             GivenVolumeTen();
             _books.Where(b => b.VolumeNumber < 10).ToList().ForEach(b => b.Monitored = false);
 
-            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Marriagetoxin c001-090 (Digital) (empyrealarrow)", _author, new List<Book>());
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom c001-090 (Digital) (empyrealarrow)", _author, new List<Book>());
 
             Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).Should().Equal(10);
         }
@@ -237,7 +237,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void a_partly_built_release_is_rejected_for_the_volume_it_skipped()
         {
-            const string partial = "Marriagetoxin c001-081 (Digital) (empyrealarrow)";
+            const string partial = "Weddingvenom c001-081 (Digital) (empyrealarrow)";
             GivenOwned(8);
             Mocker.GetMock<IHistoryService>().Setup(s => s.GetByAuthor(_author.Id, null)).Returns(new List<EntityHistory>
             {
@@ -271,7 +271,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void another_series_chapter_release_is_not_mapped_to_a_candidate()
         {
-            var parsed = new ParsedBookInfo { AuthorName = "Kaiju No 8 c001", BookTitle = "073", ReleaseTitle = "Kaiju No 8 c001-073 (Digital) (empyrealarrow)", Quality = new QualityModel(Quality.CBZ) };
+            var parsed = new ParsedBookInfo { AuthorName = "Golem No 8 c001", BookTitle = "073", ReleaseTitle = "Golem No 8 c001-073 (Digital) (empyrealarrow)", Quality = new QualityModel(Quality.CBZ) };
             var remoteBook = Subject.Map(parsed);
 
             remoteBook.Author.Should().BeNull();
@@ -281,7 +281,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void a_title_with_no_chapter_token_never_looks_up_candidates()
         {
-            var parsed = new ParsedBookInfo { AuthorName = "Unknown", BookTitle = "Unknown", ReleaseTitle = "Marriagetoxin (Digital) (empyrealarrow)", Quality = new QualityModel(Quality.CBZ) };
+            var parsed = new ParsedBookInfo { AuthorName = "Unknown", BookTitle = "Unknown", ReleaseTitle = "Weddingvenom (Digital) (empyrealarrow)", Quality = new QualityModel(Quality.CBZ) };
 
             Subject.Map(parsed).Author.Should().BeNull();
 
@@ -291,7 +291,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void a_volume_release_never_looks_up_candidates()
         {
-            var parsed = new ParsedBookInfo { AuthorName = "Unknown", BookTitle = "Unknown", ReleaseTitle = "Marriagetoxin v01 (Digital) (empyrealarrow)", VolumeNumber = 1, Quality = new QualityModel(Quality.CBZ) };
+            var parsed = new ParsedBookInfo { AuthorName = "Unknown", BookTitle = "Unknown", ReleaseTitle = "Weddingvenom v01 (Digital) (empyrealarrow)", VolumeNumber = 1, Quality = new QualityModel(Quality.CBZ) };
 
             Subject.Map(parsed).Author.Should().BeNull();
 

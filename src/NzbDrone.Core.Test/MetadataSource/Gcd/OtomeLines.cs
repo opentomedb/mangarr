@@ -3,7 +3,7 @@ using NzbDrone.Core.MetadataSource.Gcd;
 
 namespace NzbDrone.Core.Test.MetadataSource.Gcd
 {
-    // Line safety (2026-09-28): the Trapped in a Dating Sim work as the catalogue has it (ids and counts
+    // Line safety (2026-09-28): the Stuck in a Romance Sim work as the catalogue has it (ids and counts
     // from the 2026-09-28 incident), plus a manga line and a French line of the same work so the market and
     // medium rules have something to exclude. Fresh objects per call: tests may change them.
     public static class OtomeLines
@@ -11,10 +11,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         public const string WorkId = "w_37e31f1b2001";
         public const string MainId = "rl_224c4428cda7";
         public const string SpinOffId = "rl_b816b634db1a";
-        public const string MainName = "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs";
+        public const string MainName = "Stuck in a Romance Sim: The World of Otome Games Is Tough for Mobs";
 
         // The real catalogue name (staging, 2026-09-28): its parenthetical repeats the shared prefix.
-        public const string SpinOffName = "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs (Trapped in a Dating Sim: Otome Games Are Tough For Us, Too!)";
+        public const string SpinOffName = "Stuck in a Romance Sim: The World of Otome Games Is Tough for Mobs (Stuck in a Romance Sim: Otome Games Are Tough For Us, Too!)";
 
         public static GcdSeries MainLine() => new GcdSeries
         {

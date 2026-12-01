@@ -104,11 +104,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void joins_by_the_anilist_link_not_the_title()
         {
-            _manga.Add(Manga(Wrong, "Fairy Tail", 128087));
-            _manga.Add(Manga(Right, "FAIRY TAIL", 30598));
+            _manga.Add(Manga(Wrong, "Elfin Trail", 128087));
+            _manga.Add(Manga(Right, "ELFIN TRAIL", 30598));
             GivenCoverPages(1, new[] { Cover("v1.jpg", "1") });
 
-            var covers = Subject.GetEnglishCovers(30598, "Fairy Tail");
+            var covers = Subject.GetEnglishCovers(30598, "Elfin Trail");
 
             covers.MangaId.Should().Be(Right);
             covers.Volume1.Should().Be(Uploads + Right + "/v1.jpg");
@@ -118,19 +118,19 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void title_equality_is_the_fallback_only_when_no_candidate_carries_a_link()
         {
-            _manga.Add(Manga("zero", "Fairy Tail Zero", null));
-            _manga.Add(Manga(Right, "Fairy Tail", null));
+            _manga.Add(Manga("zero", "Elfin Trail Zero", null));
+            _manga.Add(Manga(Right, "Elfin Trail", null));
             GivenCoverPages(1, new[] { Cover("v1.jpg", "1") });
 
-            Subject.GetEnglishCovers(30598, "Fairy Tail").MangaId.Should().Be(Right);
+            Subject.GetEnglishCovers(30598, "Elfin Trail").MangaId.Should().Be(Right);
         }
 
         [Test]
         public void a_title_match_with_another_anilist_link_is_not_the_series()
         {
-            _manga.Add(Manga(Wrong, "Fairy Tail", 128087));
+            _manga.Add(Manga(Wrong, "Elfin Trail", 128087));
 
-            Subject.GetEnglishCovers(30598, "Fairy Tail").Should().BeNull();
+            Subject.GetEnglishCovers(30598, "Elfin Trail").Should().BeNull();
             Requests("/cover").Should().Be(0);
         }
 
@@ -138,12 +138,12 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void covers_are_keyed_by_integer_volume_across_pages()
         {
-            _manga.Add(Manga(Right, "Attack on Titan", 53390));
+            _manga.Add(Manga(Right, "Charge on Giant", 53390));
             var first = Enumerable.Range(1, 100).Select(n => Cover($"v{n}.jpg", n.ToString())).ToArray();
             var second = new[] { Cover("v101.jpg", "101"), Cover("side.jpg", "1.5"), Cover("none.jpg", null) };
             GivenCoverPages(103, first, second);
 
-            var covers = Subject.GetEnglishCovers(53390, "Attack on Titan");
+            var covers = Subject.GetEnglishCovers(53390, "Charge on Giant");
 
             covers.CoversByVolume.Should().HaveCount(101);
             covers.CoversByVolume[101].Should().Be(Uploads + Right + "/v101.jpg");
@@ -155,10 +155,10 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void the_first_cover_of_a_volume_wins_and_other_locales_are_skipped()
         {
-            _manga.Add(Manga(Right, "Chainsaw Man", 105778));
+            _manga.Add(Manga(Right, "Sawblade Man", 105778));
             GivenCoverPages(3, new[] { Cover("a.jpg", "3"), Cover("b.jpg", "3"), Cover("ja.jpg", "4", "ja") });
 
-            var covers = Subject.GetEnglishCovers(105778, "Chainsaw Man");
+            var covers = Subject.GetEnglishCovers(105778, "Sawblade Man");
 
             covers.CoversByVolume.Should().Equal(new Dictionary<int, string> { { 3, Uploads + Right + "/a.jpg" } });
             covers.Volume1.Should().BeNull();
@@ -167,11 +167,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_resolved_series_with_no_english_covers_is_a_cached_answer()
         {
-            _manga.Add(Manga(Right, "Berserk", 30002));
+            _manga.Add(Manga(Right, "Furor", 30002));
             GivenCoverPages(0, new object[0]);
 
-            Subject.GetEnglishCovers(30002, "Berserk").CoversByVolume.Should().BeEmpty();
-            Subject.GetEnglishCovers(30002, "Berserk").CoversByVolume.Should().BeEmpty();
+            Subject.GetEnglishCovers(30002, "Furor").CoversByVolume.Should().BeEmpty();
+            Subject.GetEnglishCovers(30002, "Furor").CoversByVolume.Should().BeEmpty();
 
             Requests("/manga").Should().Be(1);
             Requests("/cover").Should().Be(1);
@@ -180,14 +180,14 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_rate_limited_cover_page_is_not_cached()
         {
-            _manga.Add(Manga(Right, "Horimiya", 72451));
+            _manga.Add(Manga(Right, "Hoshitani", 72451));
             GivenCoverPages(1, new[] { Cover("v1.jpg", "1") });
 
             _coverStatus = HttpStatusCode.TooManyRequests;
-            Subject.GetEnglishCovers(72451, "Horimiya").Should().BeNull();
+            Subject.GetEnglishCovers(72451, "Hoshitani").Should().BeNull();
 
             _coverStatus = HttpStatusCode.OK;
-            Subject.GetEnglishCovers(72451, "Horimiya").Volume1.Should().EndWith("/v1.jpg");
+            Subject.GetEnglishCovers(72451, "Hoshitani").Volume1.Should().EndWith("/v1.jpg");
 
             Requests("/manga").Should().Be(2);
         }
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_blank_title_or_id_asks_nothing()
         {
-            Subject.GetEnglishCovers(0, "Fairy Tail").Should().BeNull();
+            Subject.GetEnglishCovers(0, "Elfin Trail").Should().BeNull();
             Subject.GetEnglishCovers(30598, " ").Should().BeNull();
 
             _requests.Should().BeEmpty();
@@ -218,13 +218,13 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void locale_covers_ask_that_locale_and_cache_apart_from_english()
         {
-            _manga.Add(Manga(Right, "Attack on Titan", 53390));
+            _manga.Add(Manga(Right, "Charge on Giant", 53390));
             GivenCoverPages(1, new[] { Cover("fr1.jpg", "1", "fr") });
 
-            Subject.GetLocaleCovers(53390, "Attack on Titan", "fr").Volume1.Should().EndWith("/fr1.jpg");
+            Subject.GetLocaleCovers(53390, "Charge on Giant", "fr").Volume1.Should().EndWith("/fr1.jpg");
             _requests.Should().Contain("/cover?manga[]=" + Right + "&locales[]=fr&limit=100&offset=0&order[volume]=asc");
 
-            Subject.GetEnglishCovers(53390, "Attack on Titan");
+            Subject.GetEnglishCovers(53390, "Charge on Giant");
             _requests.Should().Contain("/cover?manga[]=" + Right + "&locales[]=en&limit=100&offset=0&order[volume]=asc");
         }
 
@@ -233,10 +233,10 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void locale_covers_keep_only_that_locale()
         {
-            _manga.Add(Manga(Right, "Attack on Titan", 53390));
+            _manga.Add(Manga(Right, "Charge on Giant", 53390));
             GivenCoverPages(2, new[] { Cover("en1.jpg", "1"), Cover("fr2.jpg", "2", "fr") });
 
-            var covers = Subject.GetLocaleCovers(53390, "Attack on Titan", "fr");
+            var covers = Subject.GetLocaleCovers(53390, "Charge on Giant", "fr");
 
             covers.Volume1.Should().BeNull();
             covers.CoversByVolume.Should().ContainKey(2).WhichValue.Should().EndWith("/fr2.jpg");
@@ -245,7 +245,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_blank_locale_asks_nothing()
         {
-            Subject.GetLocaleCovers(53390, "Attack on Titan", " ").Should().BeNull();
+            Subject.GetLocaleCovers(53390, "Charge on Giant", " ").Should().BeNull();
 
             _requests.Should().BeEmpty();
         }

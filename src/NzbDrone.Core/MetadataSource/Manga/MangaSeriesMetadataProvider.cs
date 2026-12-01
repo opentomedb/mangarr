@@ -72,7 +72,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
 
         // Preferred Edition (2026-09-24, M13 pre-review fix, ruling (c)): the stored name an ENGLISH resolve
         // keys its pins by, for the one entry state that needs it -- a series localized and then changed back
-        // to English without Rename (Name "L'Attaque des Titans", AnchorName "Attack on Titan"). Its pins
+        // to English without Rename (Name "L'Attaque des Titans", AnchorName "Charge on Giant"). Its pins
         // live under the stored name (MetadataPinController writes there), but the English call's display
         // name is the anchor. Carried as a scope, not an argument: the six-argument GetSeries is mocked
         // with six arguments across the suite (a new optional parameter would not compile in those
@@ -251,7 +251,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         }
 
         // Batch re-release tell: 3+ volumes sharing one identical date is a bulk digital
-        // drop (Berserk: 23 volumes stamped with one 2017 date over 2006-2007 originals) —
+        // drop (Furor: 23 volumes stamped with one 2017 date over 2006-2007 originals) —
         // but ONLY when it conflicts with chronology, so legitimate multi-volume day-one
         // launches survive. Nulled dates are honest TBA, re-resolvable.
         public static void NullBatchStampDates(List<MangaVolumeMetadata> volumes)
@@ -312,7 +312,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         }
 
         // Collected-edition tell for a GCD line the name-based is_omnibus flag missed ("Book
-        // Edition"-style 2-in-1 lines like Vinland Saga carry no omnibus keyword): explicit
+        // Edition"-style 2-in-1 lines like Fenland Saga carry no omnibus keyword): explicit
         // per-volume composition data, or a collected-edition page count — deluxe 2-in-1 books
         // run ~400-480pp where singles run ~190-230pp, so a median ≥320pp (3+ known counts)
         // separates them cleanly.
@@ -523,7 +523,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         }
 
         // D5 (2026-09-17): Google's ISBN records are trusted for cover, blurb, pages and date, and
-        // some are mis-catalogued (Fairy Tail 24's ISBN answered an unrelated adult title). A record
+        // some are mis-catalogued (Elfin Trail 24's ISBN answered an unrelated adult title). A record
         // is used only when its normalised title starts with the series name or one of its aliases.
         // Prefix, not contains: the volume number is the ISBN's job. The display name is always a
         // key ("K-ON!" normalises to three characters); an alias must normalise to at least four,
@@ -550,9 +550,9 @@ namespace NzbDrone.Core.MetadataSource.Manga
         }
 
         // 2026-11-28 (the cover review): the prefix test above is right for an ISBN record (the ISBN is the
-        // volume's own) but let the title search bring a SIBLING series -- "Fairy Tail 100 Years Quest 9" for
-        // Fairy Tail 9, "Sword Art Online Alternative Gun Gale Online, Vol. 5", "Solo Leveling: Arise Volume 01",
-        // "Re:ZERO Ex Vol. 4" through the "Re:Zero" alias -- and, with the edition tag stripped before the
+        // volume's own) but let the title search bring a SIBLING series -- "Elfin Trail 100 Years Quest 9" for
+        // Elfin Trail 9, "Blade Arc Online Alternative Gun Gale Online, Vol. 5", "Lone Ascension: Arise Volume 01",
+        // "Re:DAWN Ex Vol. 4" through the "Re:Dawn" alias -- and, with the edition tag stripped before the
         // compare, a manga series took its light novel's covers. A title hit names THIS volume only when: the
         // edition tag, if any, is this library's; and after the longest series key nothing but a volume marker
         // (vol / volume / v / no / book / tome / bd) sits before the first number, which is the volume's. A
@@ -638,7 +638,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // ("Overlord (novel series)"). The ~ln library already tells the two apart, so the
         // qualifier would only leak into the series name, the pin key and the folder on disk.
         // Trailing only, case-insensitive: a parenthetical that is part of the title
-        // ("Re:ZERO (Starting Life in Another World)") is not a qualifier and stays.
+        // ("Re:DAWN (Starting Life in Another World)") is not a qualifier and stays.
         private static readonly string[] LightNovelQualifiers =
         {
             " (light novel series)", " (novel series)", " (light novel)", " (novels)", " (novel)"
@@ -728,8 +728,8 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // three sequential network round-trips (which made the search box appear frozen). Add/refresh
             // (resolveVolumeDetails) always fetches fresh so stored metadata is never stale.
             // Relaxed provider matching on the search-box path only: a typed query is allowed to
-            // resolve to its best fuzzy candidate ("apothecary diaries" -> "The Apothecary
-            // Diaries"). Add/refresh stays strict — stored names must match exactly or the
+            // resolve to its best fuzzy candidate ("herbalist chronicles" -> "The Herbalist
+            // Chronicles"). Add/refresh stays strict — stored names must match exactly or the
             // wrong franchise entry's data would silently attach.
             // The catalogue line named what was asked for is looked up FIRST, as a hint for the
             // AniList pick (D1-D4): its volume_count bounds the ranking, its aliases feed the
@@ -766,10 +766,10 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // default) -> the live fallback below runs unchanged.
             // Match GCD on the AniList English title first — it aligns with GCD's English series
             // names far better than a folder-derived search term — then fall back to the raw name.
-            // Third try: the arc title of a franchise-prefixed folder name (Re:ZERO's per-arc manga).
+            // Third try: the arc title of a franchise-prefixed folder name (Re:DAWN's per-arc manga).
             // Light novels look up the RAW name first: AniList is queried manga-only (format_not:
-            // NOVEL), so for a novel its title can only name the manga of the work — "Sword Art
-            // Online" came back as "Sword Art Online Progressive" and bound the 9-volume Progressive
+            // NOVEL), so for a novel its title can only name the manga of the work — "Blade Arc
+            // Online" came back as "Blade Arc Online Progressive" and bound the 9-volume Progressive
             // novel line instead of the 28-volume main line the raw name ranks to. A raw-name hit
             // also names the entry after the catalogue line (below); manga keeps today's order.
             GcdSeries gcd = null;
@@ -886,7 +886,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
             }
 
             // When AniList didn't supply an English title, adopt GCD's curated English series name so a
-            // mangled folder-derived name (the Re:Zero arcs, "Jujustu Kaisen") becomes the correct title
+            // mangled folder-derived name (the Re:Dawn arcs, "Jujustu Kaisen") becomes the correct title
             // for both display and the per-volume Google Books title search. A light novel found by
             // its raw name is named after that catalogue line too — AniList's manga title is not it.
             // A light novel's catalogue name always sheds the "(novel series)"-style disambiguation.
@@ -953,9 +953,9 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 // English release is the grabbable count; the original market's print total (when
                 // higher) is shown alongside as "X of Y" and drives the Coming Soon placeholder
                 // rows. Only surface it when the JP tankoubon numbering plausibly extends THIS
-                // line's own numbering: an ended English line will never grow (Erased: 5 EN 2-in-1
+                // line's own numbering: an ended English line will never grow (Undone: 5 EN 2-in-1
                 // books, 9 JP — all long released), and a collected-edition line numbers a
-                // different unit entirely (Vinland Saga: 14 deluxe 2-in-1 books vs 29 JP →
+                // different unit entirely (Fenland Saga: 14 deluxe 2-in-1 books vs 29 JP →
                 // 15 phantom "Coming Soon" rows for content released years ago). The name-based
                 // is_omnibus flag misses "Book Edition"-style lines, so also treat per-volume
                 // composition data or a collected-edition page count (median ≥320pp vs ~200pp
@@ -1004,14 +1004,14 @@ namespace NzbDrone.Core.MetadataSource.Manga
             }
 
             // Plausibility window for BACKFILLED dates only. The ISBN/title backfills occasionally
-            // match a wrong book entirely (Fire Force vol 1 came back 1790; a 2024 series' vol 6
+            // match a wrong book entirely (Flame Brigade vol 1 came back 1790; a 2024 series' vol 6
             // came back 2018), and Google Books year-only precision ("2019") parses to a fake
             // Jan 1 — an English volume can't predate the series' own start (GCD line year, else
             // the JP serialization start) or land far in the future, and no EN manga volume
             // releases on New Year's Day. Out-of-window dates become null (TBA), re-resolvable;
             // never persisted junk. Artifact dates BYPASS this window — they're curated (incl.
             // DATE_OVERRIDES), and a line's year_began describes the matched edition, not the
-            // first English release (Fairy Tail's Kodansha line began 2011; the true Del Rey
+            // first English release (Elfin Trail's Kodansha line began 2011; the true Del Rey
             // dates for vols 1-9 are 2008-2009 and must not be windowed away).
             var floorYear = Math.Max(1950, (line?.YearBegan ?? ani?.StartYear ?? 1950) - 1);
             var ceilingYear = DateTime.UtcNow.Year + 3;
@@ -1609,7 +1609,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
             }
             else if (FirstVolumeCover(volumes, mangaDexSource) is string laterCover)
             {
-                // Re:Zero Chapter 4 (2026-10-18): no English volume-1 cover anywhere, but a later
+                // Re:Dawn Chapter 4 (2026-10-18): no English volume-1 cover anywhere, but a later
                 // volume has one -- English art beats AniList's Japanese art.
                 posterUrl = PosterGradeThumbnail(laterCover);
                 posterSource = "english-volume";
@@ -2166,7 +2166,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // Search (D1) bounded by the line's volume count, then the alias retry (D3): the
             // entry's own de-slugged id first — its original name, the most specific term there
             // is — then the line's series_alias rows, which carry Wikipedia-redirect junk
-            // ("Re:Zero", "Memory Snow", "List of Re" on the Re:Zero ch.4 line) and so go last.
+            // ("Re:Dawn", "Memory Snow", "List of Re" on the Re:Dawn ch.4 line) and so go last.
             // Between them (R6, OpenTome 2026-09-24) the name without a trailing edition
             // qualifier ("Inuyasha (VizBig edition)" -> "Inuyasha"): ranked like an alias (R3
             // keeps the ceiling, no fallback tiers), and it shares MaxAliasSearches with them.
@@ -2305,7 +2305,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         }
 
         // A light-novel entry is named after its line with the "(novel series)"-style qualifier stripped
-        // (StripLightNovelQualifier). A line that carries only the qualified name ("The Water Magician
+        // (StripLightNovelQualifier). A line that carries only the qualified name ("The Tide Sorcerer
         // (novel series)", 2026-10-02) must still be found by that stored name, or every refresh is refused.
         private GcdSeries FindByQualifiedName(string name)
         {

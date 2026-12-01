@@ -186,7 +186,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Manual
         [Test]
         public void execute_keeps_one_group_per_manga_volume()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", ForeignBookId = "1-v1" };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", ForeignBookId = "1-v1" };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
             archive.ForeignEditionId = "1-v1-ed";
 
@@ -202,7 +202,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Manual
             {
                 Files = new List<ManualImportFile>
                 {
-                    File("/downloads/Dandadan/Dandadan - Vol 001.cbz", archive)
+                    File("/downloads/Zanzazan/Zanzazan - Vol 001.cbz", archive)
                 },
                 ImportMode = ImportMode.Auto
             });
@@ -233,14 +233,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Manual
         [Test]
         public void execute_keeps_a_manga_pdf_as_pdf()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", ForeignBookId = "1-v1" };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", ForeignBookId = "1-v1" };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
             archive.ForeignEditionId = "1-v1-ed";
 
             Mocker.GetMock<IBookService>().Setup(s => s.GetBook(manga.Id)).Returns(manga);
             Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionByForeignEditionId(archive.ForeignEditionId)).Returns(archive);
 
-            var file = File("/downloads/Dandadan/Dandadan - Vol 001.pdf", archive);
+            var file = File("/downloads/Zanzazan/Zanzazan - Vol 001.pdf", archive);
             file.Quality = new QualityModel(Quality.PDF);
 
             Subject.Execute(new ManualImportCommand { Files = new List<ManualImportFile> { file }, ImportMode = ImportMode.Auto });
@@ -254,14 +254,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Manual
         [Test]
         public void execute_demotes_an_ebook_pdf_reassigned_to_a_manga_entry()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1", ForeignBookId = "1-v1" };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1", ForeignBookId = "1-v1" };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
             archive.ForeignEditionId = "1-v1-ed";
 
             Mocker.GetMock<IBookService>().Setup(s => s.GetBook(manga.Id)).Returns(manga);
             Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionByForeignEditionId(archive.ForeignEditionId)).Returns(archive);
 
-            var file = File("/downloads/Dandadan/Dandadan - Vol 001.pdf", archive);
+            var file = File("/downloads/Zanzazan/Zanzazan - Vol 001.pdf", archive);
             file.Quality = new QualityModel(Quality.EbookPdf, new Revision(version: 3));
 
             Subject.Execute(new ManualImportCommand { Files = new List<ManualImportFile> { file }, ImportMode = ImportMode.Auto });

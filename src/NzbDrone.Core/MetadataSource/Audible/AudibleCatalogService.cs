@@ -28,9 +28,9 @@ namespace NzbDrone.Core.MetadataSource.Audible
     public class AudibleProduct
     {
         public string Asin { get; set; }
-        public string Title { get; set; }           // "Sword Art Online 1: Aincrad"
+        public string Title { get; set; }           // "Blade Arc Online 1: Aincrad"
         public string Subtitle { get; set; }        // "Phantom Bullet" or null
-        public string SeriesTitle { get; set; }     // the matched series entry's title as Audible spells it ("Solo Leveling Series")
+        public string SeriesTitle { get; set; }     // the matched series entry's title as Audible spells it ("Lone Ascension Series")
         public string Sequence { get; set; }        // that entry's sequence: "7", "1-2", "3.5"
         public int? RuntimeMinutes { get; set; }
         public DateTime? ReleaseDate { get; set; }
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.MetadataSource.Audible
         private const string CacheFileName = "audible-series-cache.json";
         private static readonly TimeSpan CacheLifetime = TimeSpan.FromDays(7);
 
-        // Audible's series names end in " Series" where ours do not ("Solo Leveling Series"); the copy-in
+        // Audible's series names end in " Series" where ours do not ("Lone Ascension Series"); the copy-in
         // (ImportExistingLightNovelsService) drops the word the same way.
         private static readonly Regex TrailingSeriesRegex = new Regex(@"\s+Series$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -161,13 +161,13 @@ namespace NzbDrone.Core.MetadataSource.Audible
                 return new List<AudibleProduct>(stored.Products);
             }
 
-            // 2026-09-17: the display name may carry an edition tag ("Solo Leveling (Second edition)")
+            // 2026-09-17: the display name may carry an edition tag ("Lone Ascension (Second edition)")
             // Audible does not know; ask the bare name, then up to three aliases while the answer is
             // an empty list. A null (no answer) on the name is returned as before; on an alias, the
             // name's empty answer stands. The bare name's key is in the series-field filter too: the
-            // tag is what Audible's series field ("Solo Leveling Series") lacks, so without it the
+            // tag is what Audible's series field ("Lone Ascension Series") lacks, so without it the
             // bare-name query's own products would be discarded. StripParentheticals also collapses
-            // whitespace and trims edge -–,: (CleanSeries), so "Re:ZERO -Starting Life in Another
+            // whitespace and trims edge -–,: (CleanSeries), so "Re:DAWN -Starting Life in Another
             // World-" is asked without its trailing dash — harmless: the title search is fuzzy and
             // the key filter normalises punctuation away.
             var bareName = (MangaVolumeParser.StripParentheticals(name) ?? name).Trim();
@@ -268,7 +268,7 @@ namespace NzbDrone.Core.MetadataSource.Audible
             }
         }
 
-        // Audible tags some series fields with a parenthetical -- "Rascal Does Not Dream (light novel)"
+        // Audible tags some series fields with a parenthetical -- "Scamp Does Not Sleep (light novel)"
         // (2026-09-21: every product missed and the empty answer was cached) -- so the key drops
         // parentheticals the same way the bare query name does, then the trailing " Series".
         private static string SeriesKey(string title)

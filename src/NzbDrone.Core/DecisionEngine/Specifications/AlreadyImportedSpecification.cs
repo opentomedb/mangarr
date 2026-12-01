@@ -67,7 +67,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                                                     .ToList();
 
                 // Every grab that imported counts, not only the newest grab: a later grab of the same release
-                // that never imported (Berserk Vol. 43, 2026-10-15: "Has the same filesize as existing file")
+                // that never imported (Furor Vol. 43, 2026-10-15: "Has the same filesize as existing file")
                 // must not hide the one that did.
                 var importedGrabs = historyForBook
                     .Where(h => h.EventType == EntityHistoryEventType.Grabbed &&
@@ -102,7 +102,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
                     // Only based on title because a release with the same title on another indexer/released at
                     // a different time very likely has the exact same content and we don't need to also try it.
-                    // Indexers re-punctuate the same post ("Dark.Horse.-.Berserk" vs "Dark.Horse.Berserk"), so
+                    // Indexers re-punctuate the same post ("Dark.Horse.-.Furor" vs "Dark.Horse.Furor"), so
                     // only letters and digits are compared.
                     if (SameTitle(release.Title, grabbed.SourceTitle))
                     {

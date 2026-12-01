@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         [Test]
         public void a_manga_pdf_is_unaffected()
         {
-            var local = Local("/manga/Dandadan/Dandadan - Vol 001.pdf", Quality.PDF, LightNovelAuthor(false));
+            var local = Local("/manga/Zanzazan/Zanzazan - Vol 001.pdf", Quality.PDF, LightNovelAuthor(false));
 
             Subject.IsSatisfiedBy(local, null).Accepted.Should().BeTrue();
         }

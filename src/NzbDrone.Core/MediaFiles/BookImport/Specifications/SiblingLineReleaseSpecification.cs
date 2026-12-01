@@ -12,7 +12,7 @@ using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
 {
-    // Line safety (2026-09-28): the Trapped in a Dating Sim incident. The main series' 13-volume pack was
+    // Line safety (2026-09-28): the Stuck in a Romance Sim incident. The main series' 13-volume pack was
     // grabbed for the 6-volume spin-off entry (its catalogue line is named "<main> (<spin-off>)") and
     // volumes 1-6 imported onto it. A download whose title names a volume RANGE that runs past the highest
     // volume of the entry's bound line, when that line is not its work's main line and another line of the
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
 
             var parts = new List<string> { string.Join(" ", PastShared(ownWords, other)) };
 
-            // The parenthetical, whole and past the franchise prefix it may repeat ("(Trapped in a Dating Sim:
+            // The parenthetical, whole and past the franchise prefix it may repeat ("(Stuck in a Romance Sim:
             // Otome Games Are Tough For Us, Too!)" -> "otome games are tough for us too").
             foreach (var paren in Parenthetical.Matches(own).Select(m => Words(m.Groups[1].Value)))
             {

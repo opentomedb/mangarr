@@ -38,9 +38,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         // Manga fork: when VolumeNumber > 0 the query is "<Series>+v<NN>" (the Torznab form).
-        [TestCase("Chainsaw Man", 13, "Chainsaw+Man+v13")]
-        [TestCase("Chainsaw Man", 1, "Chainsaw+Man+v01")]
-        [TestCase("Spy x Family", 5, "Spy+x+Family+v05")]
+        [TestCase("Sawblade Man", 13, "Sawblade+Man+v13")]
+        [TestCase("Sawblade Man", 1, "Sawblade+Man+v01")]
+        [TestCase("Rook x Household", 5, "Rook+x+Household+v05")]
         [TestCase("One Piece", 103, "One+Piece+v103")]
         public void should_build_manga_volume_query_when_volume_set(string series, int volume, string expected)
         {
@@ -62,8 +62,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
         // The fielded "title=" search must NOT carry the volume for manga (the indexer's book title
         // doesn't contain it) — search by series and let the q= tier carry the volume.
-        [TestCase("Chainsaw Man", 13, "Chainsaw+Man")]
-        [TestCase("Spy x Family", 5, "Spy+x+Family")]
+        [TestCase("Sawblade Man", 13, "Sawblade+Man")]
+        [TestCase("Rook x Household", 5, "Rook+x+Household")]
         public void fielded_title_query_is_series_only_for_manga(string series, int volume, string expected)
         {
             Subject.Author = new Author { Name = series };
@@ -84,11 +84,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void book_query_alt_adds_unpadded_variant_for_single_digit_volume()
         {
-            Subject.Author = new Author { Name = "Spy x Family" };
-            Subject.BookTitle = "Spy x Family Vol. 5";
+            Subject.Author = new Author { Name = "Rook x Household" };
+            Subject.BookTitle = "Rook x Household Vol. 5";
             Subject.VolumeNumber = 5;
-            Subject.BookQuery.Should().Be("Spy+x+Family+v05");
-            Subject.BookQueryAlt.Should().Be("Spy+x+Family+v5");
+            Subject.BookQuery.Should().Be("Rook+x+Household+v05");
+            Subject.BookQueryAlt.Should().Be("Rook+x+Household+v5");
         }
 
         [Test]
@@ -106,10 +106,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void fractional_volume_query()
         {
-            Subject.Author = new Author { Name = "Berserk" };
-            Subject.BookTitle = "Berserk Vol. 3.5";
+            Subject.Author = new Author { Name = "Furor" };
+            Subject.BookTitle = "Furor Vol. 3.5";
             Subject.VolumeNumber = 3.5;
-            Subject.BookQuery.Should().Be("Berserk+v3.5");
+            Subject.BookQuery.Should().Be("Furor+v3.5");
             Subject.BookQueryAlt.Should().BeNull();
         }
     }

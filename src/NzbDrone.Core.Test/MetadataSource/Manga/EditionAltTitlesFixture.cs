@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
     {
         private static readonly List<GcdAlias> FrenchRows = new List<GcdAlias>
         {
-            new GcdAlias { Alias = "Attack on Titan", Kind = "line" },
+            new GcdAlias { Alias = "Charge on Giant", Kind = "line" },
             new GcdAlias { Alias = "Liste des chapitres de L'Attaque des Titans", Language = "fr", Kind = "official" },
             new GcdAlias { Alias = "L'Attaque des Titans", Language = "fr", Kind = "official" },
             new GcdAlias { Alias = "l attaque des titans", Language = "fr", Kind = "official" },
@@ -28,25 +28,25 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private static readonly AniListSeries Ani = new AniListSeries
         {
-            EnglishTitle = "Attack on Titan", RomajiTitle = "Shingeki no Kyojin", NativeTitle = "進撃の巨人",
+            EnglishTitle = "Charge on Giant", RomajiTitle = "Shingeki no Kyojin", NativeTitle = "進撃の巨人",
             Synonyms = new List<string> { "AoT", "L'Attaque des Titans", "Ataque a los Titanes", "Angriff auf Titan" }
         };
 
         [Test]
         public void french_rows_first_then_anilist_then_the_anchor()
         {
-            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Attack on Titan", FrenchRows, "fr", Ani);
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Charge on Giant", FrenchRows, "fr", Ani);
 
-            titles.Should().Equal("Attack on Titan", "Shingeki no Kyojin", "Ataque a los Titanes", "Angriff auf Titan");
+            titles.Should().Equal("Charge on Giant", "Shingeki no Kyojin", "Ataque a los Titanes", "Angriff auf Titan");
         }
 
         [Test]
         public void a_japanese_edition_keeps_the_native_title()
         {
-            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("Shingeki no Kyojin", "Attack on Titan", FrenchRows, "ja", Ani);
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("Shingeki no Kyojin", "Charge on Giant", FrenchRows, "ja", Ani);
 
             titles.Should().Contain("進撃の巨人");
-            titles.Should().Contain("Attack on Titan");
+            titles.Should().Contain("Charge on Giant");
         }
 
         [Test]
@@ -110,17 +110,17 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
                 new GcdAlias { Alias = "Titans Officiel", Language = "fr", Kind = "official" }
             };
 
-            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Attack on Titan", rows, "fr", null);
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Charge on Giant", rows, "fr", null);
 
-            titles.Should().Equal("Titans Officiel", "Titans Attaque", "Attack on Titan", "Les Titans");
+            titles.Should().Equal("Titans Officiel", "Titans Attaque", "Charge on Giant", "Les Titans");
         }
 
         [Test]
         public void an_older_artifact_without_rows_still_has_anilist_and_the_anchor()
         {
-            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Attack on Titan", null, "fr", null);
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Charge on Giant", null, "fr", null);
 
-            titles.Should().Equal("Attack on Titan");
+            titles.Should().Equal("Charge on Giant");
         }
 
         // Ruling S2 (2026-09-24): the shared dedupe -- a title is a duplicate only when BOTH keys (the

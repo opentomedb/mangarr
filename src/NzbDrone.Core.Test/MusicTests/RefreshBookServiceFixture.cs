@@ -134,10 +134,10 @@ namespace NzbDrone.Core.Test.MusicTests
         [Test]
         public void a_merged_manga_pdf_without_an_edition_goes_to_the_archive_edition()
         {
-            var target = new Book { Id = 9, AuthorMetadata = new AuthorMetadata { ForeignAuthorId = "local-dandadan" } };
+            var target = new Book { Id = 9, AuthorMetadata = new AuthorMetadata { ForeignAuthorId = "local-zanzazan" } };
             var archive = target.WithEdition(MediaType.Archive, id: 91);
 
-            RefreshBookService.MergeTargetEdition(new BookFile { Path = "/manga/Dandadan/Dandadan - Vol 009.pdf" }, target).Should().BeSameAs(archive);
+            RefreshBookService.MergeTargetEdition(new BookFile { Path = "/manga/Zanzazan/Zanzazan - Vol 009.pdf" }, target).Should().BeSameAs(archive);
         }
 
         [Test]

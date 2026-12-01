@@ -44,11 +44,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);");
 
             conn.Execute(@"INSERT INTO series (gcd_series_id, name, language, is_omnibus, volume_count, status, orig_series_id, medium, dated_count, is_main)
-                           VALUES (1003, 'Attack on Titan', 'ja', 0, 34, 'completed', NULL, 'manga', 34, 1),
-                                  (1001, 'Attack on Titan', 'en', 0, 34, 'completed', 1003, 'manga', 34, 1),
-                                  (1004, 'Attack on Titan', 'fr', 0, 20, 'stalled', 1003, 'manga', 20, 1),
-                                  (1005, 'Attack on Titan', 'de', 0, 34, 'completed', 1003, 'manga', 30, 1)");
-            conn.Execute("INSERT INTO series_alias (gcd_series_id, alias) VALUES (1004, 'Attack on Titan'), (1004, 'L''Attaque des Titans'), (1001, 'attack on titan')");
+                           VALUES (1003, 'Charge on Giant', 'ja', 0, 34, 'completed', NULL, 'manga', 34, 1),
+                                  (1001, 'Charge on Giant', 'en', 0, 34, 'completed', 1003, 'manga', 34, 1),
+                                  (1004, 'Charge on Giant', 'fr', 0, 20, 'stalled', 1003, 'manga', 20, 1),
+                                  (1005, 'Charge on Giant', 'de', 0, 34, 'completed', 1003, 'manga', 30, 1)");
+            conn.Execute("INSERT INTO series_alias (gcd_series_id, alias) VALUES (1004, 'Charge on Giant'), (1004, 'L''Attaque des Titans'), (1001, 'charge on giant')");
             conn.Execute("INSERT INTO volumes (gcd_series_id, volume_number, release_date, isbn13) VALUES (1005, 1, NULL, '9783551799111'), (1005, 2, '2014-05-02', '9783551799128')");
 
             if (v0)
@@ -56,9 +56,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                 conn.Execute(@"UPDATE series SET tome_work_id = 'w_aot', tome_id = CASE gcd_series_id
                                  WHEN 1003 THEN 'rl_ja' WHEN 1001 THEN 'rl_en' WHEN 1004 THEN 'rl_fr' ELSE 'rl_de' END");
                 conn.Execute("UPDATE series SET local_name = 'L''Attaque des Titans' WHERE gcd_series_id = 1004");
-                conn.Execute("UPDATE series SET local_name = 'Attack on Titan' WHERE gcd_series_id = 1005");
+                conn.Execute("UPDATE series SET local_name = 'Charge on Giant' WHERE gcd_series_id = 1005");
                 conn.Execute("UPDATE series_alias SET language = 'fr', kind = 'official' WHERE alias = 'L''Attaque des Titans'");
-                conn.Execute("UPDATE series_alias SET kind = 'line' WHERE alias = 'Attack on Titan'");
+                conn.Execute("UPDATE series_alias SET kind = 'line' WHERE alias = 'Charge on Giant'");
                 conn.Execute("UPDATE volumes SET release_date_raw = '2013', release_date_precision = 'year', release_date_type = 'published' WHERE volume_number = 1");
                 conn.Execute("INSERT INTO meta VALUES ('markets', '{\"de\": 1, \"en\": 1, \"fr\": 1, \"ja\": 1}')");
 
@@ -115,9 +115,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         {
             GivenArtifact(v0: true);
 
-            Subject.FindSeriesByTitle("Attack on Titan", LibraryType.Manga, new[] { "de", "fr" }).GcdSeriesId.Should().Be(1005);
-            Subject.FindSeriesByTitle("Attack on Titan", LibraryType.Manga, new[] { "fr", "de" }).GcdSeriesId.Should().Be(1004);
-            Subject.FindSeriesByTitle("Attack on Titan", LibraryType.Manga, new[] { "it" }).Should().BeNull();
+            Subject.FindSeriesByTitle("Charge on Giant", LibraryType.Manga, new[] { "de", "fr" }).GcdSeriesId.Should().Be(1005);
+            Subject.FindSeriesByTitle("Charge on Giant", LibraryType.Manga, new[] { "fr", "de" }).GcdSeriesId.Should().Be(1004);
+            Subject.FindSeriesByTitle("Charge on Giant", LibraryType.Manga, new[] { "it" }).Should().BeNull();
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         {
             GivenArtifact(v0: true);
 
-            Subject.FindSeriesByTitle("Attack on Titan", LibraryType.Manga).GcdSeriesId.Should().Be(1001);
+            Subject.FindSeriesByTitle("Charge on Giant", LibraryType.Manga).GcdSeriesId.Should().Be(1001);
         }
 
         [Test]
@@ -136,7 +136,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
             var rows = Subject.GetAliasRows(1004);
 
             rows.Should().ContainEquivalentOf(new GcdAlias { Alias = "L'Attaque des Titans", Language = "fr", Kind = "official" });
-            rows.Should().ContainEquivalentOf(new GcdAlias { Alias = "Attack on Titan", Language = null, Kind = "line" });
+            rows.Should().ContainEquivalentOf(new GcdAlias { Alias = "Charge on Giant", Language = null, Kind = "line" });
         }
 
         [Test]

@@ -23,10 +23,10 @@ namespace NzbDrone.Core.Test.PreferredEdition
         {
             var gcd = Mocker.GetMock<IGcdMetadataService>();
             gcd.SetupGet(s => s.Available).Returns(true);
-            gcd.Setup(s => s.FindSeriesByTitle("Kaiju No. 8", LibraryType.Manga))
-               .Returns(new GcdSeries { GcdSeriesId = 10, Name = "Kaiju No. 8", Language = "en", VolumeCount = 3, Status = "ongoing", YearBegan = 2021, IsMain = true, Medium = "manga" });
-            gcd.Setup(s => s.FindSeriesByTitle("Sword Art Online", LibraryType.LightNovel))
-               .Returns(new GcdSeries { GcdSeriesId = 20, Name = "Sword Art Online", Language = "en", VolumeCount = 2, Status = "ongoing", YearBegan = 2014, IsMain = true, Medium = "light_novel", Author = "Reki Kawahara" });
+            gcd.Setup(s => s.FindSeriesByTitle("Golem No. 8", LibraryType.Manga))
+               .Returns(new GcdSeries { GcdSeriesId = 10, Name = "Golem No. 8", Language = "en", VolumeCount = 3, Status = "ongoing", YearBegan = 2021, IsMain = true, Medium = "manga" });
+            gcd.Setup(s => s.FindSeriesByTitle("Blade Arc Online", LibraryType.LightNovel))
+               .Returns(new GcdSeries { GcdSeriesId = 20, Name = "Blade Arc Online", Language = "en", VolumeCount = 2, Status = "ongoing", YearBegan = 2014, IsMain = true, Medium = "light_novel", Author = "Reki Kawahara" });
             gcd.Setup(s => s.GetVolumes(10)).Returns(new List<GcdVolume>
             {
                 new GcdVolume { VolumeNumber = 1, ReleaseDate = "2021-12-21", Isbn13 = "9781974725984", PageCount = 200, CoverUrl = "https://covers.openlibrary.org/b/id/1-L.jpg", CoverSource = "openlibrary" },
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.PreferredEdition
                 new GcdVolume { VolumeNumber = 1, ReleaseDate = "2014-04-22", Isbn13 = "9780316371247", Title = "Aincrad" },
                 new GcdVolume { VolumeNumber = 2, ReleaseDate = "2014-08-26", Isbn13 = "9780316376815", Title = "Aincrad" }
             });
-            gcd.Setup(s => s.GetAliases(It.IsAny<int>())).Returns(new List<string> { "kaiju no 8" });
+            gcd.Setup(s => s.GetAliases(It.IsAny<int>())).Returns(new List<string> { "golem no 8" });
 
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.FindSeries(It.IsAny<string>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>()))
@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Test.PreferredEdition
                   {
                       Id = library == LibraryType.LightNovel ? 86302 : 108556,
                       EnglishTitle = name,
-                      RomajiTitle = library == LibraryType.LightNovel ? "Sword Art Online" : "Kaijuu 8-gou",
+                      RomajiTitle = library == LibraryType.LightNovel ? "Blade Arc Online" : "Kaijuu 8-gou",
                       NativeTitle = "怪獣８号",
                       Synonyms = new List<string> { "Monster #8", "Kaiju N°8" },
                       Description = "About " + name,
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.PreferredEdition
                   .Setup(s => s.LookupByIsbn(It.IsAny<string>()))
                   .Returns<string>(isbn => new VolumeDetails
                   {
-                      Title = isbn == "9780316371247" ? "Sword Art Online 1: Aincrad (light novel)" : "Kaiju No. 8, Vol. 1",
+                      Title = isbn == "9780316371247" ? "Blade Arc Online 1: Aincrad (light novel)" : "Golem No. 8, Vol. 1",
                       Description = Blurb,
                       Language = "en",
                       CoverUrl = "https://books.google.com/books/content?id=x&printsec=frontcover&img=1&zoom=1&edge=curl",
@@ -73,7 +73,7 @@ namespace NzbDrone.Core.Test.PreferredEdition
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()))
                   .Returns(new List<AudibleProduct>
                   {
-                      new AudibleProduct { Asin = "B00SAO0001", Title = "Sword Art Online 1", Subtitle = "Aincrad", Sequence = "1", RuntimeMinutes = 600 }
+                      new AudibleProduct { Asin = "B00SAO0001", Title = "Blade Arc Online 1", Subtitle = "Aincrad", Sequence = "1", RuntimeMinutes = 600 }
                   });
         }
 
@@ -119,9 +119,9 @@ namespace NzbDrone.Core.Test.PreferredEdition
         [Test]
         public void english_manga_and_light_novel_are_pinned()
         {
-            var manga = Subject.GetSeries("Kaiju No. 8", 0, true, LibraryType.Manga, null, "Kaiju No 8");
-            var lightNovel = Subject.GetSeries("Sword Art Online", 0, true, LibraryType.LightNovel, null, "Sword Art Online");
-            var lookup = Subject.GetSeries("Kaiju No. 8", 0, false, LibraryType.Manga, null, "Kaiju No 8");
+            var manga = Subject.GetSeries("Golem No. 8", 0, true, LibraryType.Manga, null, "Golem No 8");
+            var lightNovel = Subject.GetSeries("Blade Arc Online", 0, true, LibraryType.LightNovel, null, "Blade Arc Online");
+            var lookup = Subject.GetSeries("Golem No. 8", 0, false, LibraryType.Manga, null, "Golem No 8");
 
             EnGolden.Pin("provider", new[] { Shape(manga), Shape(lightNovel), Shape(lookup) });
 

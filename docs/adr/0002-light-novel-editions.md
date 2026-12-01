@@ -40,20 +40,20 @@ volume so Audiobookshelf reads the EPUB as the item's e-book.
 ## Verified on live 2026-09-15
 
 Deployed as build 10.0.0.219 after a staging pass (migration 048 on a copy of the live DB, the
-44 manga entries re-listed unchanged, Sword Art Online added as the first light novel with both
+44 manga entries re-listed unchanged, Blade Arc Online added as the first light novel with both
 editions, the copy-in pass 47 copied / 4 skipped / 0 unmatched / 0 errors). The first real add
 and search surfaced three incident fixes, each deployed the same day: **A** — a light novel
 looks the catalogue up by its raw name before AniList's manga-only relaxed match and sheds the
 catalogue's "(novel series)" qualifier (staging fixes 1–3b, in 219); **B** —
 `FranchiseLineSpecification` rejects a release whose series extends the author's name
-("Sword Art Online - Progressive" for "Sword Art Online"; 10.0.0.220); **C** — the audiobook
+("Blade Arc Online - Progressive" for "Blade Arc Online"; 10.0.0.220); **C** — the audiobook
 marker gate in `NonVolumeContentSpecification` skips the Audio search leg (10.0.0.221). The
 Audio leg searches with category 3030 only; the EPUB leg with the book categories only.
 
 Two documented limitations, unchanged by this decision:
 
 - The franchise guard judges the series part of a release name, so it rejects an arc name that
-  appears before the volume token; a franchise line that is its own catalogue entry (Sword Art
+  appears before the volume token; a franchise line that is its own catalogue entry (Blade Arc
   Online: Progressive) cannot be obtained through the "SAO - Progressive - Volume 02" shape until
   the `ParsingService.GetAuthor` name guard (`:294`) becomes suffix-aware.
 - That `:294` name guard is inert for light-novel authors until then.

@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Test.BookTests
     {
         private Author _author;
 
-        private void GivenAuthor(string name, string edition, string anchorName, string path = "/manga/Attack on Titan", string foreignId = "local-attack-on-titan")
+        private void GivenAuthor(string name, string edition, string anchorName, string path = "/manga/Charge on Giant", string foreignId = "local-charge-on-giant")
         {
             _author = new Author
             {
@@ -57,9 +57,9 @@ namespace NzbDrone.Core.Test.BookTests
         // A rename of the default series to "L'Attaque des Titans", destination checks all clear.
         private void GivenAFrenchRename()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
-            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Attack on Titan")).Returns(SeriesAndVolumePins());
+            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Charge on Giant")).Returns(SeriesAndVolumePins());
             Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("L'Attaque des Titans");
         }
 
@@ -71,13 +71,13 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_compatible_change_writes_the_binding_and_refreshes()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
 
             Execute("fr");
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.EditionLanguage == "fr" && m.TomeLineId == "rl_fr" && m.AnchorName == null && m.Name == "Attack on Titan")),
+                m.EditionLanguage == "fr" && m.TomeLineId == "rl_fr" && m.AnchorName == null && m.Name == "Charge on Giant")),
                 Times.Once());
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshAuthorCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<MoveAuthorCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_change_clears_the_old_lines_collected_flag()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             _author.Metadata.Value.EditionCollected = true;
             GivenPreview("fr", "L'Attaque des Titans");
 
@@ -101,7 +101,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_change_clears_edition_fallback()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             _author.Metadata.Value.EditionFallback = true;
             GivenPreview("fr", "L'Attaque des Titans");
 
@@ -114,7 +114,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_blocked_change_writes_nothing()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", null, "Volume numbering differs between the two editions and 3 file(s) are attached");
 
             Execute("fr");
@@ -126,45 +126,45 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void renaming_a_manga_moves_its_pins_and_its_folder_and_keeps_the_anchor()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
-            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Attack on Titan"))
+            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Charge on Giant"))
                   .Returns(new Dictionary<string, VolumeOverride> { { "3", new VolumeOverride { ReleaseDate = "2013-08-01" } } });
             Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("L'Attaque des Titans");
 
             Execute("fr", rename: true);
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.Name == "L'Attaque des Titans" && m.AnchorName == "Attack on Titan" && m.EditionLanguage == "fr")),
+                m.Name == "L'Attaque des Titans" && m.AnchorName == "Charge on Giant" && m.EditionLanguage == "fr")),
                 Times.Once());
             Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Set("L'Attaque des Titans", "3", It.IsAny<VolumeOverride>()), Times.Once());
-            Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove("Attack on Titan", "3"), Times.Once());
+            Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove("Charge on Giant", "3"), Times.Once());
             Mocker.GetMock<IAuthorService>().Verify(s => s.UpdateAuthor(It.Is<Author>(a => a.Path == "/manga/L'Attaque des Titans")), Times.Once());
-            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<MoveAuthorCommand>(c => c.SourcePath == "/manga/Attack on Titan" && c.DestinationPath == "/manga/L'Attaque des Titans"), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<MoveAuthorCommand>(c => c.SourcePath == "/manga/Charge on Giant" && c.DestinationPath == "/manga/L'Attaque des Titans"), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
         }
 
         [Test]
         public void a_light_novel_is_never_renamed()
         {
-            GivenAuthor("Sword Art Online", null, null, "/lightnovels/Sword Art Online", "local-sword-art-online~ln");
-            GivenPreview("fr", "Sword Art Online (FR)");
+            GivenAuthor("Blade Arc Online", null, null, "/lightnovels/Blade Arc Online", "local-blade-arc-online~ln");
+            GivenPreview("fr", "Blade Arc Online (FR)");
 
             Execute("fr", rename: true);
 
-            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Sword Art Online")), Times.Once());
+            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Blade Arc Online")), Times.Once());
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<MoveAuthorCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
         }
 
         [Test]
         public void back_to_english_without_a_rename_clears_the_edition_and_keeps_the_anchor()
         {
-            GivenAuthor("L'Attaque des Titans", "fr", "Attack on Titan");
-            GivenPreview("en", "Attack on Titan");
+            GivenAuthor("L'Attaque des Titans", "fr", "Charge on Giant");
+            GivenPreview("en", "Charge on Giant");
 
             Execute("en");
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.EditionLanguage == null && m.AnchorName == "Attack on Titan" && m.Name == "L'Attaque des Titans")),
+                m.EditionLanguage == null && m.AnchorName == "Charge on Giant" && m.Name == "L'Attaque des Titans")),
                 Times.Once());
         }
 
@@ -191,31 +191,31 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void renaming_english_to_local_moves_the_series_row_and_the_volume_rows()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
-            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Attack on Titan")).Returns(SeriesAndVolumePins());
+            Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("Charge on Giant")).Returns(SeriesAndVolumePins());
             Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("L'Attaque des Titans");
 
             Execute("fr", rename: true);
 
-            VerifyPinsMoved("Attack on Titan", "L'Attaque des Titans");
+            VerifyPinsMoved("Charge on Giant", "L'Attaque des Titans");
         }
 
         [Test]
         public void renaming_local_back_to_english_moves_the_pins_the_folder_and_drops_the_anchor()
         {
-            GivenAuthor("L'Attaque des Titans", "fr", "Attack on Titan", "/manga/L'Attaque des Titans");
-            GivenPreview("en", "Attack on Titan");
+            GivenAuthor("L'Attaque des Titans", "fr", "Charge on Giant", "/manga/L'Attaque des Titans");
+            GivenPreview("en", "Charge on Giant");
             Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get("L'Attaque des Titans")).Returns(SeriesAndVolumePins());
-            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Attack on Titan");
+            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Charge on Giant");
 
             Execute("en", rename: true);
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.Name == "Attack on Titan" && m.AnchorName == null && m.EditionLanguage == null && m.TomeLineId == "rl_en")),
+                m.Name == "Charge on Giant" && m.AnchorName == null && m.EditionLanguage == null && m.TomeLineId == "rl_en")),
                 Times.Once());
-            VerifyPinsMoved("L'Attaque des Titans", "Attack on Titan");
-            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<MoveAuthorCommand>(c => c.SourcePath == "/manga/L'Attaque des Titans" && c.DestinationPath == "/manga/Attack on Titan"), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+            VerifyPinsMoved("L'Attaque des Titans", "Charge on Giant");
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<MoveAuthorCommand>(c => c.SourcePath == "/manga/L'Attaque des Titans" && c.DestinationPath == "/manga/Charge on Giant"), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshAuthorCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
         }
 
@@ -224,21 +224,21 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_rename_that_only_changes_case_leaves_the_pins_alone()
         {
-            GivenAuthor("Attack On Titan", null, null);
-            GivenPreview("fr", "Attack on Titan");
+            GivenAuthor("Charge On Giant", null, null);
+            GivenPreview("fr", "Charge on Giant");
             Mocker.GetMock<IMetadataOverridesService>().Setup(s => s.Get(It.IsAny<string>())).Returns(SeriesAndVolumePins());
-            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Attack on Titan");
+            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Charge on Giant");
 
             Execute("fr", rename: true);
 
             Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
-            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Attack on Titan")), Times.Once());
+            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Charge on Giant")), Times.Once());
         }
 
         [Test]
         public void a_rename_without_a_path_writes_no_move()
         {
-            GivenAuthor("Attack on Titan", null, null, path: null);
+            GivenAuthor("Charge on Giant", null, null, path: null);
             GivenPreview("fr", "L'Attaque des Titans");
 
             Execute("fr", rename: true);
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_refresh_of_another_series_does_not_block()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
             GivenStarted(new RefreshAuthorCommand(8));
 
@@ -345,7 +345,7 @@ namespace NzbDrone.Core.Test.BookTests
 
             Execute("fr");
 
-            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Attack on Titan" && m.EditionLanguage == "fr")), Times.Once());
+            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Charge on Giant" && m.EditionLanguage == "fr")), Times.Once());
         }
 
         // Fix round 1 (I3): the pins are copied before the name is saved and removed only after -- a failed
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.Test.BookTests
             Execute("fr", rename: true);
 
             Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Set("L'Attaque des Titans", It.IsAny<string>(), It.IsAny<VolumeOverride>()), Times.Exactly(2));
-            Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove("Attack on Titan", It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove("Charge on Giant", It.IsAny<string>()), Times.Never());
 
             // Polish: the copies are undone, so the new key is clean and a retry passes the pin-key check.
             Mocker.GetMock<IMetadataOverridesService>().Verify(s => s.Remove("L'Attaque des Titans", MetadataOverridesService.SeriesKey), Times.Once());
@@ -390,22 +390,22 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_rename_only_change_renames_back_to_the_anchor()
         {
-            GivenAuthor("L'Attaque des Titans", null, "Attack on Titan", "/manga/L'Attaque des Titans");
-            GivenPreview("en", "Attack on Titan", renameOnly: true);
-            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Attack on Titan");
+            GivenAuthor("L'Attaque des Titans", null, "Charge on Giant", "/manga/L'Attaque des Titans");
+            GivenPreview("en", "Charge on Giant", renameOnly: true);
+            Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns("Charge on Giant");
 
             Execute("en", rename: true);
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.Name == "Attack on Titan" && m.AnchorName == null && m.EditionLanguage == null)),
+                m.Name == "Charge on Giant" && m.AnchorName == null && m.EditionLanguage == null)),
                 Times.Once());
         }
 
         [Test]
         public void a_rename_only_change_without_rename_is_blocked()
         {
-            GivenAuthor("L'Attaque des Titans", null, "Attack on Titan", "/manga/L'Attaque des Titans");
-            GivenPreview("en", "Attack on Titan", renameOnly: true);
+            GivenAuthor("L'Attaque des Titans", null, "Charge on Giant", "/manga/L'Attaque des Titans");
+            GivenPreview("en", "Charge on Giant", renameOnly: true);
 
             Execute("en");
 
@@ -417,7 +417,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_bulk_run_continues_past_a_series_that_throws_and_reports_the_counts()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(8)).Throws(new InvalidOperationException("gone"));
             var command = new ReResolveEditionCommand { AuthorIds = new List<int> { 8, 7 }, Language = "fr" };
@@ -462,7 +462,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_date_re_resolve_or_another_series_rebind_does_not_stop_the_change()
         {
-            GivenAuthor("Attack on Titan", null, null);
+            GivenAuthor("Charge on Giant", null, null);
             GivenPreview("fr", "L'Attaque des Titans");
             Mocker.GetMock<IManageCommandQueue>().Setup(q => q.GetStarted()).Returns(new List<CommandModel>
             {

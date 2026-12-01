@@ -34,14 +34,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void should_detect_deluxe_page_counts()
         {
-            // Vinland Saga Book Edition shape: 2-in-1 books, no flag, no composition.
+            // Fenland Saga Book Edition shape: 2-in-1 books, no flag, no composition.
             MangaSeriesMetadataProvider.IsCollectedEdition(false, Volumes(484, 464, 444, 460)).Should().BeTrue();
         }
 
         [Test]
         public void should_not_flag_single_volume_page_counts()
         {
-            // Dandadan shape: ~200pp singles.
+            // Zanzazan shape: ~200pp singles.
             MangaSeriesMetadataProvider.IsCollectedEdition(false, Volumes(212, 214, 220, 206, 188)).Should().BeFalse();
         }
 

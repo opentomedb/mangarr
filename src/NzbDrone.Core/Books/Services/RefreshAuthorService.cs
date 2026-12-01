@@ -340,7 +340,7 @@ namespace NzbDrone.Core.Books
         }
 
         // Audible lists the series (an Audio edition now carries an ASIN): its audiobooks exist, so
-        // the entry leaves "not yet" here rather than at the first import -- Rascal Does Not Dream sat
+        // the entry leaves "not yet" here rather than at the first import -- Scamp Does Not Sleep sat
         // pending with 16 Yen Audio titles live (2026-09-21). Runs after the base class's final
         // SaveEntity, on that same entity (an earlier version wrote the DB mid-refresh and the final
         // save put the stale false back). The import path still flips it for a series Audible does

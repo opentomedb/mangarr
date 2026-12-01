@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            _mangaVolume = new Book { Id = 1, Title = "Dandadan Vol. 1" };
+            _mangaVolume = new Book { Id = 1, Title = "Zanzazan Vol. 1" };
             _mangaVolume.WithEdition(MediaType.Archive);
 
             _lightNovelVolume = new Book { Id = 2, Title = "Overlord Vol. 1" };
@@ -109,8 +109,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void manga_named_release_resolved_to_archive_is_refused_for_a_light_novel_volume()
         {
-            var title = "Yen.Press-The.Eminence.In.Shadow.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook";
-            var lightNovel = new Author { Id = 2, Name = "The Eminence in Shadow", AuthorMetadataId = 2, Metadata = new AuthorMetadata { Name = "The Eminence in Shadow", ForeignAuthorId = "local-the-eminence-in-shadow~ln" } };
+            var title = "Yen.Press-The.Eminence.In.Twilight.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook";
+            var lightNovel = new Author { Id = 2, Name = "The Eminence in Twilight", AuthorMetadataId = 2, Metadata = new AuthorMetadata { Name = "The Eminence in Twilight", ForeignAuthorId = "local-the-eminence-in-twilight~ln" } };
             var ebookSearch = new BookSearchCriteria { Author = lightNovel, Books = new List<Book> { _lightNovelVolume }, MediaType = MediaType.Ebook };
 
             // "Hybrid.Comic.eBook" grades PDF since 2026-11-10 (the scene tag names a PDF); still the archive class.

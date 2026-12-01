@@ -42,7 +42,7 @@ namespace NzbDrone.Core.Test.Localization
 
         // Plan E37 (final review 2026-09-27): the corrected English; the old code said "Unknown Author for file: {0}".
         [TestCase("Unknown Series for file: {0}", new object[] { "Series v01.cbz" }, "Unknown Series for file: Series v01.cbz")]
-        [TestCase("This series has already been added as '{0}'", new object[] { "Rascal Does Not Dream" }, "This series has already been added as 'Rascal Does Not Dream'")]
+        [TestCase("This series has already been added as '{0}'", new object[] { "Scamp Does Not Sleep" }, "This series has already been added as 'Scamp Does Not Sleep'")]
         [TestCase("This series has already been added as '{0}'", new object[] { "Odd {Name}" }, "This series has already been added as 'Odd {Name}'")]
         [TestCase("No {0} edition of this series in the catalogue", new object[] { "Portuguese (Brazil)" }, "No Portuguese (Brazil) edition of this series in the catalogue")]
 

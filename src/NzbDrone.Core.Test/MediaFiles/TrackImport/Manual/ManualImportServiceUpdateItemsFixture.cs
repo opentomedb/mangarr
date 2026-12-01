@@ -92,12 +92,12 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Manual
         [Test]
         public void update_items_keeps_one_group_per_manga_volume()
         {
-            var manga = new Book { Id = 6, Title = "Dandadan Vol. 1" };
+            var manga = new Book { Id = 6, Title = "Zanzazan Vol. 1" };
             var archive = manga.WithEdition(MediaType.Archive, id: 61);
 
             var items = new List<ManualImportItem>
             {
-                new ManualImportItem { Id = 1, Path = "/downloads/Dandadan/Dandadan - Vol 001.cbz", Name = "Dandadan - Vol 001", Author = _author, Book = manga, Edition = archive, Rejections = new List<NzbDrone.Core.DecisionEngine.Rejection>() }
+                new ManualImportItem { Id = 1, Path = "/downloads/Zanzazan/Zanzazan - Vol 001.cbz", Name = "Zanzazan - Vol 001", Author = _author, Book = manga, Edition = archive, Rejections = new List<NzbDrone.Core.DecisionEngine.Rejection>() }
             };
 
             Subject.UpdateItems(items);

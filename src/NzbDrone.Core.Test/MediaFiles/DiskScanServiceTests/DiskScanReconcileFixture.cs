@@ -30,9 +30,9 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         public void Setup()
         {
             _rootFolder = @"C:\Test\LightNovels".AsOsAgnostic();
-            _lightNovel = GivenAuthor(1, "Sword Art Online", "local-sword-art-online~ln");
+            _lightNovel = GivenAuthor(1, "Blade Arc Online", "local-blade-arc-online~ln");
             _otherLightNovel = GivenAuthor(2, "Overlord", "local-overlord~ln");
-            _manga = GivenAuthor(3, "Dandadan", "local-dandadan");
+            _manga = GivenAuthor(3, "Zanzazan", "local-zanzazan");
             _calls = new List<string>();
 
             Mocker.GetMock<IRootFolderService>()
@@ -96,7 +96,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             Mocker.GetMock<IOffEntryFileReconciler>().Verify(v => v.Reconcile(_lightNovel), Times.Once());
             Mocker.GetMock<IOffEntryFileReconciler>().Verify(v => v.Reconcile(It.IsAny<Author>()), Times.Once());
             _calls.Should().HaveCountGreaterThan(1);
-            _calls[0].Should().Be("reconcile Sword Art Online");
+            _calls[0].Should().Be("reconcile Blade Arc Online");
             _calls.Should().Contain("walk");
         }
 
@@ -170,7 +170,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             Subject.Scan(new List<string> { _lightNovel.Path }, authorIds: new List<int> { _lightNovel.Id });
 
             ExceptionVerification.IgnoreWarns();
-            _calls[0].Should().Be("reconcile Sword Art Online");
+            _calls[0].Should().Be("reconcile Blade Arc Online");
             _calls[1].Should().Be("abs-sync");
         }
 

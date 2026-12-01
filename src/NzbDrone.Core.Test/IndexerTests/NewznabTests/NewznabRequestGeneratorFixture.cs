@@ -86,13 +86,13 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         [Test]
         public void manga_search_should_add_recall_tier_with_bare_number_and_alias_variants()
         {
-            var author = new Books.Author { Name = "Kaiju No. 8" };
+            var author = new Books.Author { Name = "Golem No. 8" };
             author.Metadata.Value.Aliases = new System.Collections.Generic.List<string> { "Kaijuu 8-gou" };
 
             var mangaCriteria = new BookSearchCriteria
             {
                 Author = author,
-                BookTitle = "Kaiju No. 8 Vol. 5",
+                BookTitle = "Golem No. 8 Vol. 5",
                 VolumeNumber = 5
             };
 
@@ -121,13 +121,13 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         [Test]
         public void manga_search_tiers_are_unchanged_by_the_subtitle_tier()
         {
-            var author = new Books.Author { Name = "Kaiju No. 8" };
+            var author = new Books.Author { Name = "Golem No. 8" };
             author.Metadata.Value.Aliases = new System.Collections.Generic.List<string> { "Kaijuu 8-gou" };
 
             var mangaCriteria = new BookSearchCriteria
             {
                 Author = author,
-                BookTitle = "Kaiju No. 8 Vol. 5",
+                BookTitle = "Golem No. 8 Vol. 5",
                 VolumeNumber = 5,
                 MediaType = MediaType.Archive
             };
@@ -138,12 +138,12 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             var primaryTier = results.GetTier(0).ToList();
             primaryTier.Should().HaveCount(2);
-            primaryTier[0].First().Url.Query.Should().EndWith("&q=Kaiju%20No%208%20v05");
-            primaryTier[1].First().Url.Query.Should().EndWith("&q=Kaiju%20No%208%20v5");
+            primaryTier[0].First().Url.Query.Should().EndWith("&q=Golem%20No%208%20v05");
+            primaryTier[1].First().Url.Query.Should().EndWith("&q=Golem%20No%208%20v5");
 
             var recallTier = results.GetTier(1).ToList();
             recallTier.Should().HaveCount(2);
-            recallTier[0].First().Url.Query.Should().EndWith("&q=Kaiju%20No%208%2005");
+            recallTier[0].First().Url.Query.Should().EndWith("&q=Golem%20No%208%2005");
             recallTier[1].First().Url.Query.Should().EndWith("&q=Kaijuu%208%20gou%20v05");
         }
 
@@ -158,8 +158,8 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             var criteria = new BookSearchCriteria
             {
-                Author = new Books.Author { Metadata = new Books.AuthorMetadata { Name = "Rascal Does Not Dream", ForeignAuthorId = "local-rascal-does-not-dream~ln" } },
-                BookTitle = "Rascal Does Not Dream Vol. 16",
+                Author = new Books.Author { Metadata = new Books.AuthorMetadata { Name = "Scamp Does Not Sleep", ForeignAuthorId = "local-scamp-does-not-sleep~ln" } },
+                BookTitle = "Scamp Does Not Sleep Vol. 16",
                 VolumeNumber = 16,
                 MediaType = MediaType.Audio
             };
@@ -177,8 +177,8 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             var criteria = new BookSearchCriteria
             {
-                Author = new Books.Author { Metadata = new Books.AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } },
-                BookTitle = "Dandadan Vol. 5",
+                Author = new Books.Author { Metadata = new Books.AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } },
+                BookTitle = "Zanzazan Vol. 5",
                 VolumeNumber = 5,
                 MediaType = MediaType.Archive
             };
@@ -193,12 +193,12 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             var criteria = new BookSearchCriteria
             {
-                Author = new Books.Author { Name = "Sword Art Online" },
-                BookTitle = "Sword Art Online Vol. 21",
+                Author = new Books.Author { Name = "Blade Arc Online" },
+                BookTitle = "Blade Arc Online Vol. 21",
                 VolumeNumber = 21,
                 MediaType = MediaType.Audio,
                 Subtitle = "Unital Ring I",
-                AudiobookTitle = "Sword Art Online 21"
+                AudiobookTitle = "Blade Arc Online 21"
             };
 
             var results = Subject.GetSearchRequests(criteria);
@@ -208,15 +208,15 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             var subtitleTier = results.GetTier(0).ToList();
             subtitleTier.Should().HaveCount(1);
             subtitleTier[0].First().Url.Query.Should().Contain("&cat=3030&");
-            subtitleTier[0].First().Url.Query.Should().EndWith("&q=Sword%20Art%20Online%2021%20Unital%20Ring%20I");
+            subtitleTier[0].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online%2021%20Unital%20Ring%20I");
 
             var volumeTier = results.GetTier(1).ToList();
             volumeTier.Should().HaveCount(1);
-            volumeTier[0].First().Url.Query.Should().EndWith("&q=Sword%20Art%20Online%20v21");
+            volumeTier[0].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online%20v21");
 
             var recallTier = results.GetTier(2).ToList();
             recallTier.Should().HaveCount(1);
-            recallTier[0].First().Url.Query.Should().EndWith("&q=Sword%20Art%20Online%2021");
+            recallTier[0].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online%2021");
         }
 
         [Test]

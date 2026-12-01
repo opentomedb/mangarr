@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             return new MangaSeriesMetadata
             {
-                DisplayName = "Attack on Titan", IdentityName = "Attack on Titan", TomeLineId = "rl_en", VolumeCount = 1,
+                DisplayName = "Charge on Giant", IdentityName = "Charge on Giant", TomeLineId = "rl_en", VolumeCount = 1,
                 Volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 1 } }
             };
         }
@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             return new MangaSeriesMetadata
             {
-                DisplayName = "L'Attaque des Titans", IdentityName = "Attack on Titan", EditionLanguage = "fr", TomeLineId = "rl_fr", VolumeCount = 1,
+                DisplayName = "L'Attaque des Titans", IdentityName = "Charge on Giant", EditionLanguage = "fr", TomeLineId = "rl_fr", VolumeCount = 1,
                 Volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 1, ReleaseDate = new System.DateTime(2019, 12, 31, 6, 0, 0, System.DateTimeKind.Utc), ReleaseDatePrecision = "year" } }
             };
         }
@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                 Id = 7,
                 Metadata = new AuthorMetadata
                 {
-                    ForeignAuthorId = "local-attack-on-titan", Name = name, EditionLanguage = edition, TomeLineId = tomeLineId, AnchorName = anchorName
+                    ForeignAuthorId = "local-charge-on-giant", Name = name, EditionLanguage = edition, TomeLineId = tomeLineId, AnchorName = anchorName
                 }
             };
         }
@@ -70,11 +70,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             var author = Subject.SearchForNewAuthor("attaque des titans", LibraryType.Manga).Single();
 
-            author.ForeignAuthorId.Should().Be("local-attack-on-titan");
+            author.ForeignAuthorId.Should().Be("local-charge-on-giant");
             author.Name.Should().Be("L'Attaque des Titans");
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
             author.Metadata.Value.TomeLineId.Should().Be("rl_fr");
-            author.Metadata.Value.AnchorName.Should().Be("Attack on Titan");
+            author.Metadata.Value.AnchorName.Should().Be("Charge on Giant");
         }
 
         [Test]
@@ -91,11 +91,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void an_existing_english_series_stays_on_the_six_argument_path_after_the_chain_changes()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("Attack on Titan", null, null, null));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("Charge on Giant", null, null, null));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
-            author.Name.Should().Be("Attack on Titan");
+            author.Name.Should().Be("Charge on Giant");
             author.Metadata.Value.EditionLanguage.Should().BeNull();
             author.Metadata.Value.AnchorName.Should().BeNull();
             author.Metadata.Value.TomeLineId.Should().Be("rl_en");
@@ -135,12 +135,12 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(collected);
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
 
-            Subject.GetAuthorInfo("local-attack-on-titan").Metadata.Value.EditionCollected.Should().BeTrue();
+            Subject.GetAuthorInfo("local-charge-on-giant").Metadata.Value.EditionCollected.Should().BeTrue();
 
             collected.EditionCollected = false;
-            Subject.GetAuthorInfo("local-attack-on-titan").Metadata.Value.EditionCollected.Should().BeFalse();
+            Subject.GetAuthorInfo("local-charge-on-giant").Metadata.Value.EditionCollected.Should().BeFalse();
         }
 
         // A pass that binds no line keeps the stored flag with the stored line.
@@ -152,11 +152,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(unbound);
-            var existing = Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan");
+            var existing = Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant");
             existing.Metadata.Value.EditionCollected = true;
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(existing);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(existing);
 
-            var meta = Subject.GetAuthorInfo("local-attack-on-titan").Metadata.Value;
+            var meta = Subject.GetAuthorInfo("local-charge-on-giant").Metadata.Value;
 
             meta.TomeLineId.Should().Be("rl_fr");
             meta.EditionCollected.Should().BeTrue();
@@ -165,13 +165,13 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_bound_french_series_refreshes_by_its_anchor_name_and_bound_line()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
             author.Name.Should().Be("L'Attaque des Titans");
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Attack on Titan",
+                  .Verify(s => s.GetSeries("Charge on Giant",
                       It.IsAny<int>(),
                       It.IsAny<bool>(),
                       LibraryType.Manga,
@@ -185,9 +185,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_bound_series_passes_its_stored_name_for_the_pins()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
 
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(),
@@ -205,22 +205,22 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_french_series_that_kept_the_anchor_name_has_no_anchor_name()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("Attack on Titan", "fr", "rl_fr", null));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("Charge on Giant", "fr", "rl_fr", null));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
-            author.Name.Should().Be("Attack on Titan");
+            author.Name.Should().Be("Charge on Giant");
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
             author.Metadata.Value.TomeLineId.Should().Be("rl_fr");
             author.Metadata.Value.AnchorName.Should().BeNull();
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Attack on Titan",
+                  .Verify(s => s.GetSeries("Charge on Giant",
                       It.IsAny<int>(),
                       It.IsAny<bool>(),
                       LibraryType.Manga,
                       It.IsAny<int?>(),
                       It.IsAny<string>(),
-                      It.Is<EditionRequest>(r => r.Language == "fr" && r.StoredName == "Attack on Titan")),
+                      It.Is<EditionRequest>(r => r.Language == "fr" && r.StoredName == "Charge on Giant")),
                       Times.Once());
         }
 
@@ -229,12 +229,12 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         public void a_new_french_series_named_by_the_anchor_has_no_anchor_name()
         {
             var french = French();
-            french.DisplayName = "Attack on Titan";
+            french.DisplayName = "Charge on Giant";
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(french);
 
-            var author = Subject.SearchForNewAuthor("attack on titan", LibraryType.Manga).Single();
+            var author = Subject.SearchForNewAuthor("charge on giant", LibraryType.Manga).Single();
 
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
             author.Metadata.Value.AnchorName.Should().BeNull();
@@ -249,7 +249,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), LibraryType.LightNovel, It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(ln);
 
-            var book = Subject.SearchForNewAuthor("sword art online", LibraryType.LightNovel).Single().Books.Value.Single();
+            var book = Subject.SearchForNewAuthor("blade arc online", LibraryType.LightNovel).Single().Books.Value.Single();
 
             book.Editions.Value.Single(e => e.MediaType == MediaType.Audio).Monitored.Should().BeFalse();
             book.Editions.Value.Single(e => e.MediaType == MediaType.Ebook).Monitored.Should().BeTrue();
@@ -266,7 +266,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), false, LibraryType.LightNovel, It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(ln);
 
-            var book = Subject.GetAuthorInfo("local-sword-art-online~ln", false, false, "fr").Books.Value.Single();
+            var book = Subject.GetAuthorInfo("local-blade-arc-online~ln", false, false, "fr").Books.Value.Single();
 
             book.Editions.Value.Single(e => e.MediaType == MediaType.Audio).Monitored.Should().BeFalse();
             book.Editions.Value.Single(e => e.MediaType == MediaType.Ebook).Monitored.Should().BeTrue();
@@ -281,7 +281,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), LibraryType.LightNovel, It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(French());
 
-            var book = Subject.GetAuthorInfo("local-sword-art-online~ln", false, true, "fr").Books.Value.Single();
+            var book = Subject.GetAuthorInfo("local-blade-arc-online~ln", false, true, "fr").Books.Value.Single();
 
             book.Editions.Value.Single(e => e.MediaType == MediaType.Audio).Language.Should().Be("eng");
             book.Editions.Value.Single(e => e.MediaType == MediaType.Ebook).Language.Should().Be("fra");
@@ -296,7 +296,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), LibraryType.LightNovel, It.IsAny<int?>(), It.IsAny<string>()))
                   .Returns(English());
 
-            var book = Subject.SearchForNewAuthor("sword art online", LibraryType.LightNovel).Single().Books.Value.Single();
+            var book = Subject.SearchForNewAuthor("blade arc online", LibraryType.LightNovel).Single().Books.Value.Single();
 
             book.Editions.Value.Should().HaveCount(2);
             book.Editions.Value.Should().OnlyContain(e => e.Monitored);
@@ -319,16 +319,16 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         // answers from the English anchor with one Warn, and nothing escapes.
         private void GivenABoundFrenchSeriesWhoseLineVanished()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
-                  .Throws(new EditionUnavailableException("Attack on Titan", "fr", "rl_fr"));
+                  .Throws(new EditionUnavailableException("Charge on Giant", "fr", "rl_fr"));
         }
 
         private void VerifyAnsweredFromTheAnchor()
         {
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Attack on Titan", It.IsAny<int>(), false, LibraryType.Manga, It.IsAny<int?>(), It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.GetSeries("Charge on Giant", It.IsAny<int>(), false, LibraryType.Manga, It.IsAny<int?>(), It.IsAny<string>()), Times.Once());
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -337,9 +337,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenABoundFrenchSeriesWhoseLineVanished();
 
-            var author = Subject.SearchForNewAuthor("attack on titan", LibraryType.Manga).Single();
+            var author = Subject.SearchForNewAuthor("charge on giant", LibraryType.Manga).Single();
 
-            author.ForeignAuthorId.Should().Be("local-attack-on-titan");
+            author.ForeignAuthorId.Should().Be("local-charge-on-giant");
             author.Books.Value.Should().HaveCount(1);
 
             // Fix round 1: the stored binding travels as one -- never the anchor's line ("rl_en") under
@@ -347,7 +347,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             author.Name.Should().Be("L'Attaque des Titans");
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
             author.Metadata.Value.TomeLineId.Should().Be("rl_fr");
-            author.Metadata.Value.AnchorName.Should().Be("Attack on Titan");
+            author.Metadata.Value.AnchorName.Should().Be("Charge on Giant");
             VerifyAnsweredFromTheAnchor();
         }
 
@@ -356,7 +356,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenABoundFrenchSeriesWhoseLineVanished();
 
-            Subject.SearchForNewEntity("attack on titan", LibraryType.Manga).Should().NotBeEmpty();
+            Subject.SearchForNewEntity("charge on giant", LibraryType.Manga).Should().NotBeEmpty();
 
             VerifyAnsweredFromTheAnchor();
         }
@@ -366,7 +366,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenABoundFrenchSeriesWhoseLineVanished();
 
-            var books = Subject.SearchForNewBook("Attack on Titan Vol. 1", null);
+            var books = Subject.SearchForNewBook("Charge on Giant Vol. 1", null);
 
             books.Should().ContainSingle(b => b.VolumeNumber == 1);
             VerifyAnsweredFromTheAnchor();
@@ -377,24 +377,24 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_refresh_keeps_the_stored_anchor_name_when_the_identity_drifts()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
             var drifted = French();
-            drifted.IdentityName = "Attack on Titan: The Final Season";
+            drifted.IdentityName = "Charge on Giant: The Final Season";
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(drifted);
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
-            author.Metadata.Value.AnchorName.Should().Be("Attack on Titan");
+            author.Metadata.Value.AnchorName.Should().Be("Charge on Giant");
         }
 
         [Test]
         public void a_refresh_keeps_a_null_anchor_name_under_a_curated_name()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("Shingeki", "fr", "rl_fr", null));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("Shingeki", "fr", "rl_fr", null));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
             author.Name.Should().Be("Shingeki");
             author.Metadata.Value.AnchorName.Should().BeNull();
@@ -403,11 +403,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_re_resolve_written_mid_refresh_wins()
         {
-            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-attack-on-titan"))
-                  .Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"))
-                  .Returns(Existing("L'Attaque des Titans", "de", "rl_de", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-charge-on-giant"))
+                  .Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"))
+                  .Returns(Existing("L'Attaque des Titans", "de", "rl_de", "Charge on Giant"));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
 
             author.Metadata.Value.EditionLanguage.Should().Be("de");
             author.Metadata.Value.TomeLineId.Should().Be("rl_de");
@@ -419,11 +419,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_re_resolve_written_mid_refresh_leaves_the_volumes_on_this_passs_line()
         {
-            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-attack-on-titan"))
-                  .Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"))
-                  .Returns(Existing("L'Attaque des Titans", "de", "rl_de", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-charge-on-giant"))
+                  .Returns(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"))
+                  .Returns(Existing("L'Attaque des Titans", "de", "rl_de", "Charge on Giant"));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
             var book = author.Books.Value.Single();
 
             author.Metadata.Value.EditionLanguage.Should().Be("de");
@@ -434,16 +434,16 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void an_english_series_re_resolved_mid_refresh_keeps_this_passs_english_volumes()
         {
-            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-attack-on-titan"))
-                  .Returns(Existing("Attack on Titan", null, null, null))
-                  .Returns(Existing("Attack on Titan", "fr", "rl_fr", null));
+            Mocker.GetMock<IAuthorService>().SetupSequence(s => s.FindById("local-charge-on-giant"))
+                  .Returns(Existing("Charge on Giant", null, null, null))
+                  .Returns(Existing("Charge on Giant", "fr", "rl_fr", null));
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
             var book = author.Books.Value.Single();
 
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
             author.Metadata.Value.TomeLineId.Should().Be("rl_fr");
-            book.Title.Should().Be("Attack on Titan Vol. 1");
+            book.Title.Should().Be("Charge on Giant Vol. 1");
             book.Editions.Value.Single().Language.Should().Be("eng");
         }
 
@@ -457,7 +457,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Callback(() => captured = MangaSeriesMetadataProvider.ScopedEnglishPinName)
                   .Returns(English());
 
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()), Times.Never());
@@ -479,7 +479,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Callback(() => captured = MangaSeriesMetadataProvider.ScopedFallbackChain)
                   .Returns(French());
 
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             MangaSeriesMetadataProvider.ScopedFallbackChain.Should().BeNull();
 
@@ -489,7 +489,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_refresh_of_an_existing_series_opens_no_fallback_scope()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("Attack on Titan", null, null, null));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("Charge on Giant", null, null, null));
 
             CaptureScopedFallbackChain().Should().BeNull();
         }
@@ -517,7 +517,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Callback(() => captured = MangaSeriesMetadataProvider.ScopedFallbackChain)
                   .Returns(French());
 
-            Subject.GetAuthorInfo("local-attack-on-titan", false, false, requestedEdition);
+            Subject.GetAuthorInfo("local-charge-on-giant", false, false, requestedEdition);
 
             MangaSeriesMetadataProvider.ScopedFallbackChain.Should().BeNull();
 
@@ -539,21 +539,21 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_series_localized_then_back_to_english_keeps_its_pins_under_its_stored_name()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("L'Attaque des Titans", null, "rl_en", "Attack on Titan"));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("L'Attaque des Titans", null, "rl_en", "Charge on Giant"));
 
             CaptureScopedPinName().Should().Be("L'Attaque des Titans");
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Attack on Titan", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, It.IsAny<int?>(), It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.GetSeries("Charge on Giant", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, It.IsAny<int?>(), It.IsAny<string>()), Times.Once());
         }
 
-        // A curated English name with no AnchorName (2026-10-18, Marriagetoxin): pins are read under the
+        // A curated English name with no AnchorName (2026-10-18, Weddingvenom): pins are read under the
         // stored name too -- the name the pin screen writes them under.
         [Test]
         public void an_english_series_with_a_curated_name_and_no_anchor_keeps_its_pins_under_its_stored_name()
         {
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(Existing("Mushoku Tensei", null, null, null));
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(Existing("Rokushin Tensa", null, null, null));
 
-            CaptureScopedPinName().Should().Be("Mushoku Tensei");
+            CaptureScopedPinName().Should().Be("Rokushin Tensa");
         }
 
         [Test]
@@ -561,7 +561,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.PreferredEditionLanguages).Returns("en");
 
-            Subject.GetAuthorInfo("local-attack-on-titan", false, false, "fr");
+            Subject.GetAuthorInfo("local-charge-on-giant", false, false, "fr");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(),
@@ -579,9 +579,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         private void GivenAnExtraVolumeOnDisk(Author existing)
         {
             existing.Path = "/series/aot";
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(existing);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(existing);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/series/aot")).Returns(true);
-            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles("/series/aot", true)).Returns(new[] { "/series/aot/Attack on Titan Vol 3.cbz" });
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles("/series/aot", true)).Returns(new[] { "/series/aot/Charge on Giant Vol 3.cbz" });
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.ResolveVolume(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<bool>()))
                   .Returns(new MangaVolumeMetadata { VolumeNumber = 3 });
@@ -593,9 +593,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_french_series_extra_volume_is_resolved_in_french()
         {
-            GivenAnExtraVolumeOnDisk(Existing("L'Attaque des Titans", "fr", "rl_fr", "Attack on Titan"));
+            GivenAnExtraVolumeOnDisk(Existing("L'Attaque des Titans", "fr", "rl_fr", "Charge on Giant"));
 
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.ResolveVolume("L'Attaque des Titans", 3, It.IsAny<bool>(), "fr"), Times.Once());
@@ -612,39 +612,39 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void a_change_to_a_shorter_line_keeps_the_volumes_that_have_files()
         {
-            var existing = Existing("Attack on Titan", "fr", "rl_fr", null);
+            var existing = Existing("Charge on Giant", "fr", "rl_fr", null);
             existing.Path = "/series/aot";
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(existing);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(existing);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/series/aot")).Returns(true);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles("/series/aot", true))
-                  .Returns(new[] { "/series/aot/Attack on Titan Vol. 33.cbz", "/series/aot/Attack on Titan Vol. 34.cbz" });
+                  .Returns(new[] { "/series/aot/Charge on Giant Vol. 33.cbz", "/series/aot/Charge on Giant Vol. 34.cbz" });
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.ResolveVolume(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<bool>(), It.IsAny<string>()))
                   .Returns((string n, double v, bool d, string l) => new MangaVolumeMetadata { VolumeNumber = v });
             var shorter = French();
-            shorter.DisplayName = "Attack on Titan";
+            shorter.DisplayName = "Charge on Giant";
             shorter.VolumeCount = 32;
             shorter.Volumes = Enumerable.Range(1, 32).Select(v => new MangaVolumeMetadata { VolumeNumber = v }).ToList();
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()))
                   .Returns(shorter);
 
-            var books = Subject.GetAuthorInfo("local-attack-on-titan").Books.Value;
+            var books = Subject.GetAuthorInfo("local-charge-on-giant").Books.Value;
 
             books.Should().HaveCount(34);
-            books.Select(b => b.ForeignBookId).Should().Contain(new[] { "local-attack-on-titan-v33", "local-attack-on-titan-v34" });
-            books.Single(b => b.ForeignBookId == "local-attack-on-titan-v33").Title.Should().Be("Attack on Titan Tome 33");
+            books.Select(b => b.ForeignBookId).Should().Contain(new[] { "local-charge-on-giant-v33", "local-charge-on-giant-v34" });
+            books.Single(b => b.ForeignBookId == "local-charge-on-giant-v33").Title.Should().Be("Charge on Giant Tome 33");
         }
 
         [Test]
         public void an_english_series_extra_volume_keeps_the_three_argument_call()
         {
-            GivenAnExtraVolumeOnDisk(Existing("Attack on Titan", null, null, null));
+            GivenAnExtraVolumeOnDisk(Existing("Charge on Giant", null, null, null));
 
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.ResolveVolume("Attack on Titan", 3, It.IsAny<bool>()), Times.Once());
+                  .Verify(s => s.ResolveVolume("Charge on Giant", 3, It.IsAny<bool>()), Times.Once());
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.ResolveVolume(It.IsAny<string>(), It.IsAny<double>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
         }
@@ -652,7 +652,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void an_explicit_english_edition_on_add_is_the_english_call()
         {
-            Subject.GetAuthorInfo("local-attack-on-titan", false, false, "en");
+            Subject.GetAuthorInfo("local-charge-on-giant", false, false, "en");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()), Times.Never());
@@ -745,7 +745,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Mocker.GetMock<IMangaSeriesMetadataProvider>().Setup(s => s.EditionOptions("rl_en", LibraryType.Manga))
                   .Returns(new List<EditionOption> { new EditionOption { Language = "en", Name = "English", VolumeCount = 34 }, new EditionOption { Language = "fr", Name = "French", VolumeCount = 20 } });
 
-            var author = Subject.SearchForNewAuthor("attack on titan", LibraryType.Manga).Single();
+            var author = Subject.SearchForNewAuthor("charge on giant", LibraryType.Manga).Single();
 
             author.Metadata.Value.EditionOptions.Should().HaveCount(2);
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
@@ -763,8 +763,8 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>()))
                   .Returns(unbound);
 
-            Subject.SearchForNewAuthor("attack on titan", LibraryType.Manga);
-            Subject.SearchForNewEntity("attack on titan", LibraryType.Manga);
+            Subject.SearchForNewAuthor("charge on giant", LibraryType.Manga);
+            Subject.SearchForNewEntity("charge on giant", LibraryType.Manga);
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(s => s.EditionOptions(It.IsAny<string>(), It.IsAny<LibraryType>()), Times.Never());
             Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(s => s.CatalogueLine(It.IsAny<string>(), It.IsAny<LibraryType>()), Times.Never());
@@ -776,8 +776,8 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.PreferredEditionLanguages).Returns("en");
 
-            Subject.SearchForNewBook("Attack on Titan Vol. 5", null);
-            Subject.GetAuthorInfo("local-attack-on-titan");
+            Subject.SearchForNewBook("Charge on Giant Vol. 5", null);
+            Subject.GetAuthorInfo("local-charge-on-giant");
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(s => s.EditionOptions(It.IsAny<string>(), It.IsAny<LibraryType>()), Times.Never());
             Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(s => s.CatalogueLine(It.IsAny<string>(), It.IsAny<LibraryType>()), Times.Never());
@@ -848,11 +848,11 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                 Path = "/series/sus",
                 Metadata = new AuthorMetadata
                 {
-                    ForeignAuthorId = "local-attack-on-titan", Name = "Stand Up Start", EditionLanguage = "ja", TomeLineId = "rl_ja_sus", EditionFallback = fallback
+                    ForeignAuthorId = "local-charge-on-giant", Name = "Stand Up Start", EditionLanguage = "ja", TomeLineId = "rl_ja_sus", EditionFallback = fallback
                 }
             };
 
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(existing);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(existing);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/series/sus")).Returns(true);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles("/series/sus", true)).Returns(files);
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
@@ -878,7 +878,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenAJapaneseSeries(fallback);
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
             var book = author.Books.Value.Single();
 
             author.Metadata.Value.EditionLanguage.Should().Be("ja");
@@ -901,13 +901,13 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                 Path = "/series/sus",
                 Metadata = new AuthorMetadata
                 {
-                    ForeignAuthorId = "local-attack-on-titan", Name = "Stand Up Start", EditionLanguage = "fr", TomeLineId = "rl_fr_sus", EditionFallback = false
+                    ForeignAuthorId = "local-charge-on-giant", Name = "Stand Up Start", EditionLanguage = "fr", TomeLineId = "rl_fr_sus", EditionFallback = false
                 }
             };
             var reads = 0;
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-attack-on-titan")).Returns(() => reads++ == 0 ? snapshot : moved);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-charge-on-giant")).Returns(() => reads++ == 0 ? snapshot : moved);
 
-            var author = Subject.GetAuthorInfo("local-attack-on-titan");
+            var author = Subject.GetAuthorInfo("local-charge-on-giant");
             var book = author.Books.Value.Single();
 
             author.Metadata.Value.EditionLanguage.Should().Be("fr");
@@ -921,7 +921,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenAJapaneseSeries(true, "/series/sus/Stand Up Start Vol. 3.cbz");
 
-            var books = Subject.GetAuthorInfo("local-attack-on-titan").Books.Value;
+            var books = Subject.GetAuthorInfo("local-charge-on-giant").Books.Value;
 
             books.Single(b => b.VolumeNumber == 3).Title.Should().Be("Stand Up Start Vol. 3");
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
@@ -935,7 +935,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenAJapaneseSeries(false, "/series/sus/Stand Up Start Vol. 3.cbz");
 
-            var books = Subject.GetAuthorInfo("local-attack-on-titan").Books.Value;
+            var books = Subject.GetAuthorInfo("local-charge-on-giant").Books.Value;
 
             books.Single(b => b.VolumeNumber == 3).Title.Should().Be("Stand Up Start 第3巻");
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
@@ -950,7 +950,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenAJapaneseSeries(fallback, "/series/sus/Stand Up Start 5巻.cbz");
 
-            Subject.GetAuthorInfo("local-attack-on-titan").Books.Value.Select(b => (double)b.VolumeNumber).Should().Equal(volumes);
+            Subject.GetAuthorInfo("local-charge-on-giant").Books.Value.Select(b => (double)b.VolumeNumber).Should().Equal(volumes);
         }
 
         // Follow-up round (KR/CN consumer): a fallback series moved to English by Change Edition refreshes onto the

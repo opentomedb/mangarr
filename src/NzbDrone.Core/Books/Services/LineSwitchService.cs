@@ -78,7 +78,7 @@ namespace NzbDrone.Core.Books
     }
 
     // Line safety (2026-09-28): Switch Line (Fix Match). A series bound to the wrong line of its work (the
-    // Trapped in a Dating Sim spin-off entry that took the main series' files) is rebound to another line of
+    // Stuck in a Romance Sim spin-off entry that took the main series' files) is rebound to another line of
     // the same work, market and library class. A volume's identity is "<series id>-v<N>", which a refresh by
     // id never changes: every file stays on the volume with its number, and the queued refresh re-mints that
     // volume from the new line; a volume the new line lacks keeps its files (RefreshBookService never deletes a

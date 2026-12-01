@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_french_volume_is_a_tome()
         {
-            LightNovelTitles.Display("Sword Art Online", 1, "Aincrad", "fr").Should().Be("Sword Art Online: Aincrad (Tome 1)");
+            LightNovelTitles.Display("Blade Arc Online", 1, "Aincrad", "fr").Should().Be("Blade Arc Online: Aincrad (Tome 1)");
             LightNovelTitles.Display("Overlord", 3.5, null, "de").Should().Be("Overlord (Band 3.5)");
             LightNovelTitles.Display("Overlord", 2, null, "ja").Should().Be("Overlord (第2巻)");
             LightNovelTitles.Display("Overlord", 2, null).Should().Be("Overlord (Vol. 2)");
@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void the_sort_title_is_unchanged()
         {
-            LightNovelTitles.SortTitle("Sword Art Online", 11.5).Should().Be("Sword Art Online 0011.5");
+            LightNovelTitles.SortTitle("Blade Arc Online", 11.5).Should().Be("Blade Arc Online 0011.5");
         }
 
         // Preferred Edition (2026-09-24, M14): the edition's words stop counting towards a full title only
@@ -100,9 +100,9 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void edition_words_do_not_make_a_full_title_for_their_edition()
         {
-            Subtitles.IsFullTitle("Rascal Does Not Dream Roman Tome", "Rascal Does Not Dream", "fr").Should().BeFalse();
-            Subtitles.IsFullTitle("Rascal Does Not Dream Band Ausgabe", "Rascal Does Not Dream", "de").Should().BeFalse();
-            Subtitles.IsFullTitle("Rascal Does Not Dream of Petite Devil Kohai", "Rascal Does Not Dream", "fr").Should().BeTrue();
+            Subtitles.IsFullTitle("Scamp Does Not Sleep Roman Tome", "Scamp Does Not Sleep", "fr").Should().BeFalse();
+            Subtitles.IsFullTitle("Scamp Does Not Sleep Band Ausgabe", "Scamp Does Not Sleep", "de").Should().BeFalse();
+            Subtitles.IsFullTitle("Scamp Does Not Sleep of Petite Devil Kohai", "Scamp Does Not Sleep", "fr").Should().BeTrue();
         }
 
         [Test]
@@ -156,14 +156,14 @@ namespace NzbDrone.Core.Test.BookTests
         // Preferred Edition (2026-09-24, M14): today's English outputs, pinned. These strings are what
         // calibre (title + sort) and Audiobookshelf hold for the live English library -- every value
         // below was taken from HEAD 2de94cc before M14 touched the code, and must never move.
-        [TestCase("Rascal Does Not Dream", 1, "Rascal Does Not Dream of Bunny Girl Senpai", "Rascal Does Not Dream of Bunny Girl Senpai (Vol. 1)")]
-        [TestCase("Rascal Does Not Dream", 2, "Rascal Does Not Dream of Petite Devil Kohai", "Rascal Does Not Dream of Petite Devil Kohai (Vol. 2)")]
-        [TestCase("Rascal Does Not Dream", 16, "Rascal Does Not Dream of a Beach Queen +", "Rascal Does Not Dream of a Beach Queen + (Vol. 16)")]
-        [TestCase("Rascal Does Not Dream", 2, "Rascal Does Not Dream 2", "Rascal Does Not Dream (Vol. 2)")]
-        [TestCase("Sword Art Online", 1, "Aincrad", "Sword Art Online: Aincrad (Vol. 1)")]
+        [TestCase("Scamp Does Not Sleep", 1, "Scamp Does Not Sleep of Bunny Girl Senpai", "Scamp Does Not Sleep of Bunny Girl Senpai (Vol. 1)")]
+        [TestCase("Scamp Does Not Sleep", 2, "Scamp Does Not Sleep of Petite Devil Kohai", "Scamp Does Not Sleep of Petite Devil Kohai (Vol. 2)")]
+        [TestCase("Scamp Does Not Sleep", 16, "Scamp Does Not Sleep of a Beach Queen +", "Scamp Does Not Sleep of a Beach Queen + (Vol. 16)")]
+        [TestCase("Scamp Does Not Sleep", 2, "Scamp Does Not Sleep 2", "Scamp Does Not Sleep (Vol. 2)")]
+        [TestCase("Blade Arc Online", 1, "Aincrad", "Blade Arc Online: Aincrad (Vol. 1)")]
         [TestCase("Overlord", 3.5, null, "Overlord (Vol. 3.5)")]
-        [TestCase("Tokyo Ghoul", 1, "Tokyo Ghoul: Days", "Tokyo Ghoul: Days (Vol. 1)")]
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 1, "Jobless Reincarnation (Light Novel), Vol. 1", "Mushoku Tensei: Jobless Reincarnation (Vol. 1)")]
+        [TestCase("Kyoto Wraith", 1, "Kyoto Wraith: Days", "Kyoto Wraith: Days (Vol. 1)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 1, "Jobless Reincarnation (Light Novel), Vol. 1", "Rokushin Tensa: Jobless Reincarnation (Vol. 1)")]
         [TestCase("Overlord", 4, "Tome 4", "Overlord: Tome 4 (Vol. 4)")]
         [TestCase("Overlord", 2, "Band 2", "Overlord: Band 2 (Vol. 2)")]
         [TestCase("Overlord", 3, "Roman", "Overlord: Roman (Vol. 3)")]
@@ -191,33 +191,33 @@ namespace NzbDrone.Core.Test.BookTests
             Subtitles.IsJunk(candidate, "Overlord", editionLanguage: "en").Should().Be(junk);
         }
 
-        [TestCase("Rascal Does Not Dream of Petite Devil Kohai", true)]
-        [TestCase("Rascal Does Not Dream of a Beach Queen +", true)]
-        [TestCase("Rascal Does Not Dream Novel Series", false)]
-        [TestCase("Rascal Does Not Dream Roman Tome", true)]
-        [TestCase("Rascal Does Not Dream Band Ausgabe", true)]
+        [TestCase("Scamp Does Not Sleep of Petite Devil Kohai", true)]
+        [TestCase("Scamp Does Not Sleep of a Beach Queen +", true)]
+        [TestCase("Scamp Does Not Sleep Novel Series", false)]
+        [TestCase("Scamp Does Not Sleep Roman Tome", true)]
+        [TestCase("Scamp Does Not Sleep Band Ausgabe", true)]
         public void english_full_title_test_is_pinned(string candidate, bool full)
         {
-            Subtitles.IsFullTitle(candidate, "Rascal Does Not Dream").Should().Be(full);
-            Subtitles.IsFullTitle(candidate, "Rascal Does Not Dream", null).Should().Be(full);
-            Subtitles.IsFullTitle(candidate, "Rascal Does Not Dream", "en").Should().Be(full);
+            Subtitles.IsFullTitle(candidate, "Scamp Does Not Sleep").Should().Be(full);
+            Subtitles.IsFullTitle(candidate, "Scamp Does Not Sleep", null).Should().Be(full);
+            Subtitles.IsFullTitle(candidate, "Scamp Does Not Sleep", "en").Should().Be(full);
         }
 
         [Test]
         public void english_subtitle_derivation_is_pinned()
         {
-            Subtitles.Derive(null, "Rascal Does Not Dream of Petite Devil Kohai", null, "Rascal Does Not Dream", null, 2, trustedArtifactCandidate: true)
-                .Should().Be("Rascal Does Not Dream of Petite Devil Kohai");
-            Subtitles.Derive(null, "Rascal Does Not Dream of Petite Devil Kohai", null, "Rascal Does Not Dream", null, 2)
+            Subtitles.Derive(null, "Scamp Does Not Sleep of Petite Devil Kohai", null, "Scamp Does Not Sleep", null, 2, trustedArtifactCandidate: true)
+                .Should().Be("Scamp Does Not Sleep of Petite Devil Kohai");
+            Subtitles.Derive(null, "Scamp Does Not Sleep of Petite Devil Kohai", null, "Scamp Does Not Sleep", null, 2)
                 .Should().BeNull();
-            Subtitles.Derive("Sword Art Online 1: Aincrad", null, null, "Sword Art Online", null, 1)
+            Subtitles.Derive("Blade Arc Online 1: Aincrad", null, null, "Blade Arc Online", null, 1)
                 .Should().Be("Aincrad");
             Subtitles.Derive(null, "Tome 3", null, "Overlord", null, 3, trustedArtifactCandidate: true)
                 .Should().Be("Tome 3");
             Subtitles.Derive(null, "Tome 3", null, "Overlord", null, 3, trustedArtifactCandidate: true, editionLanguage: "en")
                 .Should().Be("Tome 3");
-            Subtitles.Derive(null, "Rascal Does Not Dream of Petite Devil Kohai", null, "Rascal Does Not Dream", null, 2, trustedArtifactCandidate: true, editionLanguage: "en")
-                .Should().Be("Rascal Does Not Dream of Petite Devil Kohai");
+            Subtitles.Derive(null, "Scamp Does Not Sleep of Petite Devil Kohai", null, "Scamp Does Not Sleep", null, 2, trustedArtifactCandidate: true, editionLanguage: "en")
+                .Should().Be("Scamp Does Not Sleep of Petite Devil Kohai");
         }
 
         [Test]
@@ -225,17 +225,17 @@ namespace NzbDrone.Core.Test.BookTests
         {
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "Rascal Does Not Dream", ForeignAuthorId = "local-rascal-does-not-dream~ln" }
+                Metadata = new AuthorMetadata { Name = "Scamp Does Not Sleep", ForeignAuthorId = "local-scamp-does-not-sleep~ln" }
             };
-            var book = new Book { VolumeNumber = 2, Subtitle = "Rascal Does Not Dream of Petite Devil Kohai" };
+            var book = new Book { VolumeNumber = 2, Subtitle = "Scamp Does Not Sleep of Petite Devil Kohai" };
 
-            LightNovelTitles.DisplayOf(author, book).Should().Be("Rascal Does Not Dream of Petite Devil Kohai (Vol. 2)");
-            LightNovelTitles.DisplaySubtitleOf(author, book).Should().Be("Rascal Does Not Dream of Petite Devil Kohai");
+            LightNovelTitles.DisplayOf(author, book).Should().Be("Scamp Does Not Sleep of Petite Devil Kohai (Vol. 2)");
+            LightNovelTitles.DisplaySubtitleOf(author, book).Should().Be("Scamp Does Not Sleep of Petite Devil Kohai");
 
             author.Metadata.Value.EditionLanguage = "en";
 
-            LightNovelTitles.DisplayOf(author, book).Should().Be("Rascal Does Not Dream of Petite Devil Kohai (Vol. 2)");
-            LightNovelTitles.DisplaySubtitleOf(author, book).Should().Be("Rascal Does Not Dream of Petite Devil Kohai");
+            LightNovelTitles.DisplayOf(author, book).Should().Be("Scamp Does Not Sleep of Petite Devil Kohai (Vol. 2)");
+            LightNovelTitles.DisplaySubtitleOf(author, book).Should().Be("Scamp Does Not Sleep of Petite Devil Kohai");
         }
     }
 }

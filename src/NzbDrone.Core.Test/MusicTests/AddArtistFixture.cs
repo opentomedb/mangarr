@@ -252,13 +252,13 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             var newAuthor = new Author
             {
-                ForeignAuthorId = "local-mushoku-tensei~ln",
+                ForeignAuthorId = "local-rokushin-tensa~ln",
                 RootFolderPath = @"C:\Test\LightNovels"
             };
 
             Mocker.GetMock<IProvideAuthorInfo>()
                   .Setup(s => s.GetAuthorInfo(newAuthor.ForeignAuthorId, false, It.IsAny<bool>()))
-                  .Throws(new NotInCatalogueException("Mushoku Tensei"));
+                  .Throws(new NotInCatalogueException("Rokushin Tensa"));
 
             var ex = Assert.Throws<ValidationException>(() => Subject.AddAuthor(newAuthor));
 
@@ -271,35 +271,35 @@ namespace NzbDrone.Core.Test.MusicTests
         public void should_allow_a_light_novel_next_to_the_manga_of_the_same_name()
         {
             _fakeAuthor.Metadata = Builder<AuthorMetadata>.CreateNew()
-                .With(m => m.Name = "Sword Art Online")
-                .With(m => m.ForeignAuthorId = "local-sword-art-online~ln")
+                .With(m => m.Name = "Blade Arc Online")
+                .With(m => m.ForeignAuthorId = "local-blade-arc-online~ln")
                 .Build();
 
             var manga = Builder<Author>.CreateNew().Build();
             manga.Metadata = Builder<AuthorMetadata>.CreateNew()
-                .With(m => m.Name = "Sword Art Online")
-                .With(m => m.ForeignAuthorId = "local-sword-art-online")
+                .With(m => m.Name = "Blade Arc Online")
+                .With(m => m.ForeignAuthorId = "local-blade-arc-online")
                 .Build();
 
             var newAuthor = new Author
             {
-                ForeignAuthorId = "local-sword-art-online~ln",
+                ForeignAuthorId = "local-blade-arc-online~ln",
                 RootFolderPath = @"C:\Test\LightNovels"
             };
 
             GivenValidAuthor(newAuthor.ForeignAuthorId);
             GivenValidPath();
 
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Sword Art Online", LibraryType.Manga)).Returns(manga);
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Sword Art Online", LibraryType.LightNovel)).Returns((Author)null);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Blade Arc Online", LibraryType.Manga)).Returns(manga);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Blade Arc Online", LibraryType.LightNovel)).Returns((Author)null);
 
             var added = Subject.AddAuthor(newAuthor);
 
-            added.CleanName.Should().Be("swordartonline~ln");
+            added.CleanName.Should().Be("bladearconline~ln");
             Mocker.GetMock<IAuthorService>()
                 .Verify(s => s.FindByName(It.IsAny<string>(), LibraryType.Manga), Times.Never());
             Mocker.GetMock<IAuthorService>()
-                .Verify(s => s.AddAuthor(It.Is<Author>(a => a.ForeignAuthorId == "local-sword-art-online~ln"), It.IsAny<bool>()), Times.Once());
+                .Verify(s => s.AddAuthor(It.Is<Author>(a => a.ForeignAuthorId == "local-blade-arc-online~ln"), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]

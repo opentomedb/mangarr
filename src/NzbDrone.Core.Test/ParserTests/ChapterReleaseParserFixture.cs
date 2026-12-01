@@ -16,9 +16,9 @@ namespace NzbDrone.Core.Test.ParserTests
     {
         private static readonly string[] NoAliases = new string[0];
 
-        [TestCase("Marriagetoxin c001-073 (Digital) (empyrealarrow)", "Marriagetoxin", "en", 1, 73)]
-        [TestCase("Marriagetoxin c074 (Digital) (empyrealarrow)", "Marriagetoxin", "en", 74, 74)]
-        [TestCase("Marriagetoxin c073.5 (Digital) (empyrealarrow)", "Marriagetoxin", "en", 73.5, 73.5)]
+        [TestCase("Weddingvenom c001-073 (Digital) (empyrealarrow)", "Weddingvenom", "en", 1, 73)]
+        [TestCase("Weddingvenom c074 (Digital) (empyrealarrow)", "Weddingvenom", "en", 74, 74)]
+        [TestCase("Weddingvenom c073.5 (Digital) (empyrealarrow)", "Weddingvenom", "en", 73.5, 73.5)]
         [TestCase("Series Ch. 1-73 (Digital)", "Series", "en", 1, 73)]
         [TestCase("Series Chapters 1-73 (Digital)", "Series", "en", 1, 73)]
         [TestCase("Série Chapitre 12 (Digital)", "Série", "fr", 12, 12)]
@@ -38,9 +38,9 @@ namespace NzbDrone.Core.Test.ParserTests
             range.IsScanlation.Should().BeFalse();
         }
 
-        [TestCase("Marriagetoxin c001-042 as v01-v05 + c043-058 (Digital-Compilation) (empyrealarrow)", "Marriagetoxin")]
+        [TestCase("Weddingvenom c001-042 as v01-v05 + c043-058 (Digital-Compilation) (empyrealarrow)", "Weddingvenom")]
         [TestCase("Series v05 (Digital)", "Series")]
-        [TestCase("Re ZERO Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed (Digital)", "Re:ZERO -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed")]
+        [TestCase("Re DAWN Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed (Digital)", "Re:DAWN -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed")]
         [TestCase("Series (C102) (Digital)", "Series")]
         [TestCase("Series Chapter １２ (Digital)", "Series")]
         [TestCase("Series c００１-０４２ (Digital)", "Series")]
@@ -88,24 +88,24 @@ namespace NzbDrone.Core.Test.ParserTests
         }
 
         // A volume-tokened compilation stays with the volume bridge, exactly as before: its series text
-        // before the first volume token ("Marriagetoxin c001-042 as") matches no series, so it is rejected
+        // before the first volume token ("Weddingvenom c001-042 as") matches no series, so it is rejected
         // there and never reaches the chapter bridge.
         [Test]
         public void chapter_compilation_with_volume_range_never_takes_the_chapter_path()
         {
-            var title = "Marriagetoxin c001-042 as v01-v05 + c043-058 (Digital-Compilation) (empyrealarrow)";
+            var title = "Weddingvenom c001-042 as v01-v05 + c043-058 (Digital-Compilation) (empyrealarrow)";
             var parsed = new NzbDrone.Core.Parser.Model.ParsedBookInfo();
             MangaVolumeParser.ParseVolume(title, parsed);
 
             parsed.VolumeStart.Should().Be(1);
             parsed.VolumeEnd.Should().Be(5);
-            Parser.Parser.ParseBookTitleWithSearchCriteria(title, new Author { Name = "Marriagetoxin" }, new List<Book>()).Should().BeNull();
+            Parser.Parser.ParseBookTitleWithSearchCriteria(title, new Author { Name = "Weddingvenom" }, new List<Book>()).Should().BeNull();
         }
 
         [Test]
         public void an_alias_with_its_own_chapter_number_is_stripped_too()
         {
-            ChapterReleaseParser.ParseTitle("ReZERO Chapter 4 (Digital)", "Re:ZERO -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed", new[] { "ReZERO Chapter 4" }, "en")
+            ChapterReleaseParser.ParseTitle("ReDAWN Chapter 4 (Digital)", "Re:DAWN -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed", new[] { "ReDAWN Chapter 4" }, "en")
                 .Should().BeNull();
         }
 
@@ -129,9 +129,9 @@ namespace NzbDrone.Core.Test.ParserTests
             range.IsDigital.Should().BeFalse();
         }
 
-        [TestCase("Marriagetoxin c072 (Digital) (empyrealarrow).cbz", 72)]
-        [TestCase("Marriagetoxin c073.5 (Digital) (empyrealarrow).cbz", 73.5)]
-        [TestCase("Re ZERO Starting Life in Another World Chapter 4 The Sanctuary c010 (Digital).cbz", 10)]
+        [TestCase("Weddingvenom c072 (Digital) (empyrealarrow).cbz", 72)]
+        [TestCase("Weddingvenom c073.5 (Digital) (empyrealarrow).cbz", 73.5)]
+        [TestCase("Re DAWN Starting Life in Another World Chapter 4 The Sanctuary c010 (Digital).cbz", 10)]
         [TestCase("Series c010-010 (Digital).cbz", 10)]
         public void chapter_file_parses_its_number(string fileName, double expected)
         {
@@ -158,10 +158,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void chapter_release_searched_for_its_series_is_a_chapter_range_not_a_batch()
         {
-            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Marriagetoxin c001-073 (Digital) (empyrealarrow)", new Author { Name = "Marriagetoxin" }, new List<Book>());
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom c001-073 (Digital) (empyrealarrow)", new Author { Name = "Weddingvenom" }, new List<Book>());
 
             result.Should().NotBeNull();
-            result.AuthorName.Should().Be("Marriagetoxin");
+            result.AuthorName.Should().Be("Weddingvenom");
             result.ChapterRange.Should().NotBeNull();
             result.ChapterRange.Start.Should().Be(1);
             result.ChapterRange.End.Should().Be(73);
@@ -176,8 +176,8 @@ namespace NzbDrone.Core.Test.ParserTests
         public void a_series_named_chapter_n_still_bridges_as_a_batch()
         {
             var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
-                "Re ZERO Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed (Digital)",
-                new Author { Name = "Re:ZERO -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed" },
+                "Re DAWN Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed (Digital)",
+                new Author { Name = "Re:DAWN -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed" },
                 new List<Book>());
 
             result.Should().NotBeNull();
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void chapter_release_of_another_series_is_not_attributed()
         {
-            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Tokyo Ghoul re c010 (Digital)", new Author { Name = "Tokyo Ghoul" }, new List<Book>());
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Kyoto Wraith re c010 (Digital)", new Author { Name = "Kyoto Wraith" }, new List<Book>());
 
             (result?.ChapterRange).Should().BeNull();
         }
@@ -206,7 +206,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void volume_tokened_release_keeps_no_chapter_range()
         {
-            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Marriagetoxin v05 (Digital) (empyrealarrow)", new Author { Name = "Marriagetoxin" }, new List<Book>());
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom v05 (Digital) (empyrealarrow)", new Author { Name = "Weddingvenom" }, new List<Book>());
 
             result.Should().NotBeNull();
             result.VolumeNumber.Should().Be(5);
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void built_from_chapters_cbz_is_cbz_chapters_quality()
         {
-            QualityParser.ParseQuality("Marriagetoxin v01 (Built from chapters 1-9).cbz").Quality.Should().Be(Quality.CbzChapters);
+            QualityParser.ParseQuality("Weddingvenom v01 (Built from chapters 1-9).cbz").Quality.Should().Be(Quality.CbzChapters);
         }
 
         // Fan translations (2026-11-05): the "(Fan translation" marker grades the lowest quality, in a release
@@ -242,7 +242,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void a_plain_cbz_stays_cbz()
         {
-            QualityParser.ParseQuality("Marriagetoxin v01 (Digital) (empyrealarrow).cbz").Quality.Should().Be(Quality.CBZ);
+            QualityParser.ParseQuality("Weddingvenom v01 (Digital) (empyrealarrow).cbz").Quality.Should().Be(Quality.CBZ);
         }
     }
 }

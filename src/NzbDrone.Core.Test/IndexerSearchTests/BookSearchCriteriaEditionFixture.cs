@@ -26,38 +26,38 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void french_tokens()
         {
-            var c = Criteria("L'Attaque des Titans", "fr", "Attack on Titan", 5, "Shingeki no Kyojin", "L'Attaque des Titans");
+            var c = Criteria("L'Attaque des Titans", "fr", "Charge on Giant", 5, "Shingeki no Kyojin", "L'Attaque des Titans");
 
             c.BookQuery.Should().Be("L'Attaque+des+Titans+T05");
             c.BookQueryAlt.Should().Be("L'Attaque+des+Titans+Tome+5");
             c.BookQueryBare.Should().Be("L'Attaque+des+Titans+05");
-            c.AliasQueries.Should().Equal("Shingeki+no+Kyojin+T05", "Attack+on+Titan+v05");
+            c.AliasQueries.Should().Equal("Shingeki+no+Kyojin+T05", "Charge+on+Giant+v05");
         }
 
         [Test]
         public void german_tokens()
         {
-            var c = Criteria("Angriff auf Titan", "de", "Attack on Titan", 12);
+            var c = Criteria("Angriff auf Titan", "de", "Charge on Giant", 12);
 
             c.BookQuery.Should().Be("Angriff+auf+Titan+Band+12");
             c.BookQueryAlt.Should().Be("Angriff+auf+Titan+Bd+12");
-            c.AliasQueries.Should().Equal("Attack+on+Titan+v12");
+            c.AliasQueries.Should().Equal("Charge+on+Giant+v12");
         }
 
         [Test]
         public void japanese_tokens()
         {
-            var c = Criteria("Shingeki no Kyojin", "ja", "Attack on Titan", 5, "進撃の巨人");
+            var c = Criteria("Shingeki no Kyojin", "ja", "Charge on Giant", 5, "進撃の巨人");
 
             c.BookQuery.Should().Be("Shingeki+no+Kyojin+第05巻");
             c.BookQueryAlt.Should().Be("Shingeki+no+Kyojin+第5巻");
-            c.AliasQueries.Should().Equal("Attack+on+Titan+v05");
+            c.AliasQueries.Should().Equal("Charge+on+Giant+v05");
         }
 
         [Test]
         public void a_language_without_a_token_table_uses_v()
         {
-            var c = Criteria("L'attacco dei giganti", "it", "Attack on Titan", 5);
+            var c = Criteria("L'attacco dei giganti", "it", "Charge on Giant", 5);
 
             c.BookQuery.Should().Be("L'attacco+dei+giganti+v05");
         }
@@ -85,10 +85,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void an_english_series_is_unchanged()
         {
-            var c = Criteria("Kaiju No. 8", null, null, 5, "Kaijuu 8-gou", "Guardianes de la Noche");
+            var c = Criteria("Golem No. 8", null, null, 5, "Kaijuu 8-gou", "Guardianes de la Noche");
 
-            c.BookQuery.Should().Be("Kaiju+No+8+v05");
-            c.BookQueryAlt.Should().Be("Kaiju+No+8+v5");
+            c.BookQuery.Should().Be("Golem+No+8+v05");
+            c.BookQueryAlt.Should().Be("Golem+No+8+v5");
             c.AliasQueries.Should().Equal("Kaijuu+8+gou+v05");
         }
 
@@ -107,12 +107,12 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void a_non_english_light_novel_audio_search_names_the_english_anchor()
         {
-            var c = Criteria("Sword Art Online (FR)", "fr", "Sword Art Online", 2);
+            var c = Criteria("Blade Arc Online (FR)", "fr", "Blade Arc Online", 2);
             c.MediaType = MediaType.Audio;
             c.Subtitle = "Aincrad";
 
-            c.BookQuery.Should().Be("Sword+Art+Online+v02");
-            c.SubtitleQueries.Should().Equal("Sword+Art+Online+2+Aincrad");
+            c.BookQuery.Should().Be("Blade+Arc+Online+v02");
+            c.SubtitleQueries.Should().Equal("Blade+Arc+Online+2+Aincrad");
         }
 
         // Controller ruling S6 (2026-09-24): the anchor can lead the Aliases list itself (own-language
@@ -123,9 +123,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void alias_slot_one_skips_the_anchor_when_it_leads_the_list()
         {
-            var c = Criteria("L'Attaque des Titans", "fr", "Attack on Titan", 5, "Attack on Titan", "Shingeki no Kyojin");
+            var c = Criteria("L'Attaque des Titans", "fr", "Charge on Giant", 5, "Charge on Giant", "Shingeki no Kyojin");
 
-            c.AliasQueries.Should().Equal("Shingeki+no+Kyojin+T05", "Attack+on+Titan+v05");
+            c.AliasQueries.Should().Equal("Shingeki+no+Kyojin+T05", "Charge+on+Giant+v05");
         }
     }
 }

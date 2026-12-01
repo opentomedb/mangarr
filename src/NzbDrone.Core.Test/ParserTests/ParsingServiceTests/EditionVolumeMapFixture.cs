@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                 Id = id,
                 AuthorMetadataId = id,
                 CleanName = name.CleanAuthorName(),
-                Metadata = new AuthorMetadata { Id = id, Name = name, EditionLanguage = edition, AnchorName = anchorName, ForeignAuthorId = "local-attack-on-titan" }
+                Metadata = new AuthorMetadata { Id = id, Name = name, EditionLanguage = edition, AnchorName = anchorName, ForeignAuthorId = "local-charge-on-giant" }
             };
 
             author.Books = Enumerable.Range(1, 5)
@@ -40,8 +40,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [SetUp]
         public void Setup()
         {
-            _french = Series(1, "L'Attaque des Titans", "fr", "Attack on Titan", "Tome");
-            _english = Series(2, "Attack on Titan", null, null, "Vol.");
+            _french = Series(1, "L'Attaque des Titans", "fr", "Charge on Giant", "Tome");
+            _english = Series(2, "Charge on Giant", null, null, "Vol.");
 
             Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthor(1)).Returns(_french.Books.Value);
             Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthor(2)).Returns(_english.Books.Value);
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void an_english_series_maps_the_same_release_as_today()
         {
-            var result = Map("Attack on Titan - Tome 5 [FR]", _english);
+            var result = Map("Charge on Giant - Tome 5 [FR]", _english);
 
             result.Author.Should().BeSameAs(_english);
             result.Parsed.VolumeNumber.Should().BeNull();

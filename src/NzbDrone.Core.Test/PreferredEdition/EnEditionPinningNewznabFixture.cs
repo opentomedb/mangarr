@@ -41,10 +41,10 @@ namespace NzbDrone.Core.Test.PreferredEdition
         [Test]
         public void manga_volume_search_requests_are_pinned()
         {
-            var author = new Author { Name = "Kaiju No. 8" };
+            var author = new Author { Name = "Golem No. 8" };
             author.Metadata.Value.Aliases = new List<string> { "Kaijuu 8-gou", "Monster #8" };
 
-            var requests = Subject.GetSearchRequests(new BookSearchCriteria { Author = author, BookTitle = "Kaiju No. 8 Vol. 5", VolumeNumber = 5 });
+            var requests = Subject.GetSearchRequests(new BookSearchCriteria { Author = author, BookTitle = "Golem No. 8 Vol. 5", VolumeNumber = 5 });
 
             EnGolden.Pin("newznab", Queries(requests));
         }

@@ -39,11 +39,11 @@ namespace NzbDrone.Core.Test.PreferredEdition
         [SetUp]
         public void Setup()
         {
-            var manga = Stored("local-kaiju-no-8", "Kaiju No. 8", 108556, "rl_kaiju8_en");
-            var lightNovel = Stored("local-sword-art-online~ln", "Sword Art Online", 86302, "rl_sao_en");
+            var manga = Stored("local-golem-no-8", "Golem No. 8", 108556, "rl_kaiju8_en");
+            var lightNovel = Stored("local-blade-arc-online~ln", "Blade Arc Online", 86302, "rl_sao_en");
 
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-kaiju-no-8")).Returns(manga);
-            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-sword-art-online~ln")).Returns(lightNovel);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-golem-no-8")).Returns(manga);
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindById("local-blade-arc-online~ln")).Returns(lightNovel);
 
             // The manga's catalogue answer names the same line; the light novel's names none (an older
             // artifact) -- the stored TomeLineId carries forward.
@@ -114,14 +114,14 @@ namespace NzbDrone.Core.Test.PreferredEdition
         [Test]
         public void an_existing_english_series_refresh_is_pinned()
         {
-            var manga = Subject.GetAuthorInfo("local-kaiju-no-8");
-            var lightNovel = Subject.GetAuthorInfo("local-sword-art-online~ln");
+            var manga = Subject.GetAuthorInfo("local-golem-no-8");
+            var lightNovel = Subject.GetAuthorInfo("local-blade-arc-online~ln");
 
             EnGolden.Pin("refresh", new[] { Shape(manga), Shape(lightNovel) });
 
             // The refresh asks by the stored name and the stored AniList id, on the six-argument call.
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Kaiju No. 8", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 108556, It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.GetSeries("Golem No. 8", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 108556, It.IsAny<string>()), Times.Once());
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<EditionRequest>()), Times.Never());
         }

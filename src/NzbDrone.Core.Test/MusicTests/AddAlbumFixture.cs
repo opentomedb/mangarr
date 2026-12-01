@@ -116,7 +116,7 @@ namespace NzbDrone.Core.Test.MusicTests
 
             Mocker.GetMock<IProvideBookInfo>()
                   .Setup(s => s.GetBookInfo("book"))
-                  .Throws(new EditionUnavailableException("Attack on Titan", "fr", "rl_fr"));
+                  .Throws(new EditionUnavailableException("Charge on Giant", "fr", "rl_fr"));
 
             var ex = Assert.Throws<ValidationException>(() => Subject.AddBook(newBook));
 

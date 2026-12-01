@@ -208,9 +208,9 @@ namespace NzbDrone.Core.MetadataSource
                 }
 
                 // SEARCH-path fallback (relaxed): nothing matched exactly, so take the candidate
-                // whose titles score best against the typed query — a near-miss like "apothecary
-                // diaries manga" resolves to "The Apothecary Diaries" instead of returning nothing
-                // (the bare "apothecary diaries" is an article-only difference, bound strictly by R7).
+                // whose titles score best against the typed query — a near-miss like "herbalist
+                // chronicles manga" resolves to "The Herbalist Chronicles" instead of returning nothing
+                // (the bare "herbalist chronicles" is an article-only difference, bound strictly by R7).
                 // The rank blends lexical score with log-scaled popularity: pure closeness picks
                 // obscure parodies whose fan-title mirrors the query ("That Time I was
                 // Reincarnated Into Google Spreadsheets", popularity 24, out-scores the Slime

@@ -977,7 +977,7 @@ SearchAllMissingMessageText,missing,,Are you sure you want to search for all {to
 SearchAudiobook,missing,,Search Audiobook,,,,Rechercher le livre audio,
 SearchAudiobookTooltip,missing,,Search for the audiobook of this volume,,,,Rechercher le livre audio de ce tome,
 SearchBook,vocab glossary:volume stale,Search Book,Search Volume,,Rechercher un livre,,Rechercher le tome,
-SearchBoxPlaceHolder,stale,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Berserk, One Piece, Chainsaw Man",,"Par ex. Guerre et Paix, goodreads:656, isbn:067003469X, asin:B00JCDK5ME",,"ex. Berserk, One Piece, Chainsaw Man",
+SearchBoxPlaceHolder,stale,"e.g. War and Peace, goodreads:656, isbn:067003469X, asin:B00JCDK5ME","e.g. Furor, One Piece, Sawblade Man",,"Par ex. Guerre et Paix, goodreads:656, isbn:067003469X, asin:B00JCDK5ME",,"ex. Furor, One Piece, Sawblade Man",
 SearchEbook,missing,,Search Ebook,,,,Rechercher le livre numérique,
 SearchEbookTooltip,missing,,Search for the ebook of this volume,,,,Rechercher le livre numérique de ce tome,
 SearchForAllCutoffUnmetBooks,vocab glossary:volume glossary:cutoff-unmet stale,Search for all Cutoff Unmet books,Search for all Cutoff Unmet volumes,,Rechercher tous les albums de Cutoff Unmet,,Rechercher tous les tomes de « Seuil non atteint »,

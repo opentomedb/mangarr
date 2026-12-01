@@ -10,7 +10,7 @@ namespace NzbDrone.Core.MetadataSource
 {
     // D1: rank the strict candidates instead of taking AniList's first hit. AniList puts
     // one-shots, pilots and anthologies that carry the serial's exact title (or its title as a
-    // synonym) at rank 0 — the 2026-09-15 audit's Fairy Tail / Black Clover / Blue Box bindings.
+    // synonym) at rank 0 — the 2026-09-15 audit's Elfin Trail / Black Thistle / Teal Crate bindings.
     // Pure and static so the audit's cases are table tests; Rejections is what the Info log
     // shows when nothing passes.
     //
@@ -42,8 +42,8 @@ namespace NzbDrone.Core.MetadataSource
 
         // Size guard against OpenTome's volume_count — ONE-SIDED. The catalogue count is the
         // English collected-edition count and AniList's is the Japanese tankoubon count, so a
-        // candidate may legitimately be LARGER (Vinland Saga: 29 JP vs 15 deluxe 2-in-1 books;
-        // Erased: 9 vs 5; a finished run whose English line stopped early) up to the 4x
+        // candidate may legitimately be LARGER (Fenland Saga: 29 JP vs 15 deluxe 2-in-1 books;
+        // Undone: 9 vs 5; a finished run whose English line stopped early) up to the 4x
         // omnibus-plausibility ceiling DetermineVolumeCount already uses. A candidate SMALLER
         // than the line by more than max(3, 40 %) is a pilot/anthology wearing the serial's
         // name (Pantsu Agerune: 1 volume vs 63); a RELEASING candidate gets that tolerance
@@ -51,8 +51,8 @@ namespace NzbDrone.Core.MetadataSource
         // does not apply to a line of 1-2 volumes (R2, OpenTome's live run 2026-09-15): a
         // one-book release or a run cut short binds the full Japanese serial (Pupa: 5 vs 1) —
         // but only against the line's OWN name (ownName); an alias retry always keeps the
-        // ceiling (R3), or a spin-off's bare franchise alias binds the main serial ("Attack on
-        // Titan: Harsh Mistress of the City", 2 volumes, to "Attack on Titan", 34, through
+        // ceiling (R3), or a spin-off's bare franchise alias binds the main serial ("Charge on
+        // Giant: Harsh Mistress of the City", 2 volumes, to "Charge on Giant", 34, through
         // "Shingeki no Kyojin").
         public static bool VolumesAgree(int? candidateVolumes, string candidateStatus, int? catalogueVolumeCount, bool ownName = true)
         {

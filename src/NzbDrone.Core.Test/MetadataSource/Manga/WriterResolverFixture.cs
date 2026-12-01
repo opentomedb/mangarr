@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
     [TestFixture]
     public class WriterResolverFixture : CoreTest<WriterResolver>
     {
-        private const string PinKey = "Mushoku Tensei: Jobless Reincarnation (light novel)";
+        private const string PinKey = "Rokushin Tensa: Jobless Reincarnation (light novel)";
 
         private CalibreSettings _settings;
         private Author _entry;
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             _entry = new Author
             {
                 Id = 5,
-                Metadata = new AuthorMetadata { Name = "Mushoku Tensei: Jobless Reincarnation", ForeignAuthorId = "local-mushoku-tensei~ln" }
+                Metadata = new AuthorMetadata { Name = "Rokushin Tensa: Jobless Reincarnation", ForeignAuthorId = "local-rokushin-tensa~ln" }
             };
 
             Mocker.GetMock<IMediaFileService>()
@@ -148,9 +148,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         // Final review I2: an EPUB added while no writer was known is filed under the series name;
         // reading that back is the fallback, not an answer -- the catalogue is still consulted.
-        [TestCase("Mushoku Tensei: Jobless Reincarnation")]
-        [TestCase("mushoku tensei: jobless reincarnation")]
-        [TestCase("Mushoku Tensei: Jobless Reincarnation (light novel)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation")]
+        [TestCase("rokushin tensa: jobless reincarnation")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation (light novel)")]
         public void the_series_name_read_back_from_calibre_is_not_a_writer(string filedUnder)
         {
             GivenCalibreFile(42, filedUnder);
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_series_name_read_back_with_nothing_else_known_is_null()
         {
-            GivenCalibreFile(42, "Mushoku Tensei: Jobless Reincarnation");
+            GivenCalibreFile(42, "Rokushin Tensa: Jobless Reincarnation");
 
             Subject.Resolve(_entry, PinKey, null).Should().BeNull();
         }

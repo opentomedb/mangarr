@@ -16,9 +16,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
     [TestFixture]
     public class BookInfoProxyEditionsFixture : CoreTest<BookInfoProxy>
     {
-        private const string Series = "Mushoku Tensei: Jobless Reincarnation";
-        private const string MangaId = "local-mushoku-tensei-jobless-reincarnation";
-        private const string LightNovelId = "local-mushoku-tensei-jobless-reincarnation~ln";
+        private const string Series = "Rokushin Tensa: Jobless Reincarnation";
+        private const string MangaId = "local-rokushin-tensa-jobless-reincarnation";
+        private const string LightNovelId = "local-rokushin-tensa-jobless-reincarnation~ln";
 
         [SetUp]
         public void Setup()
@@ -60,9 +60,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Returns(new MangaSeriesMetadata { DisplayName = displayName, VolumeCount = 1, Volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 1 } } });
         }
 
-        [TestCase("local-trapped-in-a-dating-sim", "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs", "trappedindatingsimworldotomegamesistoughformobs")]
-        [TestCase("local-trapped-in-a-dating-sim~ln", "Trapped in a Dating Sim: The World of Otome Games Is Tough for Mobs", "trappedindatingsimworldotomegamesistoughformobs~ln")]
-        [TestCase("local-re-zero~ln", "Re:ZERO -Starting Life in Another World-, Chapter 1: A Day in the Capital", "rezerostartinglifeinanotherworldchapter1dayincapital~ln")]
+        [TestCase("local-stuck-in-a-romance-sim", "Stuck in a Romance Sim: The World of Otome Games Is Tough for Mobs", "stuckinromancesimworldotomegamesistoughformobs")]
+        [TestCase("local-stuck-in-a-romance-sim~ln", "Stuck in a Romance Sim: The World of Otome Games Is Tough for Mobs", "stuckinromancesimworldotomegamesistoughformobs~ln")]
+        [TestCase("local-re-dawn~ln", "Re:DAWN -Starting Life in Another World-, Chapter 1: A Day in the Capital", "redawnstartinglifeinanotherworldchapter1dayincapital~ln")]
         [TestCase("local-cafe", "Café Terrace and Its Goddesses", "cafeterraceitsgoddesses")]
         [TestCase("local-punct", "!!!", "series")]
         public void a_refresh_stores_the_housekeeping_clean_name(string foreignAuthorId, string displayName, string expected)
@@ -92,9 +92,9 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         [Test]
         public void static_id_helper_carries_the_library()
         {
-            BookInfoProxy.ForeignAuthorIdFor("Mushoku Tensei").Should().Be("local-mushoku-tensei");
-            BookInfoProxy.ForeignAuthorIdFor("Mushoku Tensei", LibraryType.Manga).Should().Be("local-mushoku-tensei");
-            BookInfoProxy.ForeignAuthorIdFor("Mushoku Tensei", LibraryType.LightNovel).Should().Be("local-mushoku-tensei~ln");
+            BookInfoProxy.ForeignAuthorIdFor("Rokushin Tensa").Should().Be("local-rokushin-tensa");
+            BookInfoProxy.ForeignAuthorIdFor("Rokushin Tensa", LibraryType.Manga).Should().Be("local-rokushin-tensa");
+            BookInfoProxy.ForeignAuthorIdFor("Rokushin Tensa", LibraryType.LightNovel).Should().Be("local-rokushin-tensa~ln");
         }
 
         [Test]
@@ -104,7 +104,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             author.ForeignAuthorId.Should().Be(MangaId);
             author.Library.Should().Be(LibraryType.Manga);
-            author.CleanName.Should().Be("mushokutenseijoblessreincarnation");
+            author.CleanName.Should().Be("rokushintensajoblessreincarnation");
 
             var book = author.Books.Value.First();
             book.ForeignBookId.Should().Be(MangaId + "-v1");
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             author.ForeignAuthorId.Should().Be(LightNovelId);
             author.Metadata.Value.TitleSlug.Should().Be(LightNovelId);
             author.Library.Should().Be(LibraryType.LightNovel);
-            author.CleanName.Should().Be("mushokutenseijoblessreincarnation~ln");
+            author.CleanName.Should().Be("rokushintensajoblessreincarnation~ln");
 
             var books = author.Books.Value;
             books.Select(b => b.ForeignBookId).Should().Equal(LightNovelId + "-v1", LightNovelId + "-v2");
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             var ebook = book.Editions.Value.Single(e => e.MediaType == MediaType.Ebook);
             var audio = book.Editions.Value.Single(e => e.MediaType == MediaType.Audio);
 
-            book.Title.Should().Be("Mushoku Tensei: Jobless Reincarnation Vol. 1");
+            book.Title.Should().Be("Rokushin Tensa: Jobless Reincarnation Vol. 1");
             ebook.Title.Should().Be(book.Title);
             audio.Title.Should().Be(book.Title);
         }
@@ -181,16 +181,16 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Subject.GetAuthorInfo(LightNovelId);
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Mushoku Tensei Jobless Reincarnation", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.LightNovel, null, "Mushoku Tensei Jobless Reincarnation"), Times.AtLeastOnce());
+                  .Verify(s => s.GetSeries("Rokushin Tensa Jobless Reincarnation", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.LightNovel, null, "Rokushin Tensa Jobless Reincarnation"), Times.AtLeastOnce());
         }
 
         [Test]
         public void a_title_search_mints_the_requested_library()
         {
-            Subject.SearchForNewAuthor("Mushoku Tensei Jobless Reincarnation").Single().ForeignAuthorId.Should().Be(MangaId);
-            Subject.SearchForNewAuthor("Mushoku Tensei Jobless Reincarnation", LibraryType.LightNovel).Single().ForeignAuthorId.Should().Be(LightNovelId);
+            Subject.SearchForNewAuthor("Rokushin Tensa Jobless Reincarnation").Single().ForeignAuthorId.Should().Be(MangaId);
+            Subject.SearchForNewAuthor("Rokushin Tensa Jobless Reincarnation", LibraryType.LightNovel).Single().ForeignAuthorId.Should().Be(LightNovelId);
 
-            var entities = Subject.SearchForNewEntity("Mushoku Tensei Jobless Reincarnation", LibraryType.LightNovel);
+            var entities = Subject.SearchForNewEntity("Rokushin Tensa Jobless Reincarnation", LibraryType.LightNovel);
             entities.OfType<Author>().Single().ForeignAuthorId.Should().Be(LightNovelId);
             entities.OfType<Book>().Should().HaveCount(2);
         }
@@ -210,13 +210,13 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
         {
             GivenNotInCatalogue();
 
-            Subject.SearchForNewEntity("Mushoku Tensei", LibraryType.LightNovel).Should().BeEmpty();
-            Subject.SearchForNewAuthor("Mushoku Tensei", LibraryType.LightNovel).Should().BeEmpty();
-            Assert.Throws<NotInCatalogueException>(() => Subject.GetAuthorInfo("local-mushoku-tensei~ln"));
+            Subject.SearchForNewEntity("Rokushin Tensa", LibraryType.LightNovel).Should().BeEmpty();
+            Subject.SearchForNewAuthor("Rokushin Tensa", LibraryType.LightNovel).Should().BeEmpty();
+            Assert.Throws<NotInCatalogueException>(() => Subject.GetAuthorInfo("local-rokushin-tensa~ln"));
 
             // the manga library is untouched by a light-novel miss (the shared mock still resolves the
             // manga call to the series title, so the canonical-id rewrite yields the full slug)
-            Subject.SearchForNewAuthor("Mushoku Tensei").Single().ForeignAuthorId.Should().Be(MangaId);
+            Subject.SearchForNewAuthor("Rokushin Tensa").Single().ForeignAuthorId.Should().Be(MangaId);
         }
 
         [Test]
@@ -420,7 +420,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             {
                 VolumeNumber = 1,
                 Subtitle = "Aincrad",
-                Audio = new AudiobookIdentity { Asin = "1975337182", Title = "Sword Art Online 1: Aincrad", Subtitle = null, RuntimeMinutes = 483, ReleaseDate = new DateTime(2021, 8, 10) }
+                Audio = new AudiobookIdentity { Asin = "1975337182", Title = "Blade Arc Online 1: Aincrad", Subtitle = null, RuntimeMinutes = 483, ReleaseDate = new DateTime(2021, 8, 10) }
             });
 
             var book = Subject.GetAuthorInfo(LightNovelId).Books.Value.Single();
@@ -428,7 +428,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             var audio = book.Editions.Value.Single(e => e.MediaType == MediaType.Audio);
             audio.Asin.Should().Be("1975337182");
-            audio.AudiobookTitle.Should().Be("Sword Art Online 1: Aincrad");
+            audio.AudiobookTitle.Should().Be("Blade Arc Online 1: Aincrad");
             audio.AudiobookSubtitle.Should().BeNull();
             audio.RuntimeMinutes.Should().Be(483);
             audio.AudioReleaseDate.Should().Be(new DateTime(2021, 8, 10));

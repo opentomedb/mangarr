@@ -22,7 +22,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
         //  - plural/abbreviated chapter words: "chapters", "chaps", "chpt(s)"
         //  - explicit ranges: "c001-c118", "ch. 1-118", "chapter 1 to 118"
         //  - additive "+ chapters"
-        // Singular "Chapter N" is deliberately NOT here: Re:ZERO names its arcs
+        // Singular "Chapter N" is deliberately NOT here: Re:DAWN names its arcs
         // "Chapter 4 - The Sanctuary and the Witch of Greed" and those are legit volume
         // releases. The volume-token gate below also protects mixed packs like
         // "Slime - Volumes 1 to 25 and Chapters 114 to 123", which legitimately fills

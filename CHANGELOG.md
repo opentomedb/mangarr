@@ -74,9 +74,9 @@ Mangarr's user-facing changes, newest first. Each beta image also carries a buil
   that gets sharp volume covers and a sharp poster (volume one's). One lookup per such volume,
   cached, within the daily Google quota.
 - **A title search no longer takes a spin-off's or the other format's cover.** Google's title search
-  accepted any record whose title began with the series name, so Fairy Tail volumes took 100 Years
-  Quest and City Hero covers, Sword Art Online took Alternative Gun Gale Online, Solo Leveling took
-  Solo Leveling: Arise, and a manga series took its light novel's covers because the "(light novel)"
+  accepted any record whose title began with the series name, so Elfin Trail volumes took 100 Years
+  Quest and City Hero covers, Blade Arc Online took Alternative Gun Gale Online, Lone Ascension took
+  Lone Ascension: Arise, and a manga series took its light novel's covers because the "(light novel)"
   tag was stripped before comparing. A hit now has to name this volume: nothing but a volume marker
   between the series name and the number, the number the volume's own, and an edition tag, if any,
   of this library's format. A record titled with the bare series name counts as volume one's only,

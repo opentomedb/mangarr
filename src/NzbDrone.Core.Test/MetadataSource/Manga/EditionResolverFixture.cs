@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             return new GcdSeries
             {
                 GcdSeriesId = id,
-                Name = "Attack on Titan",
+                Name = "Charge on Giant",
                 Language = language,
                 VolumeCount = volumes,
                 OrigSeriesId = orig,
@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
         private EditionResolution Resolve(params string[] chain)
         {
-            return Subject.Resolve(Anchor, new EditionRequest { Chain = chain }, LibraryType.Manga, "Attack on Titan");
+            return Subject.Resolve(Anchor, new EditionRequest { Chain = chain }, LibraryType.Manga, "Charge on Giant");
         }
 
         [Test]
@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var bound = Line(2002, "fr", 34, orig: 1003, tomeId: "rl_fr");
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(bound);
 
-            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Attack on Titan");
+            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Charge on Giant");
 
             r.Line.Should().BeSameAs(bound);
             r.FromBinding.Should().BeTrue();
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             // Final fix round I3 (2026-09-24): no French successor -> EditionUnavailableException (the entry is
             // left as stored), never the German line.
             var ex = Assert.Throws<EditionUnavailableException>(() =>
-                Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Attack on Titan"));
+                Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Charge on Giant"));
 
             ex.Language.Should().Be("fr");
             ex.TomeLineId.Should().Be("rl_fr");
@@ -173,7 +173,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenWork(JaOrigin, Anchor, Line(3001, "de", 17, orig: 1003, omnibus: true, dated: 17));
 
             var ex = Assert.Throws<EditionUnavailableException>(() =>
-                Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Attack on Titan"));
+                Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Charge on Giant"));
 
             ex.Language.Should().Be("de");
             ExceptionVerification.ExpectedWarns(1);
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenWork(JaOrigin, Anchor, Line(3003, "de", 40, orig: 9003, dated: 40));
 
             Assert.Throws<EditionUnavailableException>(() =>
-                Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Attack on Titan"));
+                Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Charge on Giant"));
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -199,7 +199,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_de_band")).Returns((GcdSeries)null);
             GivenWork(JaOrigin, Anchor, Line(3001, "de", 17, orig: 1003, omnibus: true, dated: 17), Line(3002, "de", 34, orig: 1003, dated: 10));
 
-            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Attack on Titan");
+            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "de", TomeLineId = "rl_de_band" }, LibraryType.Manga, "Charge on Giant");
 
             r.Line.GcdSeriesId.Should().Be(3002);
             r.Language.Should().Be("de");
@@ -213,7 +213,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns((GcdSeries)null);
             GivenWork(JaOrigin, Anchor, Line(2009, "fr", 34, orig: 1003));
 
-            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Attack on Titan");
+            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr", TomeLineId = "rl_fr" }, LibraryType.Manga, "Charge on Giant");
 
             r.Line.GcdSeriesId.Should().Be(2009);
             r.FromBinding.Should().BeFalse();
@@ -257,7 +257,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(Line(3002, "de", 34, orig: 1003));
             GivenWork(JaOrigin, Anchor, Line(2009, "fr", 34, orig: 1003));
 
-            var r = Subject.Resolve(Anchor, new EditionRequest { Language = " fr ", TomeLineId = "rl_fr" }, LibraryType.Manga, "Attack on Titan");
+            var r = Subject.Resolve(Anchor, new EditionRequest { Language = " fr ", TomeLineId = "rl_fr" }, LibraryType.Manga, "Charge on Giant");
 
             r.Line.GcdSeriesId.Should().Be(2009);
             r.FromBinding.Should().BeFalse();
@@ -270,7 +270,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var bound = Line(2002, "fr", 34, orig: 1003, tomeId: "rl_fr");
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(bound);
 
-            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr ", TomeLineId = "rl_fr" }, LibraryType.Manga, "Attack on Titan");
+            var r = Subject.Resolve(Anchor, new EditionRequest { Language = "fr ", TomeLineId = "rl_fr" }, LibraryType.Manga, "Charge on Giant");
 
             r.Line.Should().BeSameAs(bound);
             r.FromBinding.Should().BeTrue();
@@ -279,9 +279,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_anchor_without_a_work_id_resolves_nothing()
         {
-            var old = new GcdSeries { GcdSeriesId = 1001, Name = "Attack on Titan", Language = "en", VolumeCount = 34 };
+            var old = new GcdSeries { GcdSeriesId = 1001, Name = "Charge on Giant", Language = "en", VolumeCount = 34 };
 
-            Subject.Resolve(old, new EditionRequest { Chain = new[] { "fr" } }, LibraryType.Manga, "Attack on Titan").Should().BeNull();
+            Subject.Resolve(old, new EditionRequest { Chain = new[] { "fr" } }, LibraryType.Manga, "Charge on Giant").Should().BeNull();
         }
 
         [Test]
@@ -290,7 +290,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var lnAnchor = Line(5001, "en", 3, orig: 5003, medium: "light_novel");
             GivenWork(lnAnchor, Line(2002, "fr", 34, orig: 1003), Line(5002, "fr", 3, orig: 5003, medium: "light_novel"));
 
-            Subject.Resolve(lnAnchor, new EditionRequest { Chain = new[] { "fr" } }, LibraryType.LightNovel, "Attack on Titan").Line.GcdSeriesId.Should().Be(5002);
+            Subject.Resolve(lnAnchor, new EditionRequest { Chain = new[] { "fr" } }, LibraryType.LightNovel, "Charge on Giant").Line.GcdSeriesId.Should().Be(5002);
         }
 
         [Test]

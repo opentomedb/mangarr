@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Download
             var payloadFiles = GetPayloadFiles(outputPath);
 
             // Chapter rip: per-chapter archives can never map onto volume books; importing
-            // would fail into the queue forever (MARRIAGE TOXIN: 118 "Chapter N.cbz" files at
+            // would fail into the queue forever (WEDDING VENOM: 118 "Chapter N.cbz" files at
             // 48% match). Fail + blocklist + re-search instead. Filename-only detection,
             // deliberately conservative: fires only when NO file volume-parses, at least 3
             // files are chapter-patterned, and they are >=80% of the comic files (tolerates
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
-            // Mushoku Tensei Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
+            // Rokushin Tensa Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
             // release in a language the series does not take (a forced grab of a rejected result) can never be
             // the volume the series collects. Fail it (blocklist + re-search) and remove it, as a wrong-class one.
             var language = WrongLanguage(trackedDownload);

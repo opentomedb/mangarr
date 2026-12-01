@@ -384,7 +384,7 @@ namespace NzbDrone.Core.MediaFiles
         }
 
         // The class the folder is really of: the one holding the most bytes, not the first file's.
-        // 2026-09-22: PZG's "Classroom of the Elite, Vol. 04 (Audiobook)" folder bundles the EPUB
+        // 2026-09-22: PZG's "Academy of the Chosen, Vol. 04 (Audiobook)" folder bundles the EPUB
         // next to the 489 MB M4B; the EPUB sorts first, so the grab was forced onto the EPUB edition,
         // the M4B then matched nothing ("Couldn't find similar book") and the audiobook was lost.
         // LN PDF (2026-09-22): classes are read against the entry's library (a light novel's PDF is

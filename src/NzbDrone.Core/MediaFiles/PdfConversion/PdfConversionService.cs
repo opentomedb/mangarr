@@ -37,7 +37,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
         private readonly IConfigService _configService;
         private readonly Logger _logger;
 
-        // Berserk Vol. 43 (2026-10-17): a PDF the converter refused as not 1:1 was extracted again by every
+        // Furor Vol. 43 (2026-10-17): a PDF the converter refused as not 1:1 was extracted again by every
         // sweep. The sweep remembers each refused file (path and size) and leaves it alone until it changes;
         // the volume's own Convert action still tries it. Held in memory: a restart tries each one once more.
         private readonly ConcurrentDictionary<string, bool> _notConvertible = new ConcurrentDictionary<string, bool>();

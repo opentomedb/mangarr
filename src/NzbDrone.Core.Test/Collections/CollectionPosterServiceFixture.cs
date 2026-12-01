@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.Collections
         {
             WithTempAsAppPath();
 
-            _line = new GcdSeries { GcdSeriesId = 10, Name = "Attack on Titan (Before the Fall)", AnilistId = AnilistId };
+            _line = new GcdSeries { GcdSeriesId = 10, Name = "Charge on Giant (Before the Fall)", AnilistId = AnilistId };
 
             GivenVolumes();
         }

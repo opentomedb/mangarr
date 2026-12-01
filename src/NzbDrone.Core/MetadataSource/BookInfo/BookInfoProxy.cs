@@ -131,7 +131,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         }
 
         // A series' identity must stay stable across search-term variations. Manga searches often
-        // include a volume token ("Mushoku Tensei Vol 1"); strip it so every per-volume search of a
+        // include a volume token ("Rokushin Tensa Vol 1"); strip it so every per-volume search of a
         // series collapses to ONE id instead of creating a separate "...-vol-N" author per volume
         // (which fragments one series into a bogus author for each volume).
         private static string SeriesIdentity(string title)
@@ -170,7 +170,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         // interior a/an/the/and/or/of and accents dropped. A refresh used Clean() here, which keeps
         // them, so every refresh flipped an article-bearing name to a form FindByName misses until the
         // next housekeeping -- releases then fell to the inexact match, which gives up on two close
-        // names (Trapped in a Dating Sim main line vs its spin-off: "Unknown Series", beta polish
+        // names (Stuck in a Romance Sim main line vs its spin-off: "Unknown Series", beta polish
         // 2026-09-28). An all-punctuation name keeps Clean()'s "series".
         private static string StoredCleanName(string displayName)
         {
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return cleaned.IsNullOrWhiteSpace() ? "series" : cleaned;
         }
 
-        // The de-slugged id as a title ("local-kaiju-no-8" -> "Kaiju No 8"): the initial add's
+        // The de-slugged id as a title ("local-golem-no-8" -> "Golem No 8"): the initial add's
         // search term, and the entry's own first alias for the AniList retry (D3). Public for the
         // rebind pass, which has only the stored id and name.
         public static string DisplayName(string foreignAuthorId)
@@ -204,15 +204,15 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         // A stored name is curated (the maintainer's, OpenTome's, or the add's) and NEVER changes on refresh
         // or rebind (2026-09-15): a refresh updates the binding, poster, overview, aliases, status
         // and volumes, not the name — so the clean name, the book titles and the folder stay put
-        // when an entry is re-bound to an AniList entry titled differently (Mushoku Tensei ->
-        // "Mushoku Tensei: Jobless Reincarnation"). The resolver's title names an entry only when
+        // when an entry is re-bound to an AniList entry titled differently (Rokushin Tensa ->
+        // "Rokushin Tensa: Jobless Reincarnation"). The resolver's title names an entry only when
         // it is being created. Pure + static so it can be unit-tested directly.
         public static string ResolveDisplayName(string resolved, string existingName)
         {
             return existingName.IsNotNullOrWhiteSpace() ? existingName : resolved;
         }
 
-        // Mushoku Tensei (2026-10-17): the provider builds its alternate titles around its own display name and
+        // Rokushin Tensa (2026-10-17): the provider builds its alternate titles around its own display name and
         // leaves that name out, so when the stored name is kept (ResolveDisplayName) the provider's title -- AniList's
         // English one, the name releases carry -- was an alias nowhere. It leads the list unless it is the kept
         // name or already there (compared as the parser compares names).
@@ -354,7 +354,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             // Bound by id (D4): the stored AniList id is fetched as-is and the title search is
             // skipped; null runs the search (catalogue id, ranked strict, alias retry). The
             // de-slugged id rides along as the first alias (D3) — on refresh it differs from the
-            // curated name ("Mushoku Tensei Jobless Reincarnation" vs "Mushoku Tensei").
+            // curated name ("Rokushin Tensa Jobless Reincarnation" vs "Rokushin Tensa").
             // Preferred Edition: a non-English edition takes the seven-argument overload; the English
             // call is byte-identical to before (EnEditionPinning).
             var snapshotId = existing?.Metadata?.Value?.AniListId;
@@ -364,8 +364,8 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             // carries an AnchorName (localized, then changed back to English without Rename) keeps its pins
             // under its stored name -- the six-argument call, unchanged, inside a scope naming it.
             // 2026-10-18: every existing English series, not only an anchored one -- the pin screen writes
-            // under the stored name, and the catalogue's display name can differ ("Marriagetoxin" stored,
-            // "Marriage Toxin" resolved), which left a pinned cover unapplied.
+            // under the stored name, and the catalogue's display name can differ ("Weddingvenom" stored,
+            // "Wedding Venom" resolved), which left a pinned cover unapplied.
             var englishPinName = edition == null && existing != null && existing.Name.IsNotNullOrWhiteSpace() ? existing.Name : null;
             MangaSeriesMetadata series;
 
@@ -398,13 +398,13 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
             // A typed search query resolves to its canonical series title (relaxed provider
             // match) and the identity must derive from THAT: an id slugged from the raw query
-            // ("local-apothecary-diaries") de-slugs back to a name the strict add/refresh match
+            // ("local-herbalist-chronicles") de-slugs back to a name the strict add/refresh match
             // can never resolve, so the added series would stay an empty shell forever. Deriving
             // from the canonical title also makes an already-added series surface as such.
             if (!idOrTitle.IsNullOrWhiteSpace() && !idOrTitle.StartsWith("local-") && series.DisplayName.IsNotNullOrWhiteSpace())
             {
                 // Preferred Edition: the identity is the anchor's name, never the localized one (spec
-                // §2.2 Identity) -- a French add is "local-attack-on-titan", so "already in library" holds.
+                // §2.2 Identity) -- a French add is "local-charge-on-giant", so "already in library" holds.
                 var canonicalId = LibraryTypes.WithType("local-" + Slug(SeriesIdentity(series.IdentityName ?? series.DisplayName)), library);
 
                 if (canonicalId != foreignAuthorId)

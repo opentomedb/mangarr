@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [SetUp]
         public void Setup()
         {
-            _lightNovel = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Mushoku Tensei", ForeignAuthorId = "local-mushoku-tensei~ln" } };
+            _lightNovel = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Rokushin Tensa", ForeignAuthorId = "local-rokushin-tensa~ln" } };
             _manga = new Author { Id = 4, Metadata = new AuthorMetadata { Name = "One Piece", ForeignAuthorId = "local-one-piece" } };
             _calibreSettings = new CalibreSettings { Host = "calibre.test", Port = 8081, Library = "books" };
 

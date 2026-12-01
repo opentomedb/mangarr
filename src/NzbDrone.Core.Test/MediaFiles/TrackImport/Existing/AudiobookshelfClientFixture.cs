@@ -129,15 +129,15 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_replace_the_sequence_of_the_named_series_keeping_its_id_and_casing()
         {
-            GivenItem("Mushoku Tensei Vol 2", null, Series("s1", "Other", "3"), Series("s2", "mushoku tensei", "1"));
+            GivenItem("Rokushin Tensa Vol 2", null, Series("s1", "Other", "3"), Series("s2", "rokushin tensa", "1"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "2", "Mushoku Tensei Vol 2", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "2", "Rokushin Tensa Vol 2", null).Should().BeTrue();
 
             var metadata = PatchedMetadata();
             metadata.ContainsKey("title").Should().BeFalse();
             metadata.ContainsKey("subtitle").Should().BeFalse();
             metadata["series"].ToString(Newtonsoft.Json.Formatting.None)
-                .Should().Be("[{\"id\":\"s1\",\"name\":\"Other\",\"sequence\":\"3\"},{\"id\":\"s2\",\"name\":\"mushoku tensei\",\"sequence\":\"2\"}]");
+                .Should().Be("[{\"id\":\"s1\",\"name\":\"Other\",\"sequence\":\"3\"},{\"id\":\"s2\",\"name\":\"rokushin tensa\",\"sequence\":\"2\"}]");
 
             Mocker.GetMock<IHttpClient>().Verify(v => v.Get(It.Is<HttpRequest>(r => r.Url.FullUri == $"{AbsUrl}/api/items/{ItemId}" && r.Method == HttpMethod.Get && r.Headers["Authorization"] == "Bearer abs-key")), Times.Once());
         }
@@ -145,44 +145,44 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_append_a_series_the_item_does_not_have()
         {
-            GivenItem("Mushoku Tensei Vol 2", null, Series("s1", "Other", "3"));
+            GivenItem("Rokushin Tensa Vol 2", null, Series("s1", "Other", "3"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "2", "Mushoku Tensei Vol 2", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "2", "Rokushin Tensa Vol 2", null).Should().BeTrue();
 
             PatchedMetadata()["series"].ToString(Newtonsoft.Json.Formatting.None)
-                .Should().Be("[{\"id\":\"s1\",\"name\":\"Other\",\"sequence\":\"3\"},{\"name\":\"Mushoku Tensei\",\"sequence\":\"2\"}]");
+                .Should().Be("[{\"id\":\"s1\",\"name\":\"Other\",\"sequence\":\"3\"},{\"name\":\"Rokushin Tensa\",\"sequence\":\"2\"}]");
         }
 
         [Test]
         public void patch_metadata_should_include_the_title_when_it_changes()
         {
-            GivenItem("Old Title", null, Series("s2", "Mushoku Tensei", "1"));
+            GivenItem("Old Title", null, Series("s2", "Rokushin Tensa", "1"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "2", "Mushoku Tensei - Vol. 2", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "2", "Rokushin Tensa - Vol. 2", null).Should().BeTrue();
 
             var metadata = PatchedMetadata();
-            metadata["title"].ToString().Should().Be("Mushoku Tensei - Vol. 2");
+            metadata["title"].ToString().Should().Be("Rokushin Tensa - Vol. 2");
             metadata.ContainsKey("subtitle").Should().BeFalse();
             metadata["series"].ToString(Newtonsoft.Json.Formatting.None)
-                .Should().Be("[{\"id\":\"s2\",\"name\":\"Mushoku Tensei\",\"sequence\":\"2\"}]");
+                .Should().Be("[{\"id\":\"s2\",\"name\":\"Rokushin Tensa\",\"sequence\":\"2\"}]");
         }
 
         [Test]
         public void patch_metadata_should_send_only_the_title_change_when_the_series_already_matches()
         {
-            GivenItem("Old Title", null, Series("s2", "Mushoku Tensei", "2"));
+            GivenItem("Old Title", null, Series("s2", "Rokushin Tensa", "2"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "2", "Mushoku Tensei - Vol. 2", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "2", "Rokushin Tensa - Vol. 2", null).Should().BeTrue();
 
-            PatchedMetadata()["title"].ToString().Should().Be("Mushoku Tensei - Vol. 2");
+            PatchedMetadata()["title"].ToString().Should().Be("Rokushin Tensa - Vol. 2");
         }
 
         [Test]
         public void patch_metadata_should_include_the_subtitle_when_it_changes()
         {
-            GivenItem("Mushoku Tensei Vol. 1", null, Series("s2", "Mushoku Tensei", "1"));
+            GivenItem("Rokushin Tensa Vol. 1", null, Series("s2", "Rokushin Tensa", "1"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "1", "Mushoku Tensei Vol. 1", "Aincrad").Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "1", "Rokushin Tensa Vol. 1", "Aincrad").Should().BeTrue();
 
             var metadata = PatchedMetadata();
             metadata["subtitle"].ToString().Should().Be("Aincrad");
@@ -192,9 +192,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_clear_an_existing_subtitle_when_none_is_given()
         {
-            GivenItem("Mushoku Tensei: Jobless Reincarnation, Vol. 14", "Light Novel", Series("s2", "Mushoku Tensei", "14"));
+            GivenItem("Rokushin Tensa: Jobless Reincarnation, Vol. 14", "Light Novel", Series("s2", "Rokushin Tensa", "14"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "14", "Mushoku Tensei: Jobless Reincarnation, Vol. 14", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "14", "Rokushin Tensa: Jobless Reincarnation, Vol. 14", null).Should().BeTrue();
 
             var metadata = PatchedMetadata();
             metadata["subtitle"].Type.Should().Be(JTokenType.Null);
@@ -204,9 +204,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_not_patch_when_series_title_and_subtitle_all_already_match()
         {
-            GivenItem("Mushoku Tensei Vol 2", "Aincrad", Series("s1", "Other", "3"), Series("s2", "mushoku tensei", "2"));
+            GivenItem("Rokushin Tensa Vol 2", "Aincrad", Series("s1", "Other", "3"), Series("s2", "rokushin tensa", "2"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "2", "Mushoku Tensei Vol 2", "Aincrad").Should().BeFalse();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "2", "Rokushin Tensa Vol 2", "Aincrad").Should().BeFalse();
 
             _patch.Should().BeNull();
             Mocker.GetMock<IHttpClient>().Verify(v => v.Execute(It.IsAny<HttpRequest>()), Times.Never());
@@ -217,9 +217,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_keep_a_range_that_starts_with_our_sequence()
         {
-            GivenItem("Mushoku Tensei Vol 3-4", null, Series("s2", "Mushoku Tensei", "3-4"));
+            GivenItem("Rokushin Tensa Vol 3-4", null, Series("s2", "Rokushin Tensa", "3-4"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "3", "Mushoku Tensei Vol 3-4", null).Should().BeFalse();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "3", "Rokushin Tensa Vol 3-4", null).Should().BeFalse();
 
             _patch.Should().BeNull();
         }
@@ -227,25 +227,25 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void patch_metadata_should_patch_the_title_but_keep_a_range_that_starts_with_our_sequence()
         {
-            GivenItem("Old Title", null, Series("s2", "Mushoku Tensei", "3-4"));
+            GivenItem("Old Title", null, Series("s2", "Rokushin Tensa", "3-4"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "3", "Mushoku Tensei - Vol. 3", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "3", "Rokushin Tensa - Vol. 3", null).Should().BeTrue();
 
             var metadata = PatchedMetadata();
-            metadata["title"].ToString().Should().Be("Mushoku Tensei - Vol. 3");
+            metadata["title"].ToString().Should().Be("Rokushin Tensa - Vol. 3");
             metadata["series"].ToString(Newtonsoft.Json.Formatting.None)
-                .Should().Be("[{\"id\":\"s2\",\"name\":\"Mushoku Tensei\",\"sequence\":\"3-4\"}]");
+                .Should().Be("[{\"id\":\"s2\",\"name\":\"Rokushin Tensa\",\"sequence\":\"3-4\"}]");
         }
 
         [Test]
         public void patch_metadata_should_replace_a_range_that_starts_elsewhere()
         {
-            GivenItem("Mushoku Tensei Vol 3-4", null, Series("s2", "Mushoku Tensei", "3-4"));
+            GivenItem("Rokushin Tensa Vol 3-4", null, Series("s2", "Rokushin Tensa", "3-4"));
 
-            Subject.PatchMetadata(ItemId, "Mushoku Tensei", "4", "Mushoku Tensei Vol 3-4", null).Should().BeTrue();
+            Subject.PatchMetadata(ItemId, "Rokushin Tensa", "4", "Rokushin Tensa Vol 3-4", null).Should().BeTrue();
 
             PatchedMetadata()["series"].ToString(Newtonsoft.Json.Formatting.None)
-                .Should().Be("[{\"id\":\"s2\",\"name\":\"Mushoku Tensei\",\"sequence\":\"4\"}]");
+                .Should().Be("[{\"id\":\"s2\",\"name\":\"Rokushin Tensa\",\"sequence\":\"4\"}]");
         }
 
         // Light-novel storage (2026-09-22): the library list for the Settings dropdown, the Test button

@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
         [Test]
         public void an_install_with_only_entry_homed_files_gets_nothing_written()
         {
-            var db = WithMigrationTestDb(c => GivenBookFile(c, 0, "/manga/Chainsaw Man/Chainsaw Man - Vol 001.cbz"));
+            var db = WithMigrationTestDb(c => GivenBookFile(c, 0, "/manga/Sawblade Man/Sawblade Man - Vol 001.cbz"));
 
             ConfigOf(db).Should().BeEmpty();
         }

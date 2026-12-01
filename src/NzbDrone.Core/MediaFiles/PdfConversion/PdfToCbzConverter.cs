@@ -37,7 +37,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
     // looks like that JPEG when drawn (no lettering or art over it, nothing clipped), keeps the JPEG
     // verbatim -- no quality loss. Any other page (layered images, a soft mask or overlay,
     // vector art, text, 1-bit or flate images) is rendered as the reader would draw it, at the volume's
-    // own resolution up to 600 dpi (Berserk 43, 2026-10-19: 13 of 216 pages layered, refused whole by the
+    // own resolution up to 600 dpi (Furor 43, 2026-10-19: 13 of 216 pages layered, refused whole by the
     // old one-image-per-page rule; and its 1-bit stencil pages come out of pdfimages INVERTED, so a
     // non-JPEG image is never lifted -- pdfimages ignores stencil and Decode semantics).
     // The output is built in a temp file and verified before it is placed; the source PDF is never
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
                 return new PdfConvertResult { Status = PdfConvertStatus.Skipped, Reason = "Not a PDF" };
             }
 
-            // Checked before any extraction (Dandadan Vol. 19, 2026-10-17: a PDF tracked beside its own CBZ was
+            // Checked before any extraction (Zanzazan Vol. 19, 2026-10-17: a PDF tracked beside its own CBZ was
             // rebuilt in full every night only to be thrown away here). Checked again after the build below.
             if (_diskProvider.FileExists(outputCbzPath))
             {
@@ -162,7 +162,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
 
         // The resolution a rendered page is drawn at: the median of the volume's own page images
         // (masks excluded), so it matches its neighbours; 72-600 dpi (600 is a 3000 x 4400 px page,
-        // past any reader's screen; Berserk 43's 1200 ppi line art made 5.5 MB pages), 300 when no
+        // past any reader's screen; Furor 43's 1200 ppi line art made 5.5 MB pages), 300 when no
         // page has an image.
         internal static int RenderDpi(List<PdfImageInfo> listed)
         {

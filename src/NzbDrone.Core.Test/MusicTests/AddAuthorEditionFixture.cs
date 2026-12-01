@@ -29,16 +29,16 @@ namespace NzbDrone.Core.Test.MusicTests
             Mocker.GetMock<IAuthorService>().Setup(s => s.AddAuthor(It.IsAny<Author>(), It.IsAny<bool>())).Returns<Author, bool>((a, _) => a);
             Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns<Author, NamingConfig>((c, n) => c.Name);
             Mocker.GetMock<IAddAuthorValidator>().Setup(s => s.Validate(It.IsAny<Author>())).Returns(new ValidationResult());
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, It.IsAny<bool>())).Returns(_resolved);
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr")).Returns(_resolved);
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr", "rl_x")).Returns(_resolved);
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, It.IsAny<bool>())).Returns(_resolved);
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr")).Returns(_resolved);
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr", "rl_x")).Returns(_resolved);
         }
 
         private static Author NewAuthor(string edition)
         {
             return new Author
             {
-                ForeignAuthorId = "local-attack-on-titan",
+                ForeignAuthorId = "local-charge-on-giant",
                 RootFolderPath = "/manga",
                 AddOptions = new AddAuthorOptions { EditionLanguage = edition }
             };
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             Subject.AddAuthor(NewAuthor("fr"));
 
-            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr"), Times.Once());
+            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr"), Times.Once());
             Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
 
@@ -58,14 +58,14 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             Subject.AddAuthor(NewAuthor(null));
 
-            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-attack-on-titan", false, It.IsAny<bool>()), Times.Once());
+            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-charge-on-giant", false, It.IsAny<bool>()), Times.Once());
         }
 
         // Staging fix S1 (2026-10-01, spec §3.2): the fallback line the search chose rides in the posted metadata.
         private static Author FallbackAuthor(string addEdition, bool fallback, string tomeLineId, string language)
         {
             var author = NewAuthor(addEdition);
-            author.Metadata = new AuthorMetadata { ForeignAuthorId = "local-attack-on-titan", EditionFallback = fallback, TomeLineId = tomeLineId, EditionLanguage = language };
+            author.Metadata = new AuthorMetadata { ForeignAuthorId = "local-charge-on-giant", EditionFallback = fallback, TomeLineId = tomeLineId, EditionLanguage = language };
 
             return author;
         }
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             Subject.AddAuthor(FallbackAuthor(null, true, "rl_x", "fr"));
 
-            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr", "rl_x"), Times.Once());
+            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr", "rl_x"), Times.Once());
             Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
 
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             Subject.AddAuthor(FallbackAuthor(null, fallback, tomeLineId, language));
 
-            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-attack-on-titan", false, It.IsAny<bool>()), Times.Once());
+            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-charge-on-giant", false, It.IsAny<bool>()), Times.Once());
             Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
 
@@ -95,15 +95,15 @@ namespace NzbDrone.Core.Test.MusicTests
         {
             Subject.AddAuthor(FallbackAuthor("fr", true, "rl_x", "fr"));
 
-            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr"), Times.Once());
+            Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr"), Times.Once());
             Mocker.GetMock<IProvideAuthorInfo>().Verify(s => s.GetAuthorInfo(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
 
         [Test]
         public void an_edition_the_catalogue_lacks_is_a_validation_message()
         {
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, false, "fr"))
-                  .Throws(new EditionUnavailableException("Attack On Titan", "fr"));
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, false, "fr"))
+                  .Throws(new EditionUnavailableException("Charge On Giant", "fr"));
 
             var ex = Assert.Throws<ValidationException>(() => Subject.AddAuthor(NewAuthor("fr")));
 
@@ -113,8 +113,8 @@ namespace NzbDrone.Core.Test.MusicTests
         [Test]
         public void a_light_novel_with_no_line_in_any_chain_language_says_so()
         {
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, It.IsAny<bool>()))
-                  .Throws(new NotInCatalogueException("Attack On Titan", true));
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, It.IsAny<bool>()))
+                  .Throws(new NotInCatalogueException("Charge On Giant", true));
 
             var ex = Assert.Throws<ValidationException>(() => Subject.AddAuthor(NewAuthor(null)));
 
@@ -124,8 +124,8 @@ namespace NzbDrone.Core.Test.MusicTests
         [Test]
         public void an_english_light_novel_refusal_keeps_its_message()
         {
-            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-attack-on-titan", false, It.IsAny<bool>()))
-                  .Throws(new NotInCatalogueException("Attack On Titan"));
+            Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo("local-charge-on-giant", false, It.IsAny<bool>()))
+                  .Throws(new NotInCatalogueException("Charge On Giant"));
 
             var ex = Assert.Throws<ValidationException>(() => Subject.AddAuthor(NewAuthor(null)));
 

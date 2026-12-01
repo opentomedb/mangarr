@@ -112,8 +112,8 @@ namespace NzbDrone.Core.Test.HistoryTests
                 Release = new TorrentInfo { Title = "Viz Media Volumes Update 2026-10 (Digital) (Rillant)", PublishDate = DateTime.UtcNow, InfoHash = "abcd" },
                 PackFiles = new Dictionary<int, TorrentFileEntry>
                 {
-                    { 5, new TorrentFileEntry(3, "Kaiju No. 8 v16 (2026) (Digital) (Rillant).cbz", 1000) },
-                    { 9, new TorrentFileEntry(7, "Akira Failing in Love v04 (2026) (Digital) (Rillant).cbz", 1000) }
+                    { 5, new TorrentFileEntry(3, "Golem No. 8 v16 (2026) (Digital) (Rillant).cbz", 1000) },
+                    { 9, new TorrentFileEntry(7, "Akemi Failing in Love v04 (2026) (Digital) (Rillant).cbz", 1000) }
                 }
             };
 
@@ -129,10 +129,10 @@ namespace NzbDrone.Core.Test.HistoryTests
 
             inserted.Should().HaveCount(2);
             inserted.Single(h => h.BookId == 5).AuthorId.Should().Be(1);
-            inserted.Single(h => h.BookId == 5).Data["PackFile"].Should().Be("Kaiju No. 8 v16 (2026) (Digital) (Rillant).cbz");
+            inserted.Single(h => h.BookId == 5).Data["PackFile"].Should().Be("Golem No. 8 v16 (2026) (Digital) (Rillant).cbz");
             inserted.Single(h => h.BookId == 5).Data["PackFileIndex"].Should().Be("3");
             inserted.Single(h => h.BookId == 9).AuthorId.Should().Be(2);
-            inserted.Single(h => h.BookId == 9).Data["PackFile"].Should().Be("Akira Failing in Love v04 (2026) (Digital) (Rillant).cbz");
+            inserted.Single(h => h.BookId == 9).Data["PackFile"].Should().Be("Akemi Failing in Love v04 (2026) (Digital) (Rillant).cbz");
             inserted.Single(h => h.BookId == 9).Data["PackFileIndex"].Should().Be("7");
         }
 
@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Test.HistoryTests
                 Author = new Author { Id = 1 },
                 Books = new List<Book> { new Book { Id = 5, AuthorId = 1 } },
                 ParsedBookInfo = new ParsedBookInfo { Quality = new QualityModel(Quality.CBZ) },
-                Release = new ReleaseInfo { Title = "Kaiju No. 8 v16 (2026) (Digital) (Rillant)", PublishDate = DateTime.UtcNow }
+                Release = new ReleaseInfo { Title = "Golem No. 8 v16 (2026) (Digital) (Rillant)", PublishDate = DateTime.UtcNow }
             };
 
             Mocker.GetMock<IHistoryRepository>()

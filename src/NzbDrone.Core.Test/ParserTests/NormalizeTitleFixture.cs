@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void should_not_clean_trailing_a()
         {
-            "Tokyo Ghoul A".CleanAuthorName().Should().Be("tokyoghoula");
+            "Kyoto Wraith A".CleanAuthorName().Should().Be("kyotowraitha");
         }
 
         [TestCase("3%", "3percent")]

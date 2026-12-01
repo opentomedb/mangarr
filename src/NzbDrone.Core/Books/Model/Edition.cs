@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Books
         public DateTime? AudioReleaseDate { get; set; }
 
         // Unreleased audio (2026-09-21): for a series whose audio IS available, an Audio edition
-        // Audible lists for a future date (a pre-order -- SAO 23, KonoSuba 15) or does not list at
+        // Audible lists for a future date (a pre-order -- SAO 23, SoraKiba 15) or does not list at
         // all yet (SAO 24-28). Not missing, not searched automatically, not counted; each refresh
         // re-asks Audible, so the volume becomes wanted the day it is out. Callers check the
         // series flag and the file: an edition with a file is never unreleased.

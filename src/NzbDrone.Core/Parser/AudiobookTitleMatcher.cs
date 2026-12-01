@@ -12,8 +12,8 @@ using NzbDrone.Core.MetadataSource.Manga;
 namespace NzbDrone.Core.Parser
 {
     // Light-novel audio (2026-09-18, D4): an audio release is named the way Audible names the
-    // product -- "Sword Art Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]", "Early Years -
-    // The Beginning After the End Book 1 (Unabridged)", "Unital Ring I (Sword Art Online 21)" --
+    // product -- "Blade Arc Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]", "Early Years -
+    // The Dawn After the Dusk Book 1 (Unabridged)", "Unital Ring I (Blade Arc Online 21)" --
     // not "<Series> v21", so the volume-token bridge finds nothing and the fuzzy author/book match
     // dies as Unknown Author. The bridge names the ONE searched volume whose audiobook title,
     // "<Series> <N>: <Subtitle>" or subtitle the release IS: exact normalised equality against a
@@ -71,8 +71,8 @@ namespace NzbDrone.Core.Parser
                 return false;
             }
 
-            // Both readings of a parenthetical: dropped ("Unital Ring I (Sword Art Online 21)" ->
-            // the subtitle) and kept as text ("Sword Art Online 21 (Unital Ring I)" -> the title).
+            // Both readings of a parenthetical: dropped ("Unital Ring I (Blade Arc Online 21)" ->
+            // the subtitle) and kept as text ("Blade Arc Online 21 (Unital Ring I)" -> the title).
             // A reading is admitted only when the text it reads carries no bare range: "(1-2)" is
             // a pack in the kept reading and names nothing in the dropped one, while a bracketed
             // date or a parenthesised ISBN is gone from the dropped reading and matches through
@@ -97,8 +97,8 @@ namespace NzbDrone.Core.Parser
             var keys = new HashSet<string>(StringComparer.Ordinal);
 
             // The Audible product name, alone and beside the series in either order, with or without
-            // the volume number ("Early Years - The Beginning After the End Book 1", "The Beginning
-            // After the End: Early Years"). A product name that IS the series name (or an alias), or
+            // the volume number ("Early Years - The Dawn After the Dusk Book 1", "The Dawn
+            // After the Dusk: Early Years"). A product name that IS the series name (or an alias), or
             // a bare number, is no key; "<Series>, Vol. N" is one -- the number pins the volume.
             // "<Title> (<Series> <N>)" is the same key as "<Title> <Series> <N>" once normalised.
             var audiobookTitle = book.EditionOf(MediaType.Audio)?.AudiobookTitle;

@@ -58,25 +58,25 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void should_return_highest_volume_across_indexers()
         {
             GivenIndexers(
-                Indexer(() => Releases("Chainsaw Man v10 (2023)")),
-                Indexer(() => Releases("Chainsaw Man Vol. 16", "Chainsaw Man v13")));
+                Indexer(() => Releases("Sawblade Man v10 (2023)")),
+                Indexer(() => Releases("Sawblade Man Vol. 16", "Sawblade Man v13")));
 
-            Subject.FindHighestVolume("Chainsaw Man").Should().Be(16);
+            Subject.FindHighestVolume("Sawblade Man").Should().Be(16);
         }
 
         [Test]
         public void should_not_block_on_a_slow_indexer_and_still_use_the_fast_ones()
         {
             GivenIndexers(
-                Indexer(() => Releases("Chainsaw Man Vol. 16")),
+                Indexer(() => Releases("Sawblade Man Vol. 16")),
                 Indexer(() =>
                 {
                     Thread.Sleep(TimeSpan.FromSeconds(30)); // a hung/slow indexer
-                    return Releases("Chainsaw Man Vol. 99");
+                    return Releases("Sawblade Man Vol. 99");
                 }));
 
             var sw = Stopwatch.StartNew();
-            var result = Subject.FindHighestVolume("Chainsaw Man");
+            var result = Subject.FindHighestVolume("Sawblade Man");
             sw.Stop();
 
             // Must not wait for the 30s straggler — bounded by the (600ms test) deadline.
@@ -91,9 +91,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             GivenIndexers(
                 Indexer(() => throw new InvalidOperationException("indexer down")),
-                Indexer(() => Releases("Chainsaw Man Vol. 12")));
+                Indexer(() => Releases("Sawblade Man Vol. 12")));
 
-            Subject.FindHighestVolume("Chainsaw Man").Should().Be(12);
+            Subject.FindHighestVolume("Sawblade Man").Should().Be(12);
 
             // The failing indexer is swallowed and logged as a Warn by design.
             ExceptionVerification.ExpectedWarns(1);
@@ -106,7 +106,7 @@ namespace NzbDrone.Core.Test.MetadataSource
                   .Setup(f => f.AutomaticSearchEnabled(It.IsAny<bool>()))
                   .Returns(new List<IIndexer>());
 
-            Subject.FindHighestVolume("Chainsaw Man").Should().Be(0);
+            Subject.FindHighestVolume("Sawblade Man").Should().Be(0);
         }
     }
 }

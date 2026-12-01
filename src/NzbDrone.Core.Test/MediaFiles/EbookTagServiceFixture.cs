@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTagServiceFixture
         {
             _config = new CalibreSettings { Host = "calibre.test", Port = 8081, Library = "books" };
 
-            var file = GivenLinkedFile(calibreId, FileHome.Calibre, adopted, "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub");
+            var file = GivenLinkedFile(calibreId, FileHome.Calibre, adopted, "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub");
 
             Mocker.GetMock<ILightNovelCalibreSettings>()
                 .Setup(x => x.For(file))
@@ -143,9 +143,9 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTagServiceFixture
         // enough of the edition / book / author graph for the retag preview to diff
         private BookFile GivenLinkedFile(int calibreId, FileHome home, bool adopted, string path)
         {
-            var author = new Author { Id = 1, Name = "Sword Art Online" };
-            var book = new Book { Id = 2, Title = "Sword Art Online, Vol. 2", SeriesLinks = new List<SeriesBookLink>() };
-            var edition = new Edition { Id = 3, Title = "Sword Art Online, Vol. 2", Book = book, Language = "eng" };
+            var author = new Author { Id = 1, Name = "Blade Arc Online" };
+            var book = new Book { Id = 2, Title = "Blade Arc Online, Vol. 2", SeriesLinks = new List<SeriesBookLink>() };
+            var edition = new Edition { Id = 3, Title = "Blade Arc Online, Vol. 2", Book = book, Language = "eng" };
 
             return new BookFile
             {
@@ -279,7 +279,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTagServiceFixture
         public void retag_previews_show_the_entry_name_and_volume_number_as_the_series_of_a_light_novel()
         {
             var homed = GivenCalibreHomedFile(adopted: false, calibreId: 12);
-            homed.Author.Value.Metadata.Value.ForeignAuthorId = "local-sword-art-online~ln";
+            homed.Author.Value.Metadata.Value.ForeignAuthorId = "local-blade-arc-online~ln";
             homed.Edition.Value.Book.Value.VolumeNumber = 2;
 
             Mocker.GetMock<IMediaFileService>()
@@ -287,7 +287,7 @@ namespace NzbDrone.Core.Test.MediaFiles.AudioTagServiceFixture
                 .Returns(new List<BookFile> { homed });
 
             var inCalibre = GivenCalibreBook(12);
-            inCalibre.Series = "Sword Art Online";
+            inCalibre.Series = "Blade Arc Online";
             inCalibre.Position = 1;
 
             Mocker.GetMock<ICalibreProxy>()

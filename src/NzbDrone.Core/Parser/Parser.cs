@@ -356,10 +356,10 @@ namespace NzbDrone.Core.Parser
 
                 var releaseTitle = RemoveFileExtension(title);
 
-                // Same CJK-bracket normalization as ParseTitle: "【OSHI NO KO】 v13" reads as "[OSHI NO KO] v13".
+                // Same CJK-bracket normalization as ParseTitle: "【HOSHI NO UTA】 v13" reads as "[HOSHI NO UTA] v13".
                 releaseTitle = releaseTitle.Replace("【", "[").Replace("】", "]");
 
-                // Light-novel EPUB batches (2026-09-21): "[Synthworks] Rascal Does Not Dream English
+                // Light-novel EPUB batches (2026-09-21): "[Synthworks] Scamp Does Not Sleep English
                 // Light Novels 1-15" names the series, an edition label and a BARE range, so no bridge
                 // saw a volume token and the batch died as Unable to parse (then, force-grabbed, typed
                 // archive and refused at import). For a light-novel entry the label + bare range
@@ -388,7 +388,7 @@ namespace NzbDrone.Core.Parser
                 // GetBooks fans it out to every volume in range.
                 // Accepted keys for both manga bridges below: the series name plus its
                 // AniList-synonym aliases (so the fan abbreviation "Tensura" resolves to "That
-                // Time I Got Reincarnated as a Slime"), each an EXACT normalized match with a
+                // Time I Got Reborn as a Puddle"), each an EXACT normalized match with a
                 // length floor — no fuzzy widening, so neither bridge can open the floodgates to
                 // unrelated series.
                 var acceptedKeys = new HashSet<string>();
@@ -417,7 +417,7 @@ namespace NzbDrone.Core.Parser
                 // Preferred Edition (2026-09-24, spec §3): a non-English series' own volume tokens ("Tome 5",
                 // "Tomes 1 à 5", "Band 05", "Bd. 5", "Bände 1-5", "5巻"; "T05" only right after an accepted
                 // series name) read as "Vol." -- an English series never takes this branch. Ruling S7: its
-                // English anchor name is an accepted series too ("Attack on Titan T05 [FR]" for "L'Attaque des
+                // English anchor name is an accepted series too ("Charge on Giant T05 [FR]" for "L'Attaque des
                 // Titans"), added before the rewrite because the T05 gate asks IsAcceptedSeries.
                 // Follow-up round (KR/CN consumer): a fallback series parses like English (EditionLanguages.ReleaseLanguage).
                 var editionLanguage = EditionLanguages.ReleaseLanguage(author.Metadata?.Value);
@@ -442,11 +442,11 @@ namespace NzbDrone.Core.Parser
                     // A volume-tokened manga release: its parsed series IS its identity. Match that
                     // series against the searched series' name OR a curated alias. If nothing matches,
                     // REJECT here rather than falling through to the fuzzy author match below — fuzzy
-                    // prefix-matches the searched author inside a DIFFERENT series ("Tokyo Ghoul"
-                    // inside "Tokyo Ghoul - re v01", the :re sequel) and would grab the wrong series.
+                    // prefix-matches the searched author inside a DIFFERENT series ("Kyoto Wraith"
+                    // inside "Kyoto Wraith - re v01", the :re sequel) and would grab the wrong series.
                     //
                     // The candidates cover both scene orderings: "Series vN" (series before the token)
-                    // and the token-first "Vol 7 Dan da Dan" / "Book 5 Tensura by Fuse" (series after).
+                    // and the token-first "Vol 7 Zan za Zan" / "Book 5 Tensura by Fuse" (series after).
                     string matchedSeries = null;
                     foreach (var candidate in MangaVolumeParser.GetSeriesCandidates(simpleTitle))
                     {
@@ -457,7 +457,7 @@ namespace NzbDrone.Core.Parser
                             break;
                         }
 
-                        // Dot-joined publisher prefix ("VIZ.Media.Jujutsu.Kaisen.Vol.30...") — shave a
+                        // Dot-joined publisher prefix ("VIZ.Media.Majutsu.Kaiten.Vol.30...") — shave a
                         // KNOWN publisher off the front and retry the exact normalized match. Unknown
                         // leading words still reject ("Shin <Series>" must not match "<Series>").
                         var withoutPublisher = MangaVolumeParser.StripLeadingPublisher(candidate);
@@ -470,7 +470,7 @@ namespace NzbDrone.Core.Parser
                         }
 
                         // Scene eBook releases prefix the series with the publisher and dotted spacing
-                        // ("Seven.Seas.Entertainment-Mushoku.Tensei...Vol.05...eBook-GROUP"); try the
+                        // ("Seven.Seas.Entertainment-Rokushin.Tensa...Vol.05...eBook-GROUP"); try the
                         // text after each hyphen — still an exact normalized match against an accepted
                         // key, so a genuinely different series can't slip through.
                         var hyphenIndex = candidate.IndexOf('-');
@@ -568,11 +568,11 @@ namespace NzbDrone.Core.Parser
                 }
 
                 // Tokenless whole-series batch bridge: private-tracker-style batches ("That Time I Got
-                // Reincarnated as a Slime [Yen Press] [Stick]", "ReZERO ... The Frozen Bond
+                // Reborn as a Puddle [Yen Press] [Stick]", "ReDAWN ... The Frozen Bond
                 // (2022-2023) (Digital)") carry no volume token at all, so the bridge above can't
                 // fire and they used to die as Unknown Author. When the cleaned release title IS
                 // the searched series — the same exact normalized match, so unrelated series and
-                // sequels ("Tokyo Ghoul - re") still reject — treat it as a whole-series pack:
+                // sequels ("Kyoto Wraith - re") still reject — treat it as a whole-series pack:
                 // VolumeStart 1 with an open-ended VolumeEnd that GetBooks clamps to the library's
                 // volumes. Pack decisioning then accepts it only when it fills a wanted volume.
                 string matchedBatchSeries = null;
@@ -631,7 +631,7 @@ namespace NzbDrone.Core.Parser
                 }
 
                 // Light-novel audio bridge (2026-09-18, D4): an Audible-named release ("Unital Ring I
-                // (Sword Art Online 21) [M4B]", "Sword Art Online 21 - Unital Ring I by Reki Kawahara
+                // (Blade Arc Online 21) [M4B]", "Blade Arc Online 21 - Unital Ring I by Reki Kawahara
                 // [ENG / M4B]") carries no volume token, so neither bridge above fires and the fuzzy
                 // match below dies as Unknown Author. When the search is for a light novel's Audio
                 // edition and the release IS one searched volume's audiobook title, "<Series> <N>:
@@ -661,8 +661,8 @@ namespace NzbDrone.Core.Parser
                 }
 
                 // Light-novel ebook bridge (2026-09-20, T2): usenet names an ebook after its WRITER
-                // ("Reki.Kawahara.-.Sword.Art.Online-.Unital.Ring.I.21.(epub)", "TurtleMe - [The
-                // Beginning After the End 02] - New Heights (epub)"), so the series attribution above
+                // ("Reki.Kawahara.-.Blade.Arc.Online-.Unital.Ring.I.21.(epub)", "TurtleMe - [The
+                // Dawn After the Dusk 02] - New Heights (epub)"), so the series attribution above
                 // refuses it — the release's "author" is the writer, not the series — and there is no
                 // v/Vol token for either volume bridge. When the search is for a light novel's ebook
                 // (or is untyped) and the release IS one searched volume (EbookReleaseMatcher: the

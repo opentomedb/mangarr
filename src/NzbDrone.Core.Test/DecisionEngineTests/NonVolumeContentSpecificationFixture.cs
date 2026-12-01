@@ -11,9 +11,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class NonVolumeContentSpecificationFixture : CoreTest<NonVolumeContentSpecification>
     {
-        private const string Audiobook = "[PZG].Sword.Art.Online,.Vol..01. Audiobook .[Yen.Audio]";
-        private const string Codec = "Sword Art Online Vol 1 M4B 64kbps";
-        private const string GroupTag = "Sword Art Online Vol 1 [Troglodyte]";
+        private const string Audiobook = "[PZG].Blade.Arc.Online,.Vol..01. Audiobook .[Yen.Audio]";
+        private const string Codec = "Blade Arc Online Vol 1 M4B 64kbps";
+        private const string GroupTag = "Blade Arc Online Vol 1 [Troglodyte]";
 
         private static RemoteBook GivenRelease(string title, MediaType mediaType)
         {
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [TestCase(MediaType.Audio)]
         public void chapter_release_with_no_volume_token_is_rejected_on_every_leg(MediaType mediaType)
         {
-            var decision = Subject.IsSatisfiedBy(GivenRelease("Sword Art Online c001-c118 (Digital) (v2)", mediaType), null);
+            var decision = Subject.IsSatisfiedBy(GivenRelease("Blade Arc Online c001-c118 (Digital) (v2)", mediaType), null);
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be("Chapter release with no volume archives");
@@ -63,15 +63,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [TestCase(MediaType.Audio)]
         public void volume_release_is_accepted_on_every_leg(MediaType mediaType)
         {
-            Subject.IsSatisfiedBy(GivenRelease("Sword Art Online Vol. 1 (Digital)", mediaType), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(GivenRelease("Blade Arc Online Vol. 1 (Digital)", mediaType), null).Accepted.Should().BeTrue();
         }
 
         // Volumes built from chapter packs (2026-10-21): a release with a parsed chapter range is the
         // chapter path's business when the feature is on; otherwise the old rejection still fires.
         private static RemoteBook GivenChapterRelease()
         {
-            var remoteBook = GivenRelease("Marriagetoxin c001-073 (Digital) (empyrealarrow)", MediaType.Archive);
-            remoteBook.Author = new Author { Metadata = new AuthorMetadata { Name = "Marriagetoxin", ForeignAuthorId = "local-marriagetoxin" } };
+            var remoteBook = GivenRelease("Weddingvenom c001-073 (Digital) (empyrealarrow)", MediaType.Archive);
+            remoteBook.Author = new Author { Metadata = new AuthorMetadata { Name = "Weddingvenom", ForeignAuthorId = "local-weddingvenom" } };
             remoteBook.ParsedBookInfo = new ParsedBookInfo { ChapterRange = new ChapterRange { Start = 1, End = 73, IsDigital = true } };
 
             return remoteBook;

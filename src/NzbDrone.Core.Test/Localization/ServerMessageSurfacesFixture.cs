@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.Localization
             {
                 BookIds = new List<int> { 1 },
                 Quality = new QualityModel(),
-                SourceTitle = "MARRIAGE TOXIN",
+                SourceTitle = "WEDDING VENOM",
                 Message = text.English,
                 MessageText = text
             });

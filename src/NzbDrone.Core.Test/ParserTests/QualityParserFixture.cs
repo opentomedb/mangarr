@@ -66,19 +66,19 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Manga: scene releases carry a volume token but rarely a CBZ keyword, so they fall back to
         // CBZ instead of Unknown (which the quality profile rejects). Import corrects the real format.
-        [TestCase("Jujutsu Kaisen v25 (2025) (Digital) (LuCaZ)")]
-        [TestCase("Chainsaw Man v13 (2023) (Digital) (1r0n)")]
-        [TestCase("Demon Slayer Vol. 23 (2021)")]
-        [TestCase("Solo Leveling Book 4")]
-        [TestCase("Dandadan Volumes 1 to 13 (2023) (Digital)")]
-        [TestCase("Spy x Family v01-v12 Complete")]
+        [TestCase("Majutsu Kaiten v25 (2025) (Digital) (LuCaZ)")]
+        [TestCase("Sawblade Man v13 (2023) (Digital) (1r0n)")]
+        [TestCase("Fiend Hunter Vol. 23 (2021)")]
+        [TestCase("Lone Ascension Book 4")]
+        [TestCase("Zanzazan Volumes 1 to 13 (2023) (Digital)")]
+        [TestCase("Rook x Household v01-v12 Complete")]
         public void should_default_manga_volume_release_to_cbz(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.CBZ);
         }
 
         // An explicit quality keyword still wins over the manga default.
-        [TestCase("Chainsaw Man v13 (2023) (CBR)")]
+        [TestCase("Sawblade Man v13 (2023) (CBR)")]
         public void should_keep_explicit_quality_over_manga_default(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.CBR);
@@ -88,7 +88,7 @@ namespace NzbDrone.Core.Test.ParserTests
         // taken as an upgrade over the library's CBR files; the pack held the same CBR files byte for byte and
         // twelve imports failed. The manga default is a guess and says so.
         [TestCase("Sample Saga v01-v12")]
-        [TestCase("Chainsaw Man v13 (2023) (Digital)")]
+        [TestCase("Sawblade Man v13 (2023) (Digital)")]
         public void should_mark_the_manga_default_as_a_guess(string title)
         {
             var result = QualityParser.ParseQuality(title);
@@ -97,8 +97,8 @@ namespace NzbDrone.Core.Test.ParserTests
             result.QualityDetectionSource.Should().Be(QualityDetectionSource.Guess);
         }
 
-        [TestCase("Chainsaw Man v13 (2023) (CBR)", "CBR")]
-        [TestCase("Chainsaw Man v13 (2023) [CBZ]", "CBZ")]
+        [TestCase("Sawblade Man v13 (2023) (CBR)", "CBR")]
+        [TestCase("Sawblade Man v13 (2023) [CBZ]", "CBZ")]
         [TestCase("VIZ.Media.-.Sample.Saga.Vol.9.Contact.2011.HYBRiD.COMiC.eBook-PRiNTER-xpost", "PDF")]
         public void should_not_mark_a_stated_format_as_a_guess(string title, string quality)
         {
@@ -137,11 +137,11 @@ namespace NzbDrone.Core.Test.ParserTests
         // A light-novel release with an explicit epub token, or LN wording and no format token
         // at all, is an EPUB: that is what LN rips are. The manga profile does not allow EPUB,
         // so manga entries still reject it; the Light Novel EPUB profile accepts it.
-        [TestCase("Fuse - That Time I Got Reincarnated as a Slime Vol. 21 (epub)")]
-        [TestCase("Fuse - Reincarnated as a Slime 07 - That Time I Got Reincarnated as a Slime, Vol. 7 (epub)")]
+        [TestCase("Fuse - That Time I Got Reborn as a Puddle Vol. 21 (epub)")]
+        [TestCase("Fuse - Reincarnated as a Slime 07 - That Time I Got Reborn as a Puddle, Vol. 7 (epub)")]
         [TestCase("Overlord Vol. 16 Light Novel")]
-        [TestCase("Sword Art Online - Volume 17 - Alicization Awakening [Yen On][Kobo]")]
-        [TestCase("Re:ZERO Vol. 25 [Yen On]")]
+        [TestCase("Blade Arc Online - Volume 17 - Alicization Awakening [Yen On][Kobo]")]
+        [TestCase("Re:DAWN Vol. 25 [Yen On]")]
         [TestCase("The Rising of the Shield Hero Vol. 22 (Novel)")]
         [TestCase("Overlord Vol. 16 [J-Novel Club]")]
         [TestCase("Spice and Wolf Vol. 21 Kindle")]
@@ -153,7 +153,7 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Formats nothing imports (mobi/kepub) stay Unknown so no profile grabs them. AZW3 is the
         // one exception (below) - it now grades its own quality, a light-novel fallback.
-        [TestCase("Mushoku Tensei Jobless Reincarnation Vol. 22 (Light Novel) (mobi)")]
+        [TestCase("Rokushin Tensa Jobless Reincarnation Vol. 22 (Light Novel) (mobi)")]
         [TestCase("Series v05 [MOBI]")]
         [TestCase("Overlord Vol. 3 (kepub)")]
         public void should_keep_non_epub_ebook_formats_unknown(string title)
@@ -172,7 +172,7 @@ namespace NzbDrone.Core.Test.ParserTests
         // GetQualityForExtension(".azw3") check goes through the extension map directly).
         // It counts as an ebook signal for LooksLikeEbook too.
         [TestCase("Series v05 [AZW3]")]
-        [TestCase("Sword Art Online Progressive Vol. 8 [azw3]")]
+        [TestCase("Blade Arc Online Progressive Vol. 8 [azw3]")]
         [TestCase("Series v05.azw3")]
         [TestCase("Series v05 (Kindle) [AZW3]")]
         [TestCase("Overlord Vol. 5 (Light Novel) [azw3]")]
@@ -196,23 +196,23 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Audiobook wording without a codec token: Unknown Audio (allowed at the bottom of the
         // Light Novel Audio profile). A codec token still wins (M4B/MP3 cases above and below).
-        [TestCase("Konosuba Vol 3 Audiobook")]
+        [TestCase("SoraKiba Vol 3 Audiobook")]
         [TestCase("Overlord Vol. 16 Light Novel Audiobook")]
         [TestCase("Overlord Vol. 16 Audiobooks")]
-        [TestCase("Mushoku Tensei Jobless Reincarnation Vol. 5 (Unabridged)")]
+        [TestCase("Rokushin Tensa Jobless Reincarnation Vol. 5 (Unabridged)")]
         public void should_grade_audiobook_wording_as_unknown_audio(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.UnknownAudio);
         }
 
-        [TestCase("Mushoku Tensei Jobless Reincarnation Vol. 5 (Light Novel) [M4B]")]
-        [TestCase("Konosuba Vol 3 Audiobook M4B")]
+        [TestCase("Rokushin Tensa Jobless Reincarnation Vol. 5 (Light Novel) [M4B]")]
+        [TestCase("SoraKiba Vol 3 Audiobook M4B")]
         public void should_parse_m4b_light_novel_audiobook(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.M4B);
         }
 
-        [TestCase("Konosuba Vol 3 Audiobook MP3")]
+        [TestCase("SoraKiba Vol 3 Audiobook MP3")]
         public void should_parse_mp3_light_novel_audiobook(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.MP3);
@@ -220,9 +220,9 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Guard against over-blocking: a real manga release from Yen Press (the manga imprint, not
         // the "Yen On" LN line) must still parse as CBZ.
-        [TestCase("Spy x Family v10 (2023) (Digital) (Yen Press)")]
-        [TestCase("Kaiju No. 8 Vol. 12 (2024) (Digital)")]
-        [TestCase("Jujutsu Kaisen v25 (2025) (Digital) (LuCaZ)")]
+        [TestCase("Rook x Household v10 (2023) (Digital) (Yen Press)")]
+        [TestCase("Golem No. 8 Vol. 12 (2024) (Digital)")]
+        [TestCase("Majutsu Kaiten v25 (2025) (Digital) (LuCaZ)")]
         public void should_still_default_real_manga_to_cbz(string title)
         {
             ParseAndVerifyQuality(title, null, 0, Quality.CBZ);
@@ -233,10 +233,10 @@ namespace NzbDrone.Core.Test.ParserTests
         // graded them CBZ and grabbed a full light-novel batch. Only the square-bracketed tag is
         // the ebook signal: the same groups release real manga singles under parenthesized tags
         // ("(Digital) (LuCaZ)"), and a series title containing the bare word must not match.
-        [TestCase("That Time I Got Reincarnated as a Slime [Yen Press] [Stick]", true)]
-        [TestCase("Mushoku Tensei - Jobless Reincarnation [Seven Seas] [LuCaZ]", true)]
-        [TestCase("Mushoku Tensei - Jobless Reincarnation (Digital)", false)]
-        [TestCase("Jujutsu Kaisen v25 (2025) (Digital) (LuCaZ)", false)]
+        [TestCase("That Time I Got Reborn as a Puddle [Yen Press] [Stick]", true)]
+        [TestCase("Rokushin Tensa - Jobless Reincarnation [Seven Seas] [LuCaZ]", true)]
+        [TestCase("Rokushin Tensa - Jobless Reincarnation (Digital)", false)]
+        [TestCase("Majutsu Kaiten v25 (2025) (Digital) (LuCaZ)", false)]
         [TestCase("Stick Fight Chronicles [Kodansha Comics]", false)]
         public void should_flag_ebook_release_group_tags(string title, bool expected)
         {
@@ -273,18 +273,18 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Manga wording (manga / comic(s) / cbz / cbr) in a release name that carries no format
         // token: a light-novel search must treat it as the archive class, not the searched one
-        // (D1: "Yen.Press-The.Eminence.In.Shadow.Vol.06.Manga...Comic.eBook" grabbed twelve
+        // (D1: "Yen.Press-The.Eminence.In.Twilight.Vol.06.Manga...Comic.eBook" grabbed twelve
         // times as an EPUB). Read on the raw name, tags included — "[Manga] Series" and a manga
         // imprint tag are manga releases too — with "_"/"." as spaces; "Comix" is not "comic".
-        [TestCase("Yen.Press-The.Eminence.In.Shadow.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook", true)]
-        [TestCase("Yen_Press_The_Eminence_In_Shadow_Vol_06_Manga_eBook", true)]
+        [TestCase("Yen.Press-The.Eminence.In.Twilight.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook", true)]
+        [TestCase("Yen_Press_The_Eminence_In_Twilight_Vol_06_Manga_eBook", true)]
         [TestCase("Overlord Vol. 5 CBR", true)]
-        [TestCase("[Manga] The Eminence in Shadow Vol 6", true)]
+        [TestCase("[Manga] The Eminence in Twilight Vol 6", true)]
         [TestCase("Overlord Vol. 5 [Kodansha Comics]", true)]
-        [TestCase("The Eminence in Shadow v01-06 [Yen Press] [Stick]", false)]
+        [TestCase("The Eminence in Twilight v01-06 [Yen Press] [Stick]", false)]
         [TestCase("Overlord Vol 5 (Light Novel) epub", false)]
-        [TestCase("Chainsaw Man v13 (Digital) (LuCaZ)", false)]
-        [TestCase("Solo Leveling 8 (Comix Wave) [M4B]", false)]
+        [TestCase("Sawblade Man v13 (Digital) (LuCaZ)", false)]
+        [TestCase("Lone Ascension 8 (Comix Wave) [M4B]", false)]
         [TestCase("", false)]
         public void should_flag_manga_wording(string title, bool expected)
         {

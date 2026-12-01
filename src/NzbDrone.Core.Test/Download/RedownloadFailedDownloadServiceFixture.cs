@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.Download
                 .Returns(true);
 
             // a monitored manga series of three wanted volumes (one Archive edition each, no files)
-            _author = new Author { Id = 1, Monitored = true, Metadata = new AuthorMetadata { ForeignAuthorId = "local-dandadan" } };
+            _author = new Author { Id = 1, Monitored = true, Metadata = new AuthorMetadata { ForeignAuthorId = "local-zanzazan" } };
             _books = Builder<Book>.CreateListOfSize(3)
                 .All()
                 .With(b => b.Monitored = true)
@@ -308,7 +308,7 @@ namespace NzbDrone.Core.Test.Download
         // queues ONE typed series search, and the rest of the burst does not repeat it.
         private List<Book> GivenLightNovelSeriesOfTwoWanted()
         {
-            _author.Metadata.Value.ForeignAuthorId = "local-classroom-of-the-elite~ln";
+            _author.Metadata.Value.ForeignAuthorId = "local-academy-of-the-chosen~ln";
             var volumes = new List<Book>
             {
                 new Book { Id = 11, AuthorId = _author.Id, Monitored = true, Author = _author },

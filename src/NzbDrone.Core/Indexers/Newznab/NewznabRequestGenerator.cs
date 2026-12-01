@@ -50,8 +50,8 @@ namespace NzbDrone.Core.Indexers.Newznab
             var audio = searchCriteria?.MediaType == MediaType.Audio;
             var categories = Settings.Categories.Where(c => MediaTypes.IsAudioCategory(c) == audio).ToList();
 
-            // Torrent trackers file audiobooks under Books (Nyaa's Literature; 2026-09-21: "Rascal Does
-            // Not Dream Series v01-16 [Audiobook]" only ever surfaced in an EPUB search): a light-novel
+            // Torrent trackers file audiobooks under Books (Nyaa's Literature; 2026-09-21: "Scamp Does
+            // Not Sleep Series v01-16 [Audiobook]" only ever surfaced in an EPUB search): a light-novel
             // audio search on an indexer with no audio category asks its book categories rather than
             // nothing. The audiobook wording / regrade types what comes back; an ebook-only download
             // is still refused at import.
@@ -163,7 +163,7 @@ namespace NzbDrone.Core.Indexers.Newznab
                 }
 
                 // Recall tier — fires only when everything above found nothing (tiers are
-                // fallbacks): the bare-number form ("Fire Force 01") and alternate-title
+                // fallbacks): the bare-number form ("Flame Brigade 01") and alternate-title
                 // variants (romaji / licensed names releases are actually tagged with).
                 var recallQueries = new List<string>();
 

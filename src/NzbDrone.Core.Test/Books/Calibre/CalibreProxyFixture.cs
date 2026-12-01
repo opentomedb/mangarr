@@ -174,11 +174,11 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
 
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "KonoSuba", ForeignAuthorId = foreignAuthorId, Writer = writer }
+                Metadata = new AuthorMetadata { Name = "SoraKiba", ForeignAuthorId = foreignAuthorId, Writer = writer }
             };
 
-            var book = new Book { Title = "KonoSuba Vol 1", VolumeNumber = volumeNumber, SeriesLinks = new List<SeriesBookLink>() };
-            var edition = new Edition { Title = "KonoSuba Vol 1", Book = book };
+            var book = new Book { Title = "SoraKiba Vol 1", VolumeNumber = volumeNumber, SeriesLinks = new List<SeriesBookLink>() };
+            var edition = new Edition { Title = "SoraKiba Vol 1", Book = book };
 
             return new BookFile
             {
@@ -234,11 +234,11 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
                 .Setup(c => c.Get<Dictionary<int, CalibreBook>>(It.IsAny<HttpRequest>()))
                 .Returns<HttpRequest>(r => new HttpResponse<Dictionary<int, CalibreBook>>(new HttpResponse(r,
                     new HttpHeader(),
-                    "{\"7\": {\"application_id\": 7, \"title\": \"Sword Art Online: Aincrad (Vol. 1)\", \"title_sort\": \"Sword Art Online 0001\", \"format_metadata\": {}}}")));
+                    "{\"7\": {\"application_id\": 7, \"title\": \"Blade Arc Online: Aincrad (Vol. 1)\", \"title_sort\": \"Blade Arc Online 0001\", \"format_metadata\": {}}}")));
 
             var books = Subject.GetBooks(new List<int> { 7 }, _settings);
 
-            books.Single().Sort.Should().Be("Sword Art Online 0001");
+            books.Single().Sort.Should().Be("Blade Arc Online 0001");
         }
 
         [Test]
@@ -248,30 +248,30 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
                 .Setup(c => c.Get<CalibreBook>(It.IsAny<HttpRequest>()))
                 .Returns<HttpRequest>(r => new HttpResponse<CalibreBook>(new HttpResponse(r,
                     new HttpHeader(),
-                    "{\"application_id\": 7, \"title\": \"Sword Art Online: Aincrad (Vol. 1)\", \"title_sort\": \"Sword Art Online 0001\", \"format_metadata\": {}}")));
+                    "{\"application_id\": 7, \"title\": \"Blade Arc Online: Aincrad (Vol. 1)\", \"title_sort\": \"Blade Arc Online 0001\", \"format_metadata\": {}}")));
 
-            Subject.GetBook(7, _settings).Sort.Should().Be("Sword Art Online 0001");
+            Subject.GetBook(7, _settings).Sort.Should().Be("Blade Arc Online 0001");
         }
 
         [Test]
         public void set_fields_with_set_authors_false_sends_no_authors_key()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false, setAuthors: false);
 
             var bodies = SetFieldsBodies();
             bodies.Should().HaveCount(1);
             bodies[0]["changes"]["authors"].Should().BeNull();
-            bodies[0]["changes"]["title"].Value<string>().Should().Be("KonoSuba (Vol. 1)");
+            bodies[0]["changes"]["title"].Value<string>().Should().Be("SoraKiba (Vol. 1)");
         }
 
         [Test]
         public void set_fields_files_a_light_novel_under_its_writer()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-mushoku-tensei~ln", "Rifujin na Magonote", 7);
+            var file = GivenFile("local-rokushin-tensa~ln", "Rifujin na Magonote", 7);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
@@ -284,22 +284,22 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_falls_back_to_the_entry_name_when_a_light_novel_has_no_writer()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", null, 7);
+            var file = GivenFile("local-sorakiba~ln", null, 7);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
-            SetFieldsBodies().Single()["changes"]["authors"].Values<string>().Should().Equal("KonoSuba");
+            SetFieldsBodies().Single()["changes"]["authors"].Values<string>().Should().Equal("SoraKiba");
         }
 
         [Test]
         public void set_fields_files_a_manga_under_the_entry_name()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba", "Natsume Akatsuki", 7);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
-            SetFieldsBodies().Single()["changes"]["authors"].Values<string>().Should().Equal("KonoSuba");
+            SetFieldsBodies().Single()["changes"]["authors"].Values<string>().Should().Equal("SoraKiba");
         }
 
         // One copy each (2026-09-20, final review I1): a light-novel entry is the series, so the
@@ -309,12 +309,12 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_sends_the_entry_name_as_series_and_the_volume_number_as_index_for_a_light_novel()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7, volumeNumber: 12);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7, volumeNumber: 12);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false, setAuthors: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["series"].Value<string>().Should().Be("KonoSuba");
+            changes["series"].Value<string>().Should().Be("SoraKiba");
             changes["series_index"].Value<double>().Should().Be(12);
         }
 
@@ -322,12 +322,12 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_sends_the_series_but_no_index_for_an_unnumbered_light_novel_volume()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7, volumeNumber: 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7, volumeNumber: 0);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["series"].Value<string>().Should().Be("KonoSuba");
+            changes["series"].Value<string>().Should().Be("SoraKiba");
             changes["series_index"].Should().BeNull();
         }
 
@@ -335,7 +335,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_leaves_a_manga_s_series_to_its_series_links()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba", "Natsume Akatsuki", 7, volumeNumber: 12);
+            var file = GivenFile("local-sorakiba", "Natsume Akatsuki", 7, volumeNumber: 12);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
@@ -352,15 +352,15 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_writes_the_display_title_and_sort_for_a_light_novel_with_a_subtitle()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
-            file.Author.Value.Metadata.Value.Name = "Sword Art Online";
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            file.Author.Value.Metadata.Value.Name = "Blade Arc Online";
             file.Edition.Value.Book.Value.Subtitle = "Aincrad";
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["title"].Value<string>().Should().Be("Sword Art Online: Aincrad (Vol. 1)");
-            changes["sort"].Value<string>().Should().Be("Sword Art Online 0001");
+            changes["title"].Value<string>().Should().Be("Blade Arc Online: Aincrad (Vol. 1)");
+            changes["sort"].Value<string>().Should().Be("Blade Arc Online 0001");
         }
 
         // C1: calibre applies `changes` in JSON key order, and a title change resets the sort -- the
@@ -370,8 +370,8 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_serializes_sort_after_title_so_a_title_change_does_not_reset_it()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
-            file.Author.Value.Metadata.Value.Name = "Sword Art Online";
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            file.Author.Value.Metadata.Value.Name = "Blade Arc Online";
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
@@ -384,40 +384,40 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_writes_the_display_title_without_a_subtitle_and_keeps_a_colon_in_the_series_name()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-mushoku-tensei~ln", "Rifujin na Magonote", 7, volumeNumber: 14);
-            file.Author.Value.Metadata.Value.Name = "Mushoku Tensei: Jobless Reincarnation";
+            var file = GivenFile("local-rokushin-tensa~ln", "Rifujin na Magonote", 7, volumeNumber: 14);
+            file.Author.Value.Metadata.Value.Name = "Rokushin Tensa: Jobless Reincarnation";
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["title"].Value<string>().Should().Be("Mushoku Tensei: Jobless Reincarnation (Vol. 14)");
-            changes["sort"].Value<string>().Should().Be("Mushoku Tensei: Jobless Reincarnation 0014");
+            changes["title"].Value<string>().Should().Be("Rokushin Tensa: Jobless Reincarnation (Vol. 14)");
+            changes["sort"].Value<string>().Should().Be("Rokushin Tensa: Jobless Reincarnation 0014");
         }
 
         [Test]
         public void set_fields_pads_a_fractional_volume_in_the_sort()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-classroom-of-the-elite~ln", "Shogo Kinugasa", 7, volumeNumber: 11.5);
-            file.Author.Value.Metadata.Value.Name = "Classroom of the Elite";
+            var file = GivenFile("local-academy-of-the-chosen~ln", "Shogo Kinugasa", 7, volumeNumber: 11.5);
+            file.Author.Value.Metadata.Value.Name = "Academy of the Chosen";
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["title"].Value<string>().Should().Be("Classroom of the Elite (Vol. 11.5)");
-            changes["sort"].Value<string>().Should().Be("Classroom of the Elite 0011.5");
+            changes["title"].Value<string>().Should().Be("Academy of the Chosen (Vol. 11.5)");
+            changes["sort"].Value<string>().Should().Be("Academy of the Chosen 0011.5");
         }
 
         [Test]
         public void set_fields_leaves_a_mangas_title_and_never_sends_a_sort()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba", "Natsume Akatsuki", 7, volumeNumber: 1);
+            var file = GivenFile("local-sorakiba", "Natsume Akatsuki", 7, volumeNumber: 1);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["title"].Value<string>().Should().Be("KonoSuba Vol 1");
+            changes["title"].Value<string>().Should().Be("SoraKiba Vol 1");
             changes["sort"].Should().BeNull();
         }
 
@@ -428,12 +428,12 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_leaves_an_unnumbered_light_novel_volumes_title_alone_and_sends_no_sort()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7, volumeNumber: 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7, volumeNumber: 0);
 
             Subject.SetFields(file, _settings, updateCover: false, embed: false);
 
             var changes = SetFieldsBodies().Single()["changes"];
-            changes["title"].Value<string>().Should().Be("KonoSuba Vol 1");
+            changes["title"].Value<string>().Should().Be("SoraKiba Vol 1");
             changes["sort"].Should().BeNull();
         }
 
@@ -448,23 +448,23 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_title_sends_only_title_and_sort()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
 
-            Subject.SetTitle(file, "Sword Art Online: Aincrad (Vol. 1)", "Sword Art Online 0001", _settings);
+            Subject.SetTitle(file, "Blade Arc Online: Aincrad (Vol. 1)", "Blade Arc Online 0001", _settings);
 
             var changes = (JObject)SetFieldsBodies().Single()["changes"];
             changes.Properties().Select(p => p.Name).Should().BeEquivalentTo("title", "sort");
-            changes["title"].Value<string>().Should().Be("Sword Art Online: Aincrad (Vol. 1)");
-            changes["sort"].Value<string>().Should().Be("Sword Art Online 0001");
+            changes["title"].Value<string>().Should().Be("Blade Arc Online: Aincrad (Vol. 1)");
+            changes["sort"].Value<string>().Should().Be("Blade Arc Online 0001");
         }
 
         [Test]
         public void set_title_serializes_sort_after_title()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
 
-            Subject.SetTitle(file, "Sword Art Online: Aincrad (Vol. 1)", "Sword Art Online 0001", _settings);
+            Subject.SetTitle(file, "Blade Arc Online: Aincrad (Vol. 1)", "Blade Arc Online 0001", _settings);
 
             var changes = (JObject)SetFieldsBodies().Single()["changes"];
             var keys = changes.Properties().Select(p => p.Name).ToList();
@@ -475,7 +475,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_title_tracks_a_rename_the_same_way_set_fields_does_and_persists_the_new_path()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
             file.Id = 42;
             var renamedPath = GetTempFilePath();
             File.WriteAllBytes(renamedPath, new byte[] { 1, 2, 3 });
@@ -490,7 +490,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
                     new HttpHeader(),
                     $"{{\"application_id\": 7, \"format_metadata\": {{\"EPUB\": {{\"path\": \"{renamedPath.Replace("\\", "\\\\")}\", \"size\": 3, \"mtime\": \"2026-01-01T00:00:00+00:00\"}}}}}}")));
 
-            Subject.SetTitle(file, "Sword Art Online: Aincrad (Vol. 1)", "Sword Art Online 0001", _settings);
+            Subject.SetTitle(file, "Blade Arc Online: Aincrad (Vol. 1)", "Blade Arc Online 0001", _settings);
 
             file.Path.Should().Be(renamedPath);
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Update(It.Is<BookFile>(f => f.Path == renamedPath)), Times.Once());
@@ -505,7 +505,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_title_picks_the_tracked_light_novel_format_over_a_same_ranked_mobi()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-sword-art-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
+            var file = GivenFile("local-blade-arc-online~ln", "Reki Kawahara", 7, volumeNumber: 1);
 
             Mocker.GetMock<IRemotePathMappingService>()
                 .Setup(m => m.RemapRemoteToLocal(It.IsAny<string>(), It.IsAny<OsPath>()))
@@ -524,7 +524,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
                     "\"mobi\": {\"path\": \"" + mobiPath + "\", \"size\": 3, \"mtime\": \"2026-01-01T12:00:00+00:00\"}, " +
                     "\"epub\": {\"path\": \"" + epubPath + "\", \"size\": 3, \"mtime\": \"2026-01-01T08:00:00+00:00\"}}}")));
 
-            Subject.SetTitle(file, "Sword Art Online: Aincrad (Vol. 1)", "Sword Art Online 0001", _settings);
+            Subject.SetTitle(file, "Blade Arc Online: Aincrad (Vol. 1)", "Blade Arc Online 0001", _settings);
 
             file.Path.Should().Be(epubPath);
         }
@@ -536,7 +536,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_repoints_a_light_novel_to_its_epub_over_a_newer_pdf()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7);
 
             Mocker.GetMock<IRemotePathMappingService>()
                 .Setup(m => m.RemapRemoteToLocal(It.IsAny<string>(), It.IsAny<OsPath>()))
@@ -566,7 +566,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void set_fields_repoints_a_manga_book_to_its_pdf_over_a_newer_azw3()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-dandadan", null, 7);
+            var file = GivenFile("local-zanzazan", null, 7);
 
             Mocker.GetMock<IRemotePathMappingService>()
                 .Setup(m => m.RemapRemoteToLocal(It.IsAny<string>(), It.IsAny<OsPath>()))
@@ -594,7 +594,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void add_and_convert_sets_the_authors_on_a_new_book()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
 
             Subject.AddAndConvert(file, _settings);
 
@@ -610,7 +610,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void add_and_convert_leaves_the_authors_alone_when_adding_a_format()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7);
 
             Subject.AddAndConvert(file, _settings);
 
@@ -620,7 +620,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             bodies.Should().HaveCount(2);
             bodies[0]["changes"]["added_formats"].Should().NotBeNull();
             bodies[1]["changes"]["authors"].Should().BeNull();
-            bodies[1]["changes"]["title"].Value<string>().Should().Be("KonoSuba (Vol. 1)");
+            bodies[1]["changes"]["title"].Value<string>().Should().Be("SoraKiba (Vol. 1)");
         }
 
         // Audit 2026-10-18: calibre's added_formats ext is the bare format ("epub"). With the dot,
@@ -630,7 +630,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         public void add_and_convert_sends_the_added_format_ext_without_the_dot()
         {
             GivenCalibreAccepts(7);
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7);
             var epub = GetTempFilePath() + ".epub";
             File.WriteAllBytes(epub, new byte[] { 1, 2, 3 });
             file.Path = epub;
@@ -665,7 +665,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
 
             Mocker.GetMock<IHttpClient>()
                 .Setup(c => c.Get<CalibreBookData>(It.IsAny<HttpRequest>()))
@@ -683,7 +683,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
             GivenBookData("EPUB");
 
             Mocker.GetMock<IHttpClient>()
@@ -704,7 +704,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
             File.Move(file.Path, file.Path + ".azw3");
             file.Path += ".azw3";
 
@@ -721,7 +721,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 7);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 7);
             GivenBookData("EPUB", "AZW3");
 
             Subject.AddAndConvert(file, _settings);
@@ -738,7 +738,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
             File.Move(file.Path, file.Path + ".pdf");
             file.Path += ".pdf";
             GivenBookData("PDF");
@@ -757,7 +757,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "EPUB";
-            var file = GivenFile("local-dandadan", null, 0);
+            var file = GivenFile("local-zanzazan", null, 0);
             File.Move(file.Path, file.Path + ".pdf");
             file.Path += ".pdf";
             GivenBookData("PDF");
@@ -786,7 +786,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
             GivenBookData("EPUB");
             GivenConversionStarts(42);
 
@@ -805,7 +805,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
         {
             GivenCalibreAccepts(7);
             _settings.OutputFormat = "AZW3";
-            var file = GivenFile("local-konosuba~ln", "Natsume Akatsuki", 0);
+            var file = GivenFile("local-sorakiba~ln", "Natsume Akatsuki", 0);
             GivenBookData("EPUB");
             GivenConversionStarts(42);
 

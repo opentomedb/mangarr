@@ -12,8 +12,8 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
         {
             return new ComicInfoFields
             {
-                Series = "Chainsaw Man",
-                Title = "Chainsaw Man Vol. 16",
+                Series = "Sawblade Man",
+                Title = "Sawblade Man Vol. 16",
                 Number = "16",
                 Summary = "Denji vs the future.",
                 Year = 2024,
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
         {
             var xml = ComicInfoBuilder.Merge(null, Full());
 
-            xml.Should().Contain("<Series>Chainsaw Man</Series>");
+            xml.Should().Contain("<Series>Sawblade Man</Series>");
             xml.Should().Contain("<Number>16</Number>");
             xml.Should().Contain("<Summary>Denji vs the future.</Summary>");
             xml.Should().Contain("<Year>2024</Year>");
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
             // mangadex-meta writes a minimal ComicInfo including the <Manga> reading direction.
             var existing =
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
-                "<ComicInfo><Title>Old</Title><Series>Chainsaw Man</Series>" +
+                "<ComicInfo><Title>Old</Title><Series>Sawblade Man</Series>" +
                 "<Number>16</Number><Volume>16</Volume><Manga>YesAndRightToLeft</Manga>" +
                 "<LanguageISO>en</LanguageISO></ComicInfo>";
 
@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
             xml.Should().Contain("<Manga>YesAndRightToLeft</Manga>"); // foreign field survives
             xml.Should().Contain("<Volume>16</Volume>");              // unknown field survives
             xml.Should().Contain("<Summary>Denji vs the future.</Summary>"); // our field added
-            xml.Should().Contain("<Title>Chainsaw Man Vol. 16</Title>");     // our field overwrote "Old"
+            xml.Should().Contain("<Title>Sawblade Man Vol. 16</Title>");     // our field overwrote "Old"
             xml.Should().NotContain("<Title>Old</Title>");
         }
 
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
         public void should_not_clear_existing_fields_we_have_no_value_for()
         {
             var existing =
-                "<ComicInfo><Series>Chainsaw Man</Series><Publisher>VIZ Media</Publisher>" +
+                "<ComicInfo><Series>Sawblade Man</Series><Publisher>VIZ Media</Publisher>" +
                 "<Manga>YesAndRightToLeft</Manga></ComicInfo>";
 
             // No publisher supplied this time.
@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
         {
             var xml = ComicInfoBuilder.Merge("this is not xml <<<", Full());
 
-            xml.Should().Contain("<Series>Chainsaw Man</Series>");
+            xml.Should().Contain("<Series>Sawblade Man</Series>");
             xml.Should().Contain("<ComicInfo");
         }
 

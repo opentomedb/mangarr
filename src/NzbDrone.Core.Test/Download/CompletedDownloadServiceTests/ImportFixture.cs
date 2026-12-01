@@ -31,8 +31,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         // The chapter-pack grab (2026-10-21) and the monthly pack with its two files that the tests below share.
         private const string ChapterGrab = "Sample Series c072-090 (Digital)";
         private const string PackTitle = "Viz Manga Volumes Update 2026-10 (Digital)";
-        private const string KaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
-        private const string JujutsuFile = "Jujutsu Kaisen/Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz";
+        private const string KaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+        private const string JujutsuFile = "Majutsu Kaiten/Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
 
         private TrackedDownload _trackedDownload;
         private Author _author;
@@ -155,10 +155,10 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             vol2.WithEdition(MediaType.Ebook);
             vol2.WithEdition(MediaType.Audio);
 
-            _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "local-the-beginning-after-the-end~ln";
+            _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "local-the-dawn-after-the-dusk~ln";
             _trackedDownload.RemoteBook.Books = new List<Book> { vol1, vol2 };
             _trackedDownload.RemoteBook.MediaType = mediaType;
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol. 01-02 [M4B]";
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol. 01-02 [M4B]";
 
             // VerifyImport reads the marks back through the edition service: the books' own editions.
             Mocker.GetMock<IEditionService>()
@@ -282,13 +282,13 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             AssertNotImported();
         }
 
-        // Mushoku Tensei Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
+        // Rokushin Tensa Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
         // Japanese release force-grabbed for the English edition finished as loose page images and sat in the
         // client. A grab in a language the series does not take is failed and removed like a wrong-class one.
         [Test]
         public void a_grab_in_a_language_the_series_does_not_take_is_failed_and_removed()
         {
-            GivenGrabbedHistory("(一般小説) [フジカワユカ] 無職転生 ～異世界行ったら本気だす～ 第23巻 [Mushoku Tensei Isekai Ittara Honki dasu vol 23]");
+            GivenGrabbedHistory("(一般小説) [フジカワユカ] 無職転生 ～異世界行ったら本気だす～ 第23巻 [Rokushin Tensa Isekai Ittara Honki dasu vol 23]");
             GivenNothingImportedFrom("001.jpg", "002.jpg", "003.jpg");
 
             Mocker.GetMock<IDownloadClient>()
@@ -308,8 +308,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         [Test]
         public void an_approved_grab_held_under_a_native_name_is_imported_as_before()
         {
-            GivenGrabbedHistory("Mushoku Tensei - Jobless Reincarnation v23 (2026) (Digital) (danke-Empire)");
-            GivenNothingImportedFrom("Mushoku Tensei v23.cbz");
+            GivenGrabbedHistory("Rokushin Tensa - Jobless Reincarnation v23 (2026) (Digital) (danke-Empire)");
+            GivenNothingImportedFrom("Rokushin Tensa v23.cbz");
 
             // The client holds it under its native name; the grabbed title is what is judged.
             _trackedDownload.DownloadItem.Title = "無職転生 ～異世界行ったら本気だす～ 第23巻";
@@ -1011,7 +1011,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             new object[] { new[] { "Series v01.epub" } },
             new object[] { new[] { "Series v01 - v03.m4b" } },
-            new object[] { new[] { "Marriage Toxin Chapter 1.cbz", "Marriage Toxin Chapter 2.cbz", "Marriage Toxin Chapter 3.cbz" } }
+            new object[] { new[] { "Wedding Venom Chapter 1.cbz", "Wedding Venom Chapter 2.cbz", "Wedding Venom Chapter 3.cbz" } }
         };
 
         [TestCaseSource(nameof(UnusablePayloads))]
@@ -1056,12 +1056,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             var (vol1, vol2) = GivenSpanningAudioGrab();
             GivenMarksAreWritten();
-            GivenImported(new[] { "The Beginning After the End Vol. 01-02.m4b" }, vol1);
+            GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.m4b" }, vol1);
 
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<ICoveredVolumeService>()
-                .Verify(v => v.MarkCoveredByImport(vol1, It.Is<IEnumerable<Book>>(c => c.Single() == vol2), "The Beginning After the End Vol. 01-02 [M4B]"), Times.Once());
+                .Verify(v => v.MarkCoveredByImport(vol1, It.Is<IEnumerable<Book>>(c => c.Single() == vol2), "The Dawn After the Dusk Vol. 01-02 [M4B]"), Times.Once());
 
             AssertImported();
         }
@@ -1072,12 +1072,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             var (vol1, vol2) = GivenSpanningAudioGrab();
             GivenMarksAreWritten();
-            GivenImported(new[] { "The Beginning After the End Vol. 01-02.m4b" }, vol2);
+            GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.m4b" }, vol2);
 
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<ICoveredVolumeService>()
-                .Verify(v => v.MarkCoveredByImport(vol2, It.Is<IEnumerable<Book>>(c => c.Single() == vol1), "The Beginning After the End Vol. 01-02 [M4B]"), Times.Once());
+                .Verify(v => v.MarkCoveredByImport(vol2, It.Is<IEnumerable<Book>>(c => c.Single() == vol1), "The Dawn After the Dusk Vol. 01-02 [M4B]"), Times.Once());
 
             AssertImported();
         }
@@ -1086,7 +1086,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void an_import_with_one_file_per_volume_marks_nothing()
         {
             var (vol1, vol2) = GivenSpanningAudioGrab();
-            GivenImported(new[] { "The Beginning After the End Vol. 01.m4b", "The Beginning After the End Vol. 02.m4b" }, vol1, vol2);
+            GivenImported(new[] { "The Dawn After the Dusk Vol. 01.m4b", "The Dawn After the Dusk Vol. 02.m4b" }, vol1, vol2);
 
             Subject.Import(_trackedDownload);
 
@@ -1100,7 +1100,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void an_ebook_spanning_import_marks_nothing()
         {
             var (vol1, _) = GivenSpanningAudioGrab(MediaType.Ebook);
-            var results = GivenImported(new[] { "The Beginning After the End Vol. 01-02.epub" }, vol1);
+            var results = GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.epub" }, vol1);
 
             Subject.Import(_trackedDownload);
 
@@ -1138,12 +1138,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void a_tokenless_spanning_audio_grab_marks_nothing()
         {
             var (vol1, _) = GivenSpanningAudioGrab();
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End - TurtleMe [M4B]";
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk - TurtleMe [M4B]";
             Mocker.GetMock<IHistoryService>()
                 .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
-                .Returns(new List<EntityHistory> { new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = "The Beginning After the End - TurtleMe [M4B]" } });
+                .Returns(new List<EntityHistory> { new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = "The Dawn After the Dusk - TurtleMe [M4B]" } });
 
-            GivenImported(new[] { "The Beginning After the End - TurtleMe.m4b" }, vol1);
+            GivenImported(new[] { "The Dawn After the Dusk - TurtleMe.m4b" }, vol1);
 
             Subject.Import(_trackedDownload);
 
@@ -1162,7 +1162,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             _trackedDownload.DownloadItem.Title = "tbate-pack";
             Mocker.GetMock<IHistoryService>()
                 .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
-                .Returns(new List<EntityHistory> { new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = "The Beginning After the End Vol. 01-02 [M4B]" } });
+                .Returns(new List<EntityHistory> { new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = "The Dawn After the Dusk Vol. 01-02 [M4B]" } });
 
             GivenImported(new[] { "tbate-pack.m4b" }, vol1);
 
@@ -1187,12 +1187,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             vol3.WithEdition(MediaType.Audio);
             _trackedDownload.RemoteBook.Books.Add(vol3);
 
-            GivenImported(new[] { "The Beginning After the End Vol. 01-02.m4b" }, vol1);
+            GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.m4b" }, vol1);
 
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<ICoveredVolumeService>()
-                .Verify(v => v.MarkCoveredByImport(vol1, It.Is<IEnumerable<Book>>(c => c.SequenceEqual(new[] { vol2 })), "The Beginning After the End Vol. 01-02 [M4B]"), Times.Once());
+                .Verify(v => v.MarkCoveredByImport(vol1, It.Is<IEnumerable<Book>>(c => c.SequenceEqual(new[] { vol2 })), "The Dawn After the Dusk Vol. 01-02 [M4B]"), Times.Once());
         }
 
         // Every file must have imported (review I2): a rejected second file's volume is inside nothing,
@@ -1201,13 +1201,13 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void a_partly_rejected_spanning_import_marks_nothing_and_fails_as_before()
         {
             var (vol1, _) = GivenSpanningAudioGrab();
-            GivenPayloadFiles("The Beginning After the End Vol. 01.m4b", "The Beginning After the End Vol. 02.m4b");
+            GivenPayloadFiles("The Dawn After the Dusk Vol. 01.m4b", "The Dawn After the Dusk Vol. 02.m4b");
 
             var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
             var results = new List<ImportResult>
             {
-                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "The Beginning After the End Vol. 01.m4b"), Author = _author, Book = vol1 })),
-                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "The Beginning After the End Vol. 02.m4b"), Author = _author }, new Rejection("Unable to identify")), "Unable to identify")
+                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "The Dawn After the Dusk Vol. 01.m4b"), Author = _author, Book = vol1 })),
+                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "The Dawn After the Dusk Vol. 02.m4b"), Author = _author }, new Rejection("Unable to identify")), "Unable to identify")
             };
 
             Mocker.GetMock<IDownloadedBooksImportService>()
@@ -1229,7 +1229,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             var (vol1, vol2) = GivenSpanningAudioGrab();
             vol2.EditionOf(MediaType.Audio).CoveredByVolume = 1;
 
-            var results = GivenImported(new[] { "The Beginning After the End Vol. 01-02.m4b" }, vol1);
+            var results = GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.m4b" }, vol1);
 
             Subject.VerifyImport(_trackedDownload, results).Should().BeTrue();
 
@@ -1243,7 +1243,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             var (vol1, vol2) = GivenSpanningAudioGrab();
             vol2.EditionOf(MediaType.Audio).CoveredByVolume = 3;
 
-            var results = GivenImported(new[] { "The Beginning After the End Vol. 01-02.m4b" }, vol1);
+            var results = GivenImported(new[] { "The Dawn After the Dusk Vol. 01-02.m4b" }, vol1);
 
             Subject.VerifyImport(_trackedDownload, results).Should().BeFalse();
         }
@@ -1262,7 +1262,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                 return book;
             }).ToList();
 
-            _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "local-the-beginning-after-the-end~ln";
+            _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "local-the-dawn-after-the-dusk~ln";
             _trackedDownload.RemoteBook.Books = books;
             _trackedDownload.RemoteBook.MediaType = MediaType.Audio;
 
@@ -1289,8 +1289,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void a_multi_volume_audio_grab_passes_the_volume_the_title_names_as_the_known_book()
         {
             var books = GivenLightNovelAudioGrab(6, 7, 8, 9);
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol 6 [M4B]";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.mp4", "cover.jpg");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol 6 [M4B]";
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.mp4", "cover.jpg");
 
             Subject.Import(_trackedDownload);
 
@@ -1301,8 +1301,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void a_multi_volume_audio_grab_with_no_parsable_volume_passes_no_known_book()
         {
             GivenLightNovelAudioGrab(6, 7, 8, 9);
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End - TurtleMe [M4B]";
-            GivenNothingImportedFrom("The Beginning After the End - TurtleMe.m4b", "The Beginning After the End - TurtleMe (2).m4b");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk - TurtleMe [M4B]";
+            GivenNothingImportedFrom("The Dawn After the Dusk - TurtleMe.m4b", "The Dawn After the Dusk - TurtleMe (2).m4b");
 
             Subject.Import(_trackedDownload);
 
@@ -1314,7 +1314,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             var books = GivenLightNovelAudioGrab(6, 7, 8, 9);
             _trackedDownload.DownloadItem.Title = "tbate-6";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.m4b");
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.m4b");
 
             Subject.Import(_trackedDownload);
 
@@ -1327,7 +1327,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             // The ordinary audiobook payload: one media file plus cover art.
             var books = GivenLightNovelAudioGrab(6, 7, 8, 9);
             _trackedDownload.DownloadItem.Title = "tbate-6";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.m4b", "cover.jpg");
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.m4b", "cover.jpg");
 
             Subject.Import(_trackedDownload);
 
@@ -1339,7 +1339,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             GivenLightNovelAudioGrab(6, 7, 8, 9);
             _trackedDownload.DownloadItem.Title = "tbate-pack";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.m4b", "The Beginning After the End Vol 7.m4b", "cover.jpg");
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.m4b", "The Dawn After the Dusk Vol 7.m4b", "cover.jpg");
 
             Subject.Import(_trackedDownload);
 
@@ -1351,8 +1351,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             // A title that says it spans is a pack; the file name is not consulted (the B2 marks own it).
             GivenLightNovelAudioGrab(1, 2);
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol 1-2 [M4B]";
-            GivenNothingImportedFrom("The Beginning After the End Vol 1.m4b");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol 1-2 [M4B]";
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 1.m4b");
 
             Subject.Import(_trackedDownload);
 
@@ -1363,8 +1363,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         public void a_title_naming_a_volume_outside_the_mapping_passes_no_known_book()
         {
             GivenLightNovelAudioGrab(6, 7, 8, 9);
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol 3 [M4B]";
-            GivenNothingImportedFrom("The Beginning After the End Vol 3.m4b");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol 3 [M4B]";
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 3.m4b");
 
             Subject.Import(_trackedDownload);
 
@@ -1376,8 +1376,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             var books = GivenLightNovelAudioGrab(6, 7);
             books[1].VolumeNumber = 6;
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol 6 [M4B]";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.m4b");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol 6 [M4B]";
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.m4b");
 
             Subject.Import(_trackedDownload);
 
@@ -1389,8 +1389,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             GivenLightNovelAudioGrab(6, 7, 8, 9);
             _trackedDownload.RemoteBook.MediaType = MediaType.Ebook;
-            _trackedDownload.DownloadItem.Title = "The Beginning After the End Vol 6 [EPUB]";
-            GivenNothingImportedFrom("The Beginning After the End Vol 6.epub");
+            _trackedDownload.DownloadItem.Title = "The Dawn After the Dusk Vol 6 [EPUB]";
+            GivenNothingImportedFrom("The Dawn After the Dusk Vol 6.epub");
 
             Subject.Import(_trackedDownload);
 
@@ -1685,8 +1685,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         // selected. Each file is copied onto its own volume; the rest of the download is never read.
         private (Book Kaiju, Book Jujutsu) GivenPack()
         {
-            var kaijuSeries = new Author { Id = 1, Metadata = new AuthorMetadata { Name = "Kaiju No. 8 - Relax", ForeignAuthorId = "kaiju-relax" } };
-            var jujutsuSeries = new Author { Id = 2, Metadata = new AuthorMetadata { Name = "Jujutsu Kaisen", ForeignAuthorId = "jujutsu-kaisen" } };
+            var kaijuSeries = new Author { Id = 1, Metadata = new AuthorMetadata { Name = "Golem No. 8 - Relax", ForeignAuthorId = "kaiju-relax" } };
+            var jujutsuSeries = new Author { Id = 2, Metadata = new AuthorMetadata { Name = "Majutsu Kaiten", ForeignAuthorId = "majutsu-kaiten" } };
 
             var kaiju = new Book { Id = 11, VolumeNumber = 2, Author = kaijuSeries };
             kaiju.WithEdition(MediaType.Archive);

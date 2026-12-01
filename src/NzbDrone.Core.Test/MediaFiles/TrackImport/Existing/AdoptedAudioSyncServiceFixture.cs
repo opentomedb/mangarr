@@ -33,9 +33,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             _author = new Author
             {
                 Id = 3,
-                Name = "Mushoku Tensei",
-                Path = "/lightnovels/Mushoku Tensei",
-                Metadata = new AuthorMetadata { Name = "Mushoku Tensei", ForeignAuthorId = "local-mushoku-tensei~ln" }
+                Name = "Rokushin Tensa",
+                Path = "/lightnovels/Rokushin Tensa",
+                Metadata = new AuthorMetadata { Name = "Rokushin Tensa", ForeignAuthorId = "local-rokushin-tensa~ln" }
             };
 
             _items = new List<AudiobookshelfItem>();
@@ -96,9 +96,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void an_item_already_on_the_shelf_is_left_alone()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #1");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #1");
 
-            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out var failure);
+            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out var failure);
 
             aligned.Should().BeTrue();
             failure.Should().BeNull();
@@ -112,9 +112,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_range_sequence_starting_at_our_volume_is_kept()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Pack 3-4", "Mushoku Tensei #3-4", volumeNumber: 3);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Pack 3-4", "Rokushin Tensa #3-4", volumeNumber: 3);
 
-            var aligned = Subject.Sync(_author, GivenRows(3, "/srv/audiobooks/Mushoku Tensei/Pack 3-4/Pack.m4b"), out _);
+            var aligned = Subject.Sync(_author, GivenRows(3, "/srv/audiobooks/Rokushin Tensa/Pack 3-4/Pack.m4b"), out _);
 
             aligned.Should().BeTrue();
             VerifyNoPatch();
@@ -123,19 +123,19 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_range_sequence_starting_elsewhere_is_patched_with_ours()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Pack 4-5", "Mushoku Tensei #4-5", volumeNumber: 3);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Pack 4-5", "Rokushin Tensa #4-5", volumeNumber: 3);
 
-            Subject.Sync(_author, GivenRows(3, "/srv/audiobooks/Mushoku Tensei/Pack 4-5/Pack.m4b"), out _);
+            Subject.Sync(_author, GivenRows(3, "/srv/audiobooks/Rokushin Tensa/Pack 4-5/Pack.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "3", "Mushoku Tensei (Vol. 3)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "3", "Rokushin Tensa (Vol. 3)", null), Times.Once());
         }
 
         [Test]
         public void a_zero_padded_sequence_is_the_same_sequence()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #01");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #01");
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -143,9 +143,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void the_series_name_is_compared_without_case()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "mushoku tensei #1");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "rokushin tensa #1");
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -154,9 +154,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void an_item_on_several_shelves_that_include_ours_is_left_alone()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Rifujin na Magonote #3, Mushoku Tensei #1");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rifujin na Magonote #3, Rokushin Tensa #1");
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -164,70 +164,70 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_different_sequence_is_patched()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #2");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #2");
 
-            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out var failure);
+            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out var failure);
 
             aligned.Should().BeTrue();
             failure.Should().BeNull();
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
         }
 
         [Test]
         public void a_half_volume_keeps_its_fraction()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 3.5", "Mushoku Tensei #3", volumeNumber: 3.5);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 3.5", "Rokushin Tensa #3", volumeNumber: 3.5);
 
-            Subject.Sync(_author, GivenRows(3.5, "/srv/audiobooks/Mushoku Tensei/Vol 3.5/Vol 3.5.m4b"), out _);
+            Subject.Sync(_author, GivenRows(3.5, "/srv/audiobooks/Rokushin Tensa/Vol 3.5/Vol 3.5.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "3.5", "Mushoku Tensei (Vol. 3.5)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "3.5", "Rokushin Tensa (Vol. 3.5)", null), Times.Once());
         }
 
         [Test]
         public void an_item_with_no_series_is_patched()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", null);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", null);
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
         }
 
         [Test]
         public void an_item_on_another_shelf_only_is_patched()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Rifujin na Magonote #3");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rifujin na Magonote #3");
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
         }
 
-        // The Mushoku Tensei bug (brief, 2026-09-23): ABS carried the audio files' own Audible-style
-        // title ("Mushoku Tensei: Jobless Reincarnation (Light Novel), Vol. 1") instead of the one
+        // The Rokushin Tensa bug (brief, 2026-09-23): ABS carried the audio files' own Audible-style
+        // title ("Rokushin Tensa: Jobless Reincarnation (Light Novel), Vol. 1") instead of the one
         // display title. The entry name itself carries a colon.
         [Test]
         public void the_title_sent_is_the_display_title_even_when_the_entry_name_has_a_colon()
         {
-            var author = new Author { Id = 4, Name = "Mushoku Tensei: Jobless Reincarnation", Path = "/lightnovels/Mushoku Tensei", Metadata = new AuthorMetadata { Name = "Mushoku Tensei: Jobless Reincarnation" } };
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 14", "Mushoku Tensei: Jobless Reincarnation #14", title: "Mushoku Tensei: Jobless Reincarnation (Light Novel), Vol. 14", subtitle: "Light Novel");
+            var author = new Author { Id = 4, Name = "Rokushin Tensa: Jobless Reincarnation", Path = "/lightnovels/Rokushin Tensa", Metadata = new AuthorMetadata { Name = "Rokushin Tensa: Jobless Reincarnation" } };
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 14", "Rokushin Tensa: Jobless Reincarnation #14", title: "Rokushin Tensa: Jobless Reincarnation (Light Novel), Vol. 14", subtitle: "Light Novel");
 
-            Subject.Sync(author, GivenRows(author, 14, null, "/srv/audiobooks/Mushoku Tensei/Vol 14/Vol 14 - 01.m4b"), out _);
+            Subject.Sync(author, GivenRows(author, 14, null, "/srv/audiobooks/Rokushin Tensa/Vol 14/Vol 14 - 01.m4b"), out _);
 
             Mocker.GetMock<IAudiobookshelfClient>().Verify(
-                v => v.PatchMetadata("item-1", "Mushoku Tensei: Jobless Reincarnation", "14", "Mushoku Tensei: Jobless Reincarnation (Vol. 14)", null), Times.Once());
+                v => v.PatchMetadata("item-1", "Rokushin Tensa: Jobless Reincarnation", "14", "Rokushin Tensa: Jobless Reincarnation (Vol. 14)", null), Times.Once());
         }
 
-        // Classroom of the Elite style: the catalogue gives this volume a real subtitle, folded into
+        // Academy of the Chosen style: the catalogue gives this volume a real subtitle, folded into
         // the title text -- ABS still has the pre-fold title, so the title itself is the difference.
         [Test]
         public void a_catalogue_subtitle_folds_into_the_patched_title()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #1", title: "Mushoku Tensei (Vol. 1)");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #1", title: "Rokushin Tensa (Vol. 1)");
 
-            Subject.Sync(_author, GivenRows(_author, 1, "Year 2", "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(_author, 1, "Year 2", "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei: Year 2 (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa: Year 2 (Vol. 1)", null), Times.Once());
         }
 
         // A stray ABS subtitle (an old Audible-tag import, "Light Novel") is cleared even when the
@@ -235,19 +235,19 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_stray_abs_subtitle_is_cleared_even_when_series_and_title_already_match()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #1", subtitle: "Light Novel");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #1", subtitle: "Light Novel");
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
         }
 
         [Test]
         public void series_title_and_subtitle_all_already_matching_is_left_alone()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #1", title: "Mushoku Tensei: Year 2 (Vol. 1)");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #1", title: "Rokushin Tensa: Year 2 (Vol. 1)");
 
-            var aligned = Subject.Sync(_author, GivenRows(_author, 1, "Year 2", "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out var failure);
+            var aligned = Subject.Sync(_author, GivenRows(_author, 1, "Year 2", "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out var failure);
 
             aligned.Should().BeTrue();
             failure.Should().BeNull();
@@ -258,16 +258,16 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void the_parts_of_one_item_are_one_decision()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #2");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #2");
 
             Subject.Sync(_author,
                 GivenRows(1,
-                "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.mp3",
-                "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 02.mp3",
-                "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 03.mp3"),
+                "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.mp3",
+                "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 02.mp3",
+                "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 03.mp3"),
                 out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
             Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.GetLibraryItems(), Times.Once());
         }
 
@@ -275,34 +275,34 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_single_file_item_is_found_by_its_file_path()
         {
-            GivenItem("item-2", "/audiobooks/Mushoku Tensei/Vol 2.m4b", "Mushoku Tensei #1", volumeNumber: 2, isFile: true);
+            GivenItem("item-2", "/audiobooks/Rokushin Tensa/Vol 2.m4b", "Rokushin Tensa #1", volumeNumber: 2, isFile: true);
 
-            Subject.Sync(_author, GivenRows(2, "/srv/audiobooks/Mushoku Tensei/Vol 2.m4b"), out _);
+            Subject.Sync(_author, GivenRows(2, "/srv/audiobooks/Rokushin Tensa/Vol 2.m4b"), out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Mushoku Tensei", "2", "Mushoku Tensei (Vol. 2)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Rokushin Tensa", "2", "Rokushin Tensa (Vol. 2)", null), Times.Once());
         }
 
         [Test]
         public void two_single_file_items_in_one_folder_are_two_decisions()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1.m4b", null, isFile: true);
-            GivenItem("item-2", "/audiobooks/Mushoku Tensei/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1.m4b", null, isFile: true);
+            GivenItem("item-2", "/audiobooks/Rokushin Tensa/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
 
-            var rows = GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Mushoku Tensei/Vol 2.m4b")).ToList();
+            var rows = GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Rokushin Tensa/Vol 2.m4b")).ToList();
 
             Subject.Sync(_author, rows, out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Mushoku Tensei", "2", "Mushoku Tensei (Vol. 2)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Rokushin Tensa", "2", "Rokushin Tensa (Vol. 2)", null), Times.Once());
             Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.GetLibraryItems(), Times.Once());
         }
 
         [Test]
         public void an_unnumbered_volume_is_skipped()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Side Story", null, volumeNumber: 0);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Side Story", null, volumeNumber: 0);
 
-            Subject.Sync(_author, GivenRows(0, "/srv/audiobooks/Mushoku Tensei/Side Story/Side Story.m4b"), out _);
+            Subject.Sync(_author, GivenRows(0, "/srv/audiobooks/Rokushin Tensa/Side Story/Side Story.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -312,7 +312,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             GivenItem("item-9", "/audiobooks/Something Else/Vol 1", null);
 
-            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -320,9 +320,9 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_row_outside_the_audiobooks_mount_is_skipped()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", null);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", null);
 
-            Subject.Sync(_author, GivenRows(1, "/lightnovels/Mushoku Tensei/Mushoku Tensei - Vol. 1/Mushoku Tensei - Vol 001.m4b"), out _);
+            Subject.Sync(_author, GivenRows(1, "/lightnovels/Rokushin Tensa/Rokushin Tensa - Vol. 1/Rokushin Tensa - Vol 001.m4b"), out _);
 
             VerifyNoPatch();
         }
@@ -345,7 +345,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             Mocker.GetMock<IAudiobookshelfClient>().Setup(s => s.GetLibraryItems()).Throws(new InvalidOperationException("401"));
 
-            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b"), out var failure);
+            var aligned = Subject.Sync(_author, GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b"), out var failure);
 
             aligned.Should().BeFalse();
             failure.Should().Be("library read failed: 401");
@@ -356,43 +356,43 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_failed_patch_is_a_warning_the_next_item_still_syncs_and_the_result_is_false()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1.m4b", null, isFile: true);
-            GivenItem("item-2", "/audiobooks/Mushoku Tensei/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1.m4b", null, isFile: true);
+            GivenItem("item-2", "/audiobooks/Rokushin Tensa/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
 
             Mocker.GetMock<IAudiobookshelfClient>()
                 .Setup(s => s.PatchMetadata("item-1", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Throws(new InvalidOperationException("500"));
 
-            var rows = GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Mushoku Tensei/Vol 2.m4b")).ToList();
+            var rows = GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Rokushin Tensa/Vol 2.m4b")).ToList();
 
             var aligned = Subject.Sync(_author, rows, out var failure);
 
             aligned.Should().BeFalse();
             failure.Should().Be("1 patch(es) failed");
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Mushoku Tensei", "2", "Mushoku Tensei (Vol. 2)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-2", "Rokushin Tensa", "2", "Rokushin Tensa (Vol. 2)", null), Times.Once());
             ExceptionVerification.ExpectedWarns(1);
         }
 
         [Test]
         public void patches_that_went_through_are_a_true_result()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1.m4b", null, isFile: true);
-            GivenItem("item-2", "/audiobooks/Mushoku Tensei/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1.m4b", null, isFile: true);
+            GivenItem("item-2", "/audiobooks/Rokushin Tensa/Vol 2.m4b", null, volumeNumber: 2, isFile: true);
 
-            var rows = GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Mushoku Tensei/Vol 2.m4b")).ToList();
+            var rows = GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1.m4b").Concat(GivenRows(2, "/srv/audiobooks/Rokushin Tensa/Vol 2.m4b")).ToList();
 
             var aligned = Subject.Sync(_author, rows, out var failure);
 
             aligned.Should().BeTrue();
             failure.Should().BeNull();
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata(It.IsAny<string>(), "Mushoku Tensei", It.IsAny<string>(), It.IsAny<string>(), null), Times.Exactly(2));
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata(It.IsAny<string>(), "Rokushin Tensa", It.IsAny<string>(), It.IsAny<string>(), null), Times.Exactly(2));
         }
 
         [Test]
         public void nothing_is_sent_to_audiobookshelf_while_audio_goes_to_the_entry_folder()
         {
             Mocker.GetMock<ILightNovelStorage>().SetupGet(s => s.AudioHome).Returns(LightNovelHome.Entry);
-            var row = new BookFile { Id = 1, Path = LightNovelStorageMock.AbsLocal + "Mushoku Tensei - Vol. 1/Mushoku Tensei - Vol 001.m4b", Home = FileHome.Audiobooks, Adopted = true };
+            var row = new BookFile { Id = 1, Path = LightNovelStorageMock.AbsLocal + "Rokushin Tensa - Vol. 1/Rokushin Tensa - Vol 001.m4b", Home = FileHome.Audiobooks, Adopted = true };
 
             Subject.Sync(_author, new List<BookFile> { row }, out var failure).Should().BeTrue();
 
@@ -405,14 +405,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_grabbed_row_is_synced_the_same_as_an_adopted_one()
         {
-            GivenItem("item-1", "/audiobooks/Mushoku Tensei/Vol 1", "Mushoku Tensei #2");
+            GivenItem("item-1", "/audiobooks/Rokushin Tensa/Vol 1", "Rokushin Tensa #2");
 
-            var rows = GivenRows(1, "/srv/audiobooks/Mushoku Tensei/Vol 1/Vol 1 - 01.m4b");
+            var rows = GivenRows(1, "/srv/audiobooks/Rokushin Tensa/Vol 1/Vol 1 - 01.m4b");
             rows.ForEach(r => r.Adopted = false);
 
             Subject.Sync(_author, rows, out _);
 
-            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Mushoku Tensei", "1", "Mushoku Tensei (Vol. 1)", null), Times.Once());
+            Mocker.GetMock<IAudiobookshelfClient>().Verify(v => v.PatchMetadata("item-1", "Rokushin Tensa", "1", "Rokushin Tensa (Vol. 1)", null), Times.Once());
         }
     }
 }

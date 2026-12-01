@@ -212,7 +212,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_not_query_or_grab_when_switched_off()
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.UseMonthlyVolumePacks).Returns(false);
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -224,8 +224,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_wait_three_days_after_release()
         {
-            var twoDays = Volume("Kaiju No. 8", 16, releasedDaysAgo: 2);
-            var threeDays = Volume("Akira Failing in Love", 4, releasedDaysAgo: 3);
+            var twoDays = Volume("Golem No. 8", 16, releasedDaysAgo: 2);
+            var threeDays = Volume("Akemi Failing in Love", 4, releasedDaysAgo: 3);
             Pack(File(twoDays), File(threeDays));
 
             Subject.Search(new[] { twoDays, threeDays }).Should().BeEquivalentTo(new[] { threeDays });
@@ -234,8 +234,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_an_owned_volume_but_replace_a_chapter_built_one()
         {
-            var owned = Volume("Kaiju No. 8", 16);
-            var built = Volume("Akira Failing in Love", 4);
+            var owned = Volume("Golem No. 8", 16);
+            var built = Volume("Akemi Failing in Love", 4);
             _files.Add(new BookFile { EditionId = 1000 + owned.Id, Quality = new QualityModel(Quality.CBZ) });
             _files.Add(new BookFile { EditionId = 1000 + built.Id, Quality = new QualityModel(Quality.CbzChapters) });
             Pack(File(owned), File(built));
@@ -256,8 +256,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_queued_volume()
         {
-            var queued = Volume("Kaiju No. 8", 16);
-            var free = Volume("Akira Failing in Love", 4);
+            var queued = Volume("Golem No. 8", 16);
+            var free = Volume("Akemi Failing in Love", 4);
             _queue.Add(new Queue.Queue { Book = queued });
             Pack(File(queued), File(free));
 
@@ -281,7 +281,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_light_novel()
         {
-            var novel = Volume("Kaiju No. 8", 16, lightNovel: true);
+            var novel = Volume("Golem No. 8", 16, lightNovel: true);
             Pack(File(novel));
 
             Subject.Search(new[] { novel }).Should().BeEmpty();
@@ -291,9 +291,9 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_an_unmonitored_volume_or_archive_edition()
         {
-            var unmonitored = Volume("Kaiju No. 8", 16);
+            var unmonitored = Volume("Golem No. 8", 16);
             unmonitored.Monitored = false;
-            var editionOff = Volume("Akira Failing in Love", 4);
+            var editionOff = Volume("Akemi Failing in Love", 4);
             _editions.Single(e => e.BookId == editionOff.Id).Monitored = false;
             Pack(File(unmonitored), File(editionOff));
 
@@ -303,8 +303,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_volume_already_grabbed_from_the_same_pack()
         {
-            var again = Volume("Kaiju No. 8", 16);
-            var fresh = Volume("Akira Failing in Love", 4);
+            var again = Volume("Golem No. 8", 16);
+            var fresh = Volume("Akemi Failing in Love", 4);
             var pack = Pack(File(again), File(fresh));
             _history.Add(new EntityHistory { BookId = again.Id, EventType = EntityHistoryEventType.Grabbed, DownloadId = pack.InfoHash });
 
@@ -314,8 +314,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_mark_a_pack_mangarr_grabbed_before()
         {
-            var again = Volume("Kaiju No. 8", 16);
-            var fresh = Volume("Akira Failing in Love", 4);
+            var again = Volume("Golem No. 8", 16);
+            var fresh = Volume("Akemi Failing in Love", 4);
             var pack = Pack(File(again), File(fresh));
             _history.Add(new EntityHistory { BookId = again.Id, EventType = EntityHistoryEventType.Grabbed, DownloadId = "ABCDEF0001" });
 
@@ -327,7 +327,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_not_mark_a_pack_mangarr_never_grabbed()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
             _history.Add(new EntityHistory { BookId = 99, EventType = EntityHistoryEventType.Grabbed, DownloadId = "SOMEOTHERHASH" });
 
@@ -340,7 +340,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_skip_a_pack_below_the_indexers_minimum_seeders()
         {
             ((TorznabSettings)_nyaaDefinition.Settings).MinimumSeeders = 5;
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(PackTitle, 4, 5, File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -351,7 +351,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_take_a_pack_at_the_indexers_minimum_seeders()
         {
             ((TorznabSettings)_nyaaDefinition.Settings).MinimumSeeders = 5;
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(PackTitle, 5, 5, File(book));
 
             Subject.Search(new[] { book }).Should().BeEquivalentTo(new[] { book });
@@ -360,7 +360,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_blocklisted_pack()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             var release = Pack(File(book));
             Mocker.GetMock<IBlocklistService>()
                 .Setup(s => s.Blocklisted(book.AuthorId, release))
@@ -374,7 +374,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_take_a_volume_grabbed_before_from_another_pack()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
             _history.Add(new EntityHistory { BookId = book.Id, EventType = EntityHistoryEventType.Grabbed, DownloadId = "SOMEOTHERHASH" });
 
@@ -390,7 +390,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [TestCase("Weekly Viz, ShonenJump and MangaPlus Chapter Updates (Digital)", false)]
         public void should_apply_the_pack_title_rule(string title, bool taken)
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(title, 10, 5, File(book));
 
             Subject.Search(new[] { book }).Should().HaveCount(taken ? 1 : 0);
@@ -400,7 +400,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_usenet_copy()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book)).DownloadProtocol = DownloadProtocol.Usenet;
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -410,7 +410,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_never_query_or_fetch_from_myanonamouse()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             var release = Pack(File(book));
             release.IndexerId = 2;
             release.Indexer = "MyAnonamouse (Prowlarr)";
@@ -428,7 +428,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         {
             _nyaaDefinition.Name = "Books";
             ((TorznabSettings)_nyaaDefinition.Settings).BaseUrl = "https://www.MyAnonamouse.net";
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -438,7 +438,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_pack_published_over_a_year_ago()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(PackTitle, 10, 400, File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -448,7 +448,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_fetch_an_uncached_torrent_once_through_the_indexer_and_store_it()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             var release = Pack(File(book));
 
             Subject.Search(new[] { book });
@@ -468,7 +468,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_not_fetch_a_cached_pack()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             var release = Pack(File(book));
             _cache["ABCDEF0001"] = new PackFileList
             {
@@ -488,7 +488,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_fetch_a_release_without_a_hash_and_cache_it_by_the_torrent_hash()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book)).InfoHash = null;
 
             Subject.Search(new[] { book }).Should().BeEquivalentTo(new[] { book });
@@ -500,7 +500,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_reuse_the_stored_list_when_the_fetched_torrent_is_already_cached()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book)).InfoHash = "1111";
             _cache["ABCDEF0001"] = new PackFileList
             {
@@ -522,7 +522,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
             Mocker.GetMock<IDownloadService>()
                 .Setup(s => s.DownloadReport(It.IsAny<RemoteBook>(), It.IsAny<int?>()))
                 .ThrowsAsync(new DownloadClientException("Transmission cannot download selected files of a torrent, refusing to add the whole pack"));
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -547,7 +547,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_magnet_only_pack()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book)).DownloadUrl = "magnet:?xt=urn:btih:abcdef0001";
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -557,7 +557,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_fetch_at_most_ten_uncached_packs_per_run()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
 
             for (var i = 0; i < 11; i++)
             {
@@ -575,7 +575,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_grab_a_volume_once_from_the_pack_with_more_seeders()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(PackTitle, 5, 2, File(book));
             var best = Pack(PackTitle, 20, 9, File(book));
 
@@ -587,7 +587,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_prefer_the_newer_pack_on_equal_seeders()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(PackTitle, 10, 9, File(book));
             var newer = Pack(PackTitle, 10, 2, File(book));
 
@@ -599,8 +599,8 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_grab_one_pack_once_for_all_its_matched_volumes()
         {
-            var kaiju = Volume("Kaiju No. 8", 16);
-            var akira = Volume("Akira Failing in Love", 4);
+            var kaiju = Volume("Golem No. 8", 16);
+            var akira = Volume("Akemi Failing in Love", 4);
             var release = Pack("Unrelated v01 (2026) (Digital) (Rillant).cbz", File(kaiju), "readme.txt", File(akira));
 
             Subject.Search(new[] { kaiju, akira }).Should().BeEquivalentTo(new[] { kaiju, akira });
@@ -623,7 +623,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         public void should_drop_a_matched_file_over_the_maximum_size()
         {
             Mocker.GetMock<IConfigService>().SetupGet(c => c.MaximumSize).Returns(50);
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -638,7 +638,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
             Mocker.GetMock<IProvideDownloadClient>()
                 .Setup(p => p.GetDownloadClient(DownloadProtocol.Torrent, It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<HashSet<int>>()))
                 .Returns(client.Object);
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -650,7 +650,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_grab_nothing_when_nothing_matches()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack("Other Series v01 (2026) (Digital) (Rillant).cbz");
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -660,7 +660,7 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_skip_a_volume_with_two_files_in_one_pack()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             Pack(File(book), "Extra/" + File(book));
 
             Subject.Search(new[] { book }).Should().BeEmpty();
@@ -670,9 +670,9 @@ namespace NzbDrone.Core.Test.MonthlyPacks
         [Test]
         public void should_process_feed_releases_without_a_query()
         {
-            var book = Volume("Kaiju No. 8", 16);
+            var book = Volume("Golem No. 8", 16);
             var release = Pack(File(book));
-            var notAPack = new TorrentInfo { Title = "Kaiju No. 8 v16 (2026) (Digital) (Rillant)", DownloadProtocol = DownloadProtocol.Torrent, IndexerId = 1, PublishDate = DateTime.UtcNow };
+            var notAPack = new TorrentInfo { Title = "Golem No. 8 v16 (2026) (Digital) (Rillant)", DownloadProtocol = DownloadProtocol.Torrent, IndexerId = 1, PublishDate = DateTime.UtcNow };
 
             Subject.ProcessReleases(new ReleaseInfo[] { notAPack, release }, new[] { book }).Should().BeEquivalentTo(new[] { book });
 

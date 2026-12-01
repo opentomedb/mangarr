@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MusicTests
             _book = new Book
             {
                 Id = 11,
-                ForeignBookId = "local-attack-on-titan-v5",
+                ForeignBookId = "local-charge-on-giant-v5",
                 Title = "L'Attaque des Titans Vol. 5",
                 AuthorMetadataId = 7
             };
@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.MusicTests
 
         private void GivenTheBoundLineVanished(bool fromBookInfo)
         {
-            var unavailable = new EditionUnavailableException("Attack on Titan", "fr", "rl_fr");
+            var unavailable = new EditionUnavailableException("Charge on Giant", "fr", "rl_fr");
 
             if (fromBookInfo)
             {
@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.MusicTests
             {
                 Mocker.GetMock<IProvideBookInfo>()
                       .Setup(s => s.GetBookInfo(It.IsAny<string>()))
-                      .Returns(System.Tuple.Create("local-attack-on-titan", new Book { ForeignBookId = _book.ForeignBookId }, new List<AuthorMetadata>()));
+                      .Returns(System.Tuple.Create("local-charge-on-giant", new Book { ForeignBookId = _book.ForeignBookId }, new List<AuthorMetadata>()));
                 Mocker.GetMock<IProvideAuthorInfo>().Setup(s => s.GetAuthorInfo(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>())).Throws(unavailable);
             }
         }

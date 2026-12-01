@@ -6,7 +6,7 @@ using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.MediaFiles.PdfConversion
 {
-    // `pdfimages -list` as poppler prints it (Berserk Vol. 43, 2026-10-19): two header lines, then one
+    // `pdfimages -list` as poppler prints it (Furor Vol. 43, 2026-10-19): two header lines, then one
     // row per image; "object ID" is two columns, so x-ppi is the 13th.
     [TestFixture]
     public class PdfImageListFixture : CoreTest

@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Books
 
             // Reject re-adds before the remote resolve: a duplicate POST otherwise spends the
             // full skyhook round-trip and holds DB writers mid-add, and a client retrying a
-            // slow add can race the guard in SetPropertiesAndValidate (2026-08-06 Marriagetoxin
+            // slow add can race the guard in SetPropertiesAndValidate (2026-08-06 Weddingvenom
             // double-add). Same rejection, just before the expensive work; the post-resolve
             // guard stays as backstop for name variants only discovered during the resolve.
             var existing = _authorService.FindById(newAuthor.Metadata.Value.ForeignAuthorId)
@@ -224,7 +224,7 @@ namespace NzbDrone.Core.Books
             // The root folder's default tags (Settings → Media Management → root folder) apply to a
             // series ADDED there too, not only to one detected on disk: a light novel added to
             // /lightnovels carries the tag that scopes a rate-limited indexer to it (2026-09-22,
-            // Classroom of the Elite was added without the private tracker's tag and never searched there).
+            // Academy of the Chosen was added without the private tracker's tag and never searched there).
             var rootFolder = _rootFolderService.GetBestRootFolder(path);
             if (rootFolder?.DefaultTags != null && rootFolder.DefaultTags.Any())
             {
@@ -235,11 +235,11 @@ namespace NzbDrone.Core.Books
             newAuthor.Added = DateTime.UtcNow;
 
             // Title-variant dedup: the foreignAuthorId is slugified from the search term, so the
-            // same series searched two different ways ("re:zero" vs its full arc title) yields two
+            // same series searched two different ways ("re:dawn" vs its full arc title) yields two
             // different ids and the id-keyed dedup misses it. Guard on the normalized title instead
             // (CleanName) so a series that already exists can't be re-added under a variant id.
-            // CleanAuthorName strips punctuation/articles, so genuinely distinct works (Re:ZERO
-            // Chapter 1 vs Chapter 3, "My Hero Academia" vs "...: Vigilantes") stay separate.
+            // CleanAuthorName strips punctuation/articles, so genuinely distinct works (Re:DAWN
+            // Chapter 1 vs Chapter 3, "My Champion Institute" vs "...: Vigilantes") stay separate.
             // Per library: the manga and the light novel of one name are different entries.
             var existingByName = _authorService.FindByName(newAuthor.Metadata.Value.Name, newAuthor.Library);
             if (existingByName != null)

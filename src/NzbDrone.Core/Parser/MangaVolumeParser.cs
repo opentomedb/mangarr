@@ -30,7 +30,7 @@ namespace NzbDrone.Core.Parser
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "v01", "Vol. 5", "Volume 12", "Vol. 3.5" (fractional side-story volumes), "Book 4".
-        // "Book N" is the common comic/manhwa file naming (e.g. Yen Press "Solo Leveling Book 4").
+        // "Book N" is the common comic/manhwa file naming (e.g. Yen Press "Lone Ascension Book 4").
         // The \b before the token keeps it from matching mid-word ("Cookbook 2", "Booklet 5").
         // Fraction capped at 2 digits: scene eBook names are fully dotted ("Vol.05.2017.Hybrid"),
         // and an unbounded fraction swallowed the year as "volume 5.2017".
@@ -48,14 +48,14 @@ namespace NzbDrone.Core.Parser
         // the stored series identity.
         private static readonly Regex ParentheticalRegex = new Regex(@"\s*\([^)]*\)", RegexOptions.Compiled);
 
-        // Leading square-bracket groups: "[Manga] Tokyo Ghoul v01", "[Group] Series v05". Usually
+        // Leading square-bracket groups: "[Manga] Kyoto Wraith v01", "[Group] Series v05". Usually
         // scene/scanlation tags to strip — but some series are literally named in brackets
-        // ("[Oshi No Ko] v13", "【OSHI NO KO】 v13"), so the contents are also kept as series
+        // ("[Hoshi No Uta] v13", "【HOSHI NO UTA】 v13"), so the contents are also kept as series
         // candidates (still subject to the exact normalized match against the searched series).
         private static readonly Regex LeadingBracketsRegex = new Regex(@"^\s*(?:\[(?<tag>[^\]]*)\]\s*)+", RegexOptions.Compiled);
 
         // Dual-title separators: Nyaa-style "Romaji / English" and "Romaji | English" headers
-        // ("Tensei Shitara Slime Datta Ken / That Time I Got Reincarnated as a Slime v01-28").
+        // ("Tensei Shitara Slime Datta Ken / That Time I Got Reborn as a Puddle v01-28").
         private static readonly Regex DualTitleSeparatorRegex = new Regex(@"\s+[/|]\s+", RegexOptions.Compiled);
 
         // Explicit chapter tokens in a FILE name: "Chapter 12", "Ch.12", "ch 012", "c001",
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Parser
         }
 
         // Parse a single volume number from arbitrary text (e.g. a book title like
-        // "Chainsaw Man Vol. 3"). Returns 0 if none. Ranges are intentionally ignored
+        // "Sawblade Man Vol. 3"). Returns 0 if none. Ranges are intentionally ignored
         // here — a library file or a book tag represents a single volume.
         public static double ParseSingleVolume(string text)
         {
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Parser
             return ParseSingleVolume(EditionVolumeTokens.Rewrite(text, editionLanguage));
         }
 
-        // Parse a library file name like "Chainsaw Man - Vol 001" (or "Chainsaw_Man_v01")
+        // Parse a library file name like "Sawblade Man - Vol 001" (or "Sawblade_Man_v01")
         // into its series name and single volume number. Returns false when no volume
         // token is present, so callers can leave non-manga files untouched.
         public static bool TryParseSeriesVolume(string fileName, out string series, out double volume)
@@ -217,8 +217,8 @@ namespace NzbDrone.Core.Parser
             normalized = Regex.Replace(normalized, @"(?<!\d)\.(?!\d)", " ");
 
             // Strip leading scene/format tags like "[Manga]" or a scanlation "[Group]" so they
-            // don't poison the series name — "[Manga] Tokyo Ghoul v01" must read as "Tokyo Ghoul",
-            // not "Manga Tokyo Ghoul" (which then fails to match the searched author).
+            // don't poison the series name — "[Manga] Kyoto Wraith v01" must read as "Kyoto Wraith",
+            // not "Manga Kyoto Wraith" (which then fails to match the searched author).
             normalized = LeadingBracketsRegex.Replace(normalized, "");
 
             // The series name is everything before the FIRST volume token, whichever kind
@@ -250,12 +250,12 @@ namespace NzbDrone.Core.Parser
 
         // Candidate series names for a volume-tokened release, for matching against a searched
         // series. Standard scene naming is "Series vN" so the series is BEFORE the token, but some
-        // releases lead with the token ("Vol 7 Dan da Dan", "Book 5 Tensura by Fuse") — there the
+        // releases lead with the token ("Vol 7 Zan za Zan", "Book 5 Tensura by Fuse") — there the
         // series is AFTER it. Return both so the matcher (which still requires an EXACT normalized
         // match against the series' name or a curated alias) can try each. The trailing "by Author"
         // attribution and any trailing (year)/[group] tags are stripped from the after-token form.
         // Each reading is expanded through ExpandDualTitles, and the contents of any leading
-        // bracket groups are tried last ("[Oshi No Ko] v13": the bracketed prefix IS the series).
+        // bracket groups are tried last ("[Hoshi No Uta] v13": the bracketed prefix IS the series).
         public static List<string> GetSeriesCandidates(string fileName)
         {
             var result = new List<string>();
@@ -310,7 +310,7 @@ namespace NzbDrone.Core.Parser
         }
 
         // A release's series text may carry two names — the Nyaa "Romaji / English" or
-        // "Romaji | English" header ("Kekkon suru tte, Hontou desu ka | 365 Days to the Wedding").
+        // "Romaji | English" header ("Kekkon suru tte, Hontou desu ka | 365 Days to the Harvest").
         // Return the text itself plus each half so the matcher can try every reading; each is
         // still an EXACT normalized match against the searched series, so a half can only match
         // the series it names.
@@ -471,7 +471,7 @@ namespace NzbDrone.Core.Parser
         }
 
         // True when the file name carries an explicit chapter token and NO volume token.
-        // Volume wins: "ReZERO...Chapter.4...v07.cbz" is a real volume whose series title
+        // Volume wins: "ReDAWN...Chapter.4...v07.cbz" is a real volume whose series title
         // contains "Chapter" and must return false. Bare-number files ("001.cbz") are
         // deliberately not chapter-patterned — ambiguous, they could be volumes.
         public static bool IsChapterOnlyFile(string fileName)
@@ -506,16 +506,16 @@ namespace NzbDrone.Core.Parser
         }
 
         // Strip publisher/format parentheticals from a series name so a release whose series
-        // reads "Mushoku Tensei: Jobless Reincarnation (Light Novel)" matches the library author
-        // "Mushoku Tensei: Jobless Reincarnation". Used for author attribution only.
+        // reads "Rokushin Tensa: Jobless Reincarnation (Light Novel)" matches the library author
+        // "Rokushin Tensa: Jobless Reincarnation". Used for author attribution only.
         public static string StripParentheticals(string text)
         {
             return text == null ? null : CleanSeries(ParentheticalRegex.Replace(text, " "));
         }
 
         // Scene eBook names may prefix the series with a DOT-joined publisher rather than a
-        // hyphen-joined one ("VIZ.Media.Jujutsu.Kaisen.Vol.30..."), so after dot->space
-        // normalization the parsed series reads "VIZ Media Jujutsu Kaisen" and the exact match
+        // hyphen-joined one ("VIZ.Media.Majutsu.Kaiten.Vol.30..."), so after dot->space
+        // normalization the parsed series reads "VIZ Media Majutsu Kaiten" and the exact match
         // fails. Only a KNOWN publisher may be shaved from the front: blindly dropping leading
         // words would let a prefix-extended sibling series ("Shin <Series>") match its base.
         // Longer names sort before their prefixes so "Seven Seas Entertainment" wins over
@@ -550,8 +550,8 @@ namespace NzbDrone.Core.Parser
         };
 
         // The cleaned series-name readings of a TOKENLESS release title ("That Time I Got
-        // Reincarnated as a Slime [Yen Press] [Stick]" -> "That Time I Got Reincarnated as a
-        // Slime"). Whole-series batches are named this way — the series IS the whole title, with
+        // Reborn as a Puddle [Yen Press] [Stick]" -> "That Time I Got Reborn as a
+        // Puddle"). Whole-series batches are named this way — the series IS the whole title, with
         // group/format tags around it. Dual titles yield both halves; the contents of leading
         // bracket groups come last. Empty for titles that carry a volume token (those go
         // through GetSeriesCandidates instead).

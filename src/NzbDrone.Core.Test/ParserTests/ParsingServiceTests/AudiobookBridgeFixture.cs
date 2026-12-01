@@ -27,30 +27,30 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _sao = new Author
             {
                 Id = 1,
-                CleanName = "swordartonline~ln",
+                CleanName = "bladearconline~ln",
                 AuthorMetadataId = 1,
-                Metadata = new AuthorMetadata { Name = "Sword Art Online", ForeignAuthorId = "local-sword-art-online~ln", Aliases = new List<string> { "SAO" } }
+                Metadata = new AuthorMetadata { Name = "Blade Arc Online", ForeignAuthorId = "local-blade-arc-online~ln", Aliases = new List<string> { "SAO" } }
             };
 
             _manga = new Author
             {
                 Id = 2,
-                CleanName = "swordartonline",
+                CleanName = "bladearconline",
                 AuthorMetadataId = 2,
-                Metadata = new AuthorMetadata { Name = "Sword Art Online", ForeignAuthorId = "local-sword-art-online", Aliases = new List<string>() }
+                Metadata = new AuthorMetadata { Name = "Blade Arc Online", ForeignAuthorId = "local-blade-arc-online", Aliases = new List<string>() }
             };
 
             _volumes = new List<Book>
             {
-                Volume(20, "Moon Cradle", "Sword Art Online 20: Moon Cradle"),
-                Volume(21, "Unital Ring I", "Sword Art Online 21: Unital Ring I"),
-                Volume(22, "Unital Ring II", "Sword Art Online 22: Unital Ring II")
+                Volume(20, "Moon Cradle", "Blade Arc Online 20: Moon Cradle"),
+                Volume(21, "Unital Ring I", "Blade Arc Online 21: Unital Ring I"),
+                Volume(22, "Unital Ring II", "Blade Arc Online 22: Unital Ring II")
             };
 
             // The live shape: an entry's CleanName carries the library suffix, so GetAuthor resolves
             // the bridge's AuthorName by a per-library name lookup, not by the criteria shortcut.
             Mocker.GetMock<IAuthorService>()
-                .Setup(s => s.FindByName("Sword Art Online", LibraryType.LightNovel))
+                .Setup(s => s.FindByName("Blade Arc Online", LibraryType.LightNovel))
                 .Returns(_sao);
 
             Mocker.GetMock<IBookService>()
@@ -63,8 +63,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             var book = new Book
             {
                 Id = (int)number,
-                Title = $"Sword Art Online Vol. {number}",
-                ForeignBookId = $"local-sword-art-online~ln-v{number}",
+                Title = $"Blade Arc Online Vol. {number}",
+                ForeignBookId = $"local-blade-arc-online~ln-v{number}",
                 VolumeNumber = number,
                 Subtitle = subtitle,
                 AuthorMetadataId = 1
@@ -84,14 +84,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             return new AuthorSearchCriteria { Author = author, Books = _volumes, MediaType = mediaType };
         }
 
-        [TestCase("Unital Ring I (Sword Art Online 21) [M4B]")]
-        [TestCase("Sword Art Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]")]
+        [TestCase("Unital Ring I (Blade Arc Online 21) [M4B]")]
+        [TestCase("Blade Arc Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]")]
         public void should_bridge_an_audible_named_release_to_the_searched_volume(string title)
         {
             var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria(title, _sao, _volumes, MediaType.Audio);
 
             parsed.Should().NotBeNull();
-            parsed.AuthorName.Should().Be("Sword Art Online");
+            parsed.AuthorName.Should().Be("Blade Arc Online");
             parsed.VolumeNumber.Should().Be(21);
             parsed.ReleaseTitle.Should().Be(title);
 
@@ -106,7 +106,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_bridge_the_next_volume_whose_subtitle_extends_the_first()
         {
-            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Unital Ring II (Sword Art Online 22) [M4B]", _sao, _volumes, MediaType.Audio);
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Unital Ring II (Blade Arc Online 22) [M4B]", _sao, _volumes, MediaType.Audio);
 
             parsed.Should().NotBeNull();
             parsed.VolumeNumber.Should().Be(22);
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void volume_tokened_release_still_takes_the_volume_bridge()
         {
             // The manga search bridge runs first and sets no ReleaseTitle; the audiobook bridge never sees it.
-            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Sword Art Online Vol. 21 - Unital Ring I [M4B]", _sao, _volumes, MediaType.Audio);
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Blade Arc Online Vol. 21 - Unital Ring I [M4B]", _sao, _volumes, MediaType.Audio);
 
             parsed.Should().NotBeNull();
             parsed.VolumeNumber.Should().Be(21);
@@ -127,8 +127,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Subject.Map(parsed, Criteria(_sao, MediaType.Audio)).Books.Single().VolumeNumber.Should().Be(21);
         }
 
-        [TestCase("Unital Ring I (Sword Art Online 21) [M4B]")]
-        [TestCase("Sword Art Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]")]
+        [TestCase("Unital Ring I (Blade Arc Online 21) [M4B]")]
+        [TestCase("Blade Arc Online 21 - Unital Ring I by Reki Kawahara [ENG / M4B]")]
         public void manga_author_gets_the_result_it_got_before(string title)
         {
             // D7: the same call for a manga entry is byte-identical to the call without a media type.
@@ -144,8 +144,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         // still holds: an EPUB search and an untyped one get the SAME result, and only an Audio
         // search takes the audiobook bridge. (The former "VolumeNumber is null" assertion was the
         // pre-T2 behaviour of the ebook path, not the invariant.)
-        [TestCase("Unital Ring I (Sword Art Online 21) [EPUB]")]
-        [TestCase("Sword Art Online 21 - Unital Ring I by Reki Kawahara [ENG / EPUB]")]
+        [TestCase("Unital Ring I (Blade Arc Online 21) [EPUB]")]
+        [TestCase("Blade Arc Online 21 - Unital Ring I by Reki Kawahara [ENG / EPUB]")]
         public void ebook_search_and_untyped_search_agree(string title)
         {
             var before = Parser.Parser.ParseBookTitleWithSearchCriteria(title, _sao, _volumes);

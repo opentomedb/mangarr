@@ -53,15 +53,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void find_by_title_matches_alias_case_insensitively()
         {
-            Subject.FindSeriesByTitle("chainsaw man").GcdSeriesId.Should().Be(154385);
+            Subject.FindSeriesByTitle("sawblade man").GcdSeriesId.Should().Be(154385);
         }
 
         [Test]
         public void find_by_title_matches_via_normalized_alias()
         {
-            // A folder-derived query ("Demon Slayer Kimetsu No Yaiba") resolves to the punctuated
-            // GCD name ("Demon Slayer: Kimetsu no Yaiba") via the stored normalized alias.
-            Subject.FindSeriesByTitle("Demon Slayer Kimetsu No Yaiba").GcdSeriesId.Should().Be(99);
+            // A folder-derived query ("Fiend Hunter Kimetsu No Yaiba") resolves to the punctuated
+            // GCD name ("Fiend Hunter: Kimetsu no Yaiba") via the stored normalized alias.
+            Subject.FindSeriesByTitle("Fiend Hunter Kimetsu No Yaiba").GcdSeriesId.Should().Be(99);
         }
 
         [Test]
@@ -90,7 +90,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void get_aliases_returns_the_line_s_alias_rows_in_stored_order()
         {
-            Subject.GetAliases(99).Should().Equal("Demon Slayer: Kimetsu no Yaiba", "demon slayer kimetsu no yaiba");
+            Subject.GetAliases(99).Should().Equal("Fiend Hunter: Kimetsu no Yaiba", "fiend hunter kimetsu no yaiba");
         }
 
         [Test]
@@ -114,10 +114,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void find_by_title_prefers_exactly_named_line_over_alias_only_spinoff()
         {
-            // "Attack on Titan" is an alias of the main line AND of the "Before the Fall" spin-off
-            // (a work's titles fan out to its lines). The line NAMED "Attack on Titan" must win even
+            // "Charge on Giant" is an alias of the main line AND of the "Before the Fall" spin-off
+            // (a work's titles fan out to its lines). The line NAMED "Charge on Giant" must win even
             // though the spin-off is not flagged omnibus and the main line is.
-            var series = Subject.FindSeriesByTitle("attack on titan");
+            var series = Subject.FindSeriesByTitle("charge on giant");
 
             series.Should().NotBeNull();
             series.GcdSeriesId.Should().Be(1001);
@@ -127,9 +127,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void find_by_title_prefers_manga_over_light_novel_of_same_name()
         {
-            // Two English lines both named "Tokyo Ghoul": the 14-volume manga and a 3-volume light
+            // Two English lines both named "Kyoto Wraith": the 14-volume manga and a 3-volume light
             // novel. Medium decides, not volume count and not the omnibus flag.
-            var series = Subject.FindSeriesByTitle("Tokyo Ghoul");
+            var series = Subject.FindSeriesByTitle("Kyoto Wraith");
 
             series.Should().NotBeNull();
             series.GcdSeriesId.Should().Be(2001);
@@ -141,11 +141,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void find_by_title_loads_author_when_the_column_exists()
         {
-            var novel = Subject.FindSeriesByTitle("Tokyo Ghoul", LibraryType.LightNovel);
+            var novel = Subject.FindSeriesByTitle("Kyoto Wraith", LibraryType.LightNovel);
 
             novel.GcdSeriesId.Should().Be(2002);
             novel.Author.Should().Be("Shin Towada");
-            Subject.FindSeriesByTitle("Tokyo Ghoul").Author.Should().BeNull();
+            Subject.FindSeriesByTitle("Kyoto Wraith").Author.Should().BeNull();
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                 .SetupGet(c => c.AppDataFolder)
                 .Returns(v1);
 
-            var series = Subject.FindSeriesByTitle("Tokyo Ghoul");
+            var series = Subject.FindSeriesByTitle("Kyoto Wraith");
 
             series.Should().NotBeNull();
             series.Author.Should().BeNull();
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void find_by_subtitle_resolves_franchise_prefixed_folder()
         {
-            var full = "Re:ZERO -Starting Life in Another World-, Chapter 1: A Day in the Capital";
+            var full = "Re:DAWN -Starting Life in Another World-, Chapter 1: A Day in the Capital";
 
             Subject.FindSeriesByTitle(full).Should().BeNull();
             Subject.FindSeriesBySubtitle(full).GcdSeriesId.Should().Be(3001);
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         {
             GivenAppData(GivenDisplayArtifact());
 
-            var arc = Subject.FindSeriesBySubtitle("Re:ZERO -Starting Life in Another World-, Chapter 1: A Day in the Capital");
+            var arc = Subject.FindSeriesBySubtitle("Re:DAWN -Starting Life in Another World-, Chapter 1: A Day in the Capital");
             arc.GcdSeriesId.Should().Be(3001);
             arc.DisplayAnilistId.Should().Be(85737);
             arc.DisplayAnilistVia.Should().Be("parent");
@@ -404,24 +404,24 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                     // id, name, language, omnibus, count, orig, medium, dated, main, author (2026-09-20 artifacts: the work's author)
                     new { Id = 25323, Name = "Naruto", Lang = "en", Omni = 0, Vc = 72, Orig = (int?)null, Medium = "manga", Dated = 72, Main = 1, Author = (string)null },
                     new { Id = 76512, Name = "Naruto (3-in-1 Edition)", Lang = "en", Omni = 1, Vc = 24, Orig = (int?)25323, Medium = "manga", Dated = 24, Main = 0, Author = (string)null },
-                    new { Id = 154385, Name = "Chainsaw Man", Lang = "en", Omni = 0, Vc = 24, Orig = (int?)null, Medium = "manga", Dated = 22, Main = 1, Author = (string)null },
-                    new { Id = 99, Name = "Demon Slayer: Kimetsu no Yaiba", Lang = "en", Omni = 0, Vc = 23, Orig = (int?)null, Medium = "manga", Dated = 23, Main = 1, Author = (string)null },
+                    new { Id = 154385, Name = "Sawblade Man", Lang = "en", Omni = 0, Vc = 24, Orig = (int?)null, Medium = "manga", Dated = 22, Main = 1, Author = (string)null },
+                    new { Id = 99, Name = "Fiend Hunter: Kimetsu no Yaiba", Lang = "en", Omni = 0, Vc = 23, Orig = (int?)null, Medium = "manga", Dated = 23, Main = 1, Author = (string)null },
 
                     // main line flagged omnibus (a real 2-in-1 run inside it) vs an un-flagged spin-off
-                    new { Id = 1001, Name = "Attack on Titan", Lang = "en", Omni = 1, Vc = 34, Orig = (int?)null, Medium = "manga", Dated = 34, Main = 1, Author = (string)null },
-                    new { Id = 1002, Name = "Attack on Titan (Before the Fall)", Lang = "en", Omni = 0, Vc = 17, Orig = (int?)null, Medium = "manga", Dated = 17, Main = 0, Author = (string)null },
-                    new { Id = 1003, Name = "Attack on Titan", Lang = "ja", Omni = 0, Vc = 34, Orig = (int?)null, Medium = "manga", Dated = 34, Main = 1, Author = (string)null },
+                    new { Id = 1001, Name = "Charge on Giant", Lang = "en", Omni = 1, Vc = 34, Orig = (int?)null, Medium = "manga", Dated = 34, Main = 1, Author = (string)null },
+                    new { Id = 1002, Name = "Charge on Giant (Before the Fall)", Lang = "en", Omni = 0, Vc = 17, Orig = (int?)null, Medium = "manga", Dated = 17, Main = 0, Author = (string)null },
+                    new { Id = 1003, Name = "Charge on Giant", Lang = "ja", Omni = 0, Vc = 34, Orig = (int?)null, Medium = "manga", Dated = 34, Main = 1, Author = (string)null },
 
                     // same name, manga vs light novel
-                    new { Id = 2001, Name = "Tokyo Ghoul", Lang = "en", Omni = 1, Vc = 14, Orig = (int?)null, Medium = "manga", Dated = 14, Main = 1, Author = (string)null },
-                    new { Id = 2002, Name = "Tokyo Ghoul", Lang = "en", Omni = 0, Vc = 3, Orig = (int?)null, Medium = "light_novel", Dated = 3, Main = 1, Author = (string)"Shin Towada" },
-                    new { Id = 2003, Name = "Tokyo Ghoul:re", Lang = "en", Omni = 0, Vc = 16, Orig = (int?)null, Medium = "manga", Dated = 16, Main = 0, Author = (string)null },
+                    new { Id = 2001, Name = "Kyoto Wraith", Lang = "en", Omni = 1, Vc = 14, Orig = (int?)null, Medium = "manga", Dated = 14, Main = 1, Author = (string)null },
+                    new { Id = 2002, Name = "Kyoto Wraith", Lang = "en", Omni = 0, Vc = 3, Orig = (int?)null, Medium = "light_novel", Dated = 3, Main = 1, Author = (string)"Shin Towada" },
+                    new { Id = 2003, Name = "Kyoto Wraith:re", Lang = "en", Omni = 0, Vc = 16, Orig = (int?)null, Medium = "manga", Dated = 16, Main = 0, Author = (string)null },
 
                     // Japanese-only work
                     new { Id = 4001, Name = "Kingdom", Lang = "ja", Omni = 0, Vc = 70, Orig = (int?)null, Medium = "manga", Dated = 70, Main = 1, Author = (string)null },
 
                     // franchise arc reachable only by its arc title
-                    new { Id = 3001, Name = "Re:Zero (A Day in the Capital)", Lang = "en", Omni = 0, Vc = 2, Orig = (int?)null, Medium = "manga", Dated = 2, Main = 0, Author = (string)null },
+                    new { Id = 3001, Name = "Re:Dawn (A Day in the Capital)", Lang = "en", Omni = 0, Vc = 2, Orig = (int?)null, Medium = "manga", Dated = 2, Main = 0, Author = (string)null },
                 };
 
                 if (optionalColumns)
@@ -441,7 +441,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
 
                 if (displayColumns)
                 {
-                    // The Re:Zero arc line has no AniList entry of its own; its parent work's stands in.
+                    // The Re:Dawn arc line has no AniList entry of its own; its parent work's stands in.
                     conn.Execute("UPDATE series SET display_anilist_id = 85737, display_anilist_via = 'parent' WHERE gcd_series_id = 3001");
                 }
 
@@ -452,7 +452,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                     {
                         new { Series = 76512, Num = 1, Title = "Naruto 3-in-1 Vol. 1", Date = (string)null, Isbn = (string)null, Pages = (int?)null, Comp = "[1,2,3]" },
                         new { Series = 76512, Num = 24, Title = "Naruto 3-in-1 Vol. 24", Date = (string)null, Isbn = (string)null, Pages = (int?)null, Comp = "[70,71,72]" },
-                        new { Series = 154385, Num = 1, Title = "Chainsaw Man, Vol. 1", Date = "2020-10-06", Isbn = "9781974709939", Pages = (int?)192, Comp = (string)null }
+                        new { Series = 154385, Num = 1, Title = "Sawblade Man, Vol. 1", Date = "2020-10-06", Isbn = "9781974709939", Pages = (int?)192, Comp = (string)null }
                     });
 
                 if (optionalColumns)
@@ -466,19 +466,19 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
                     {
                         new { Id = 25323, Alias = "Naruto" },
                         new { Id = 76512, Alias = "Naruto" },
-                        new { Id = 154385, Alias = "Chainsaw Man" },
-                        new { Id = 99, Alias = "Demon Slayer: Kimetsu no Yaiba" },
-                        new { Id = 99, Alias = "demon slayer kimetsu no yaiba" },
-                        new { Id = 1001, Alias = "attack on titan" },
-                        new { Id = 1002, Alias = "attack on titan" },
-                        new { Id = 1002, Alias = "attack on titan before the fall" },
-                        new { Id = 1003, Alias = "attack on titan" },
-                        new { Id = 2001, Alias = "tokyo ghoul" },
-                        new { Id = 2002, Alias = "tokyo ghoul" },
-                        new { Id = 2003, Alias = "tokyo ghoul re" },
+                        new { Id = 154385, Alias = "Sawblade Man" },
+                        new { Id = 99, Alias = "Fiend Hunter: Kimetsu no Yaiba" },
+                        new { Id = 99, Alias = "fiend hunter kimetsu no yaiba" },
+                        new { Id = 1001, Alias = "charge on giant" },
+                        new { Id = 1002, Alias = "charge on giant" },
+                        new { Id = 1002, Alias = "charge on giant before the fall" },
+                        new { Id = 1003, Alias = "charge on giant" },
+                        new { Id = 2001, Alias = "kyoto wraith" },
+                        new { Id = 2002, Alias = "kyoto wraith" },
+                        new { Id = 2003, Alias = "kyoto wraith re" },
                         new { Id = 4001, Alias = "kingdom" },
                         new { Id = 3001, Alias = "a day in the capital" },
-                        new { Id = 3001, Alias = "re zero a day in the capital" }
+                        new { Id = 3001, Alias = "re dawn a day in the capital" }
                     });
             }
         }

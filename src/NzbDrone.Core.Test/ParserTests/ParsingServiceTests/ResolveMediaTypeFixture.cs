@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     [TestFixture]
     public class ResolveMediaTypeFixture : CoreTest<ParsingService>
     {
-        private static Author Manga() => new Author { Id = 1, Name = "Dandadan", CleanName = "dandadan", AuthorMetadataId = 1, Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+        private static Author Manga() => new Author { Id = 1, Name = "Zanzazan", CleanName = "zanzazan", AuthorMetadataId = 1, Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
         private static Author LightNovel() => new Author { Id = 2, Name = "Overlord", CleanName = "overlord", AuthorMetadataId = 2, Metadata = new AuthorMetadata { Name = "Overlord", ForeignAuthorId = "local-overlord~ln" } };
 
         private static ParsedBookInfo Parsed(Quality quality)
@@ -59,9 +59,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         // D1 (2026-09-18): inside the light-novel search branch, manga wording in the release name
-        // ("Yen.Press-The.Eminence.In.Shadow.Vol.06.Manga...Comic.eBook") resolves to Archive, which
+        // ("Yen.Press-The.Eminence.In.Twilight.Vol.06.Manga...Comic.eBook") resolves to Archive, which
         // the media-type spec rejects for a light novel, instead of following the search.
-        private const string MangaNamedRelease = "Yen.Press-The.Eminence.In.Shadow.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook";
+        private const string MangaNamedRelease = "Yen.Press-The.Eminence.In.Twilight.Vol.06.Manga.2022.Hybrid.Comic.eBook-BitBook";
 
         [Test]
         public void manga_wording_in_an_unknown_release_is_archive_for_a_light_novel_search()
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void unknown_release_without_manga_wording_still_follows_a_light_novel_search()
         {
-            var title = "The Eminence in Shadow v01-06 [Yen Press] [Stick]";
+            var title = "The Eminence in Twilight v01-06 [Yen Press] [Stick]";
 
             ParsingService.ResolveMediaType(Parsed(Quality.Unknown), LightNovel(), new BookSearchCriteria { MediaType = MediaType.Ebook }, title).Should().Be(MediaType.Ebook);
             ParsingService.ResolveMediaType(Parsed(Quality.Unknown), LightNovel(), new AuthorSearchCriteria { MediaType = MediaType.Audio }, title).Should().Be(MediaType.Audio);
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             ParsingService.ResolveMediaType(Parsed(Quality.Unknown), Manga(), null, MangaNamedRelease).Should().Be(expected);
             ParsingService.ResolveMediaType(Parsed(Quality.Unknown), Manga(), new BookSearchCriteria { MediaType = MediaType.Ebook }, MangaNamedRelease).Should().Be(expected);
-            ParsingService.ResolveMediaType(Parsed(Quality.Unknown), Manga(), new AuthorSearchCriteria { MediaType = MediaType.Audio }, "Dandadan Vol. 5 (Light Novel)").Should().Be(expected);
+            ParsingService.ResolveMediaType(Parsed(Quality.Unknown), Manga(), new AuthorSearchCriteria { MediaType = MediaType.Audio }, "Zanzazan Vol. 5 (Light Novel)").Should().Be(expected);
         }
 
         [Test]
@@ -141,17 +141,17 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             return parsed;
         }
 
-        // 2026-09-21: "[Synthworks] Rascal Does Not Dream English Light Novels 1-15" (Nyaa, cats 7000)
+        // 2026-09-21: "[Synthworks] Scamp Does Not Sleep English Light Novels 1-15" (Nyaa, cats 7000)
         // was grabbed for a light-novel EPUB search as ARCHIVE, downloaded 15 EPUBs and was failed at
         // import ("only ebook files, which no monitored edition ... can hold"). The decision maker's
         // steps, in order, on that exact title.
         [Test]
         public void light_novel_epub_batch_with_plural_wording_types_as_ebook_for_an_epub_search()
         {
-            var title = "[Synthworks] Rascal Does Not Dream English Light Novels 1-15";
+            var title = "[Synthworks] Scamp Does Not Sleep English Light Novels 1-15";
             var categories = new List<int> { 7000, 117084 };
             var search = new BookSearchCriteria { MediaType = MediaType.Ebook };
-            var author = new Author { Id = 3, Name = "Rascal Does Not Dream", CleanName = "rascaldoesnotdream", AuthorMetadataId = 3, Metadata = new AuthorMetadata { Name = "Rascal Does Not Dream", ForeignAuthorId = "local-rascal-does-not-dream~ln" } };
+            var author = new Author { Id = 3, Name = "Scamp Does Not Sleep", CleanName = "scampdoesnotsleep", AuthorMetadataId = 3, Metadata = new AuthorMetadata { Name = "Scamp Does Not Sleep", ForeignAuthorId = "local-scamp-does-not-sleep~ln" } };
 
             var parsed = new ParsedBookInfo { Quality = QualityParser.ParseQuality(title) };
             var afterParse = parsed.Quality.Quality;
@@ -204,7 +204,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         // (a light-novel entry took two such single-volume and volume-range releases that way).
         [TestCase("Sample Series v03 (2022) (Digital) (danke-Empire)")]
         [TestCase("Sample Series v01-04 (2021-2023) (Digital) (danke-Empire)")]
-        [TestCase("Jujutsu Kaisen v25 (Digital) (LuCaZ)")]
+        [TestCase("Majutsu Kaiten v25 (Digital) (LuCaZ)")]
         public void digital_manga_volume_keeps_cbz_for_a_light_novel_author(string title)
         {
             var parsed = ParsedFromTitle(title);
@@ -277,7 +277,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void audio_search_result_from_a_book_only_category_without_audiobook_wording_grades_epub()
         {
-            var title = "Sentenced to Be a Hero v01-05 [Yen Press] [Stick]";
+            var title = "Condemned to Be a Hero v01-05 [Yen Press] [Stick]";
             var parsed = ParsedFromTitle(title);
             var audioSearch = new AuthorSearchCriteria { MediaType = MediaType.Audio };
             var bookCategories = new List<int> { 7000, 117084 };
@@ -404,7 +404,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void pdf_release_keeps_the_manga_pdf_for_a_manga_author()
         {
-            var title = "Dandadan v05 [PDF]";
+            var title = "Zanzazan v05 [PDF]";
             var parsed = ParsedPdf(title);
 
             ParsingService.RegradeForLibrary(parsed, title, Manga(), null, null).Should().BeFalse();

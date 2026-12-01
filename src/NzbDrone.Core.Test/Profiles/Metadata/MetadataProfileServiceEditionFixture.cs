@@ -26,12 +26,12 @@ namespace NzbDrone.Core.Test.Profiles.Metadata
 
         private static Author SeriesWithEdition(string editionLanguage, string editionIso3)
         {
-            var edition = new Edition { ForeignEditionId = "local-attack-on-titan-v1-ed", Title = "x Tome 1", Language = editionIso3, PageCount = 0, Isbn13 = "9782811611699" };
-            var book = new Book { ForeignBookId = "local-attack-on-titan-v1", Title = "x Tome 1", Editions = new List<Edition> { edition }, ReleaseDate = new System.DateTime(2013, 6, 5), Ratings = new Ratings { Votes = 1000, Value = 4 } };
+            var edition = new Edition { ForeignEditionId = "local-charge-on-giant-v1-ed", Title = "x Tome 1", Language = editionIso3, PageCount = 0, Isbn13 = "9782811611699" };
+            var book = new Book { ForeignBookId = "local-charge-on-giant-v1", Title = "x Tome 1", Editions = new List<Edition> { edition }, ReleaseDate = new System.DateTime(2013, 6, 5), Ratings = new Ratings { Votes = 1000, Value = 4 } };
 
             return new Author
             {
-                Metadata = new AuthorMetadata { ForeignAuthorId = "local-attack-on-titan", Name = "x", EditionLanguage = editionLanguage },
+                Metadata = new AuthorMetadata { ForeignAuthorId = "local-charge-on-giant", Name = "x", EditionLanguage = editionLanguage },
                 Books = new List<Book> { book },
                 Series = new List<Series>()
             };
@@ -41,13 +41,13 @@ namespace NzbDrone.Core.Test.Profiles.Metadata
         // English audiobook, D8).
         private static Author FrenchNovel()
         {
-            var ebook = new Edition { ForeignEditionId = "local-sword-art-online~ln-v1-ed", Title = "x Tome 1", Language = "fra", MediaType = MediaType.Ebook, Isbn13 = "9782811611699" };
-            var audio = new Edition { ForeignEditionId = "local-sword-art-online~ln-v1-audio-ed", Title = "x Tome 1", Language = "eng", MediaType = MediaType.Audio, Isbn13 = "9782811611699" };
-            var book = new Book { ForeignBookId = "local-sword-art-online~ln-v1", Title = "x Tome 1", Editions = new List<Edition> { ebook, audio }, ReleaseDate = new System.DateTime(2013, 6, 5), Ratings = new Ratings { Votes = 1000, Value = 4 } };
+            var ebook = new Edition { ForeignEditionId = "local-blade-arc-online~ln-v1-ed", Title = "x Tome 1", Language = "fra", MediaType = MediaType.Ebook, Isbn13 = "9782811611699" };
+            var audio = new Edition { ForeignEditionId = "local-blade-arc-online~ln-v1-audio-ed", Title = "x Tome 1", Language = "eng", MediaType = MediaType.Audio, Isbn13 = "9782811611699" };
+            var book = new Book { ForeignBookId = "local-blade-arc-online~ln-v1", Title = "x Tome 1", Editions = new List<Edition> { ebook, audio }, ReleaseDate = new System.DateTime(2013, 6, 5), Ratings = new Ratings { Votes = 1000, Value = 4 } };
 
             return new Author
             {
-                Metadata = new AuthorMetadata { ForeignAuthorId = "local-sword-art-online~ln", Name = "x", EditionLanguage = "fr" },
+                Metadata = new AuthorMetadata { ForeignAuthorId = "local-blade-arc-online~ln", Name = "x", EditionLanguage = "fr" },
                 Books = new List<Book> { book },
                 Series = new List<Series>()
             };

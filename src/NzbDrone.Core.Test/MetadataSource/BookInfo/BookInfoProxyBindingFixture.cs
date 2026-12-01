@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
     [TestFixture]
     public class BookInfoProxyBindingFixture : CoreTest<BookInfoProxy>
     {
-        private const string MangaId = "local-mushoku-tensei-jobless-reincarnation";
+        private const string MangaId = "local-rokushin-tensa-jobless-reincarnation";
 
         // A stored entry with the presentation an earlier bound refresh wrote.
         private static Author Stored(int? anilistId)
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                 Metadata = new AuthorMetadata
                 {
                     ForeignAuthorId = MangaId,
-                    Name = "Mushoku Tensei",
+                    Name = "Rokushin Tensa",
                     AniListId = anilistId,
                     Overview = "Stored overview.",
                     Status = AuthorStatusType.Ended,
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                   .Setup(s => s.GetSeries(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<LibraryType>(), It.IsAny<int?>(), It.IsAny<string>()))
                   .Returns(new MangaSeriesMetadata
                   {
-                      DisplayName = "Mushoku Tensei: Jobless Reincarnation",
+                      DisplayName = "Rokushin Tensa: Jobless Reincarnation",
                       VolumeCount = 1,
                       OriginTotal = 24,
                       Overview = overview,
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
                       PosterSource = coverUrl == null ? "none" : "anilist",
                       PosterFellBackOnMiss = posterFellBackOnMiss,
                       DisplayFetchFailed = displayFetchFailed,
-                      AltTitles = new List<string> { "Mushoku Tensei: Isekai Ittara Honki Dasu" },
+                      AltTitles = new List<string> { "Rokushin Tensa: Isekai Ittara Honki Dasu" },
                       AniListId = anilistId,
                       MatchedVia = via,
                       Volumes = new List<MangaVolumeMetadata> { new MangaVolumeMetadata { VolumeNumber = 1 } }
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Subject.GetAuthorInfo(MangaId);
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Mushoku Tensei", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 85564, "Mushoku Tensei Jobless Reincarnation"), Times.Once());
+                  .Verify(s => s.GetSeries("Rokushin Tensa", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 85564, "Rokushin Tensa Jobless Reincarnation"), Times.Once());
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             Subject.GetAuthorInfo(MangaId);
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Mushoku Tensei Jobless Reincarnation", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, null, "Mushoku Tensei Jobless Reincarnation"), Times.Once());
+                  .Verify(s => s.GetSeries("Rokushin Tensa Jobless Reincarnation", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, null, "Rokushin Tensa Jobless Reincarnation"), Times.Once());
         }
 
         [Test]
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             author.Metadata.Value.AniListId.Should().Be(30598);
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(s => s.GetSeries("Mushoku Tensei", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 85564, "Mushoku Tensei Jobless Reincarnation"), Times.Once());
+                  .Verify(s => s.GetSeries("Rokushin Tensa", It.IsAny<int>(), It.IsAny<bool>(), LibraryType.Manga, 85564, "Rokushin Tensa Jobless Reincarnation"), Times.Once());
         }
 
         [Test]
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             meta.AniListId.Should().BeNull();
             meta.Overview.Should().Be("Rudeus starts over.");
             meta.Images.Should().ContainSingle(i => i.Url == "https://s4.anilist.co/bx85564.jpg");
-            meta.Aliases.Should().Equal("Mushoku Tensei: Isekai Ittara Honki Dasu");
+            meta.Aliases.Should().Equal("Rokushin Tensa: Isekai Ittara Honki Dasu");
             meta.TotalVolumes.Should().Be(24);
             meta.Ratings.Value.Should().Be(0m);
         }
@@ -241,7 +241,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             // only the images: the rest of the presentation is this pass's (AniList resolved fine)
             meta.Overview.Should().Be("Rudeus starts over.");
-            meta.Aliases.Should().Equal("Mushoku Tensei: Jobless Reincarnation", "Mushoku Tensei: Isekai Ittara Honki Dasu");
+            meta.Aliases.Should().Equal("Rokushin Tensa: Jobless Reincarnation", "Rokushin Tensa: Isekai Ittara Honki Dasu");
         }
 
         [Test]
@@ -305,10 +305,10 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             var author = Subject.GetAuthorInfo(MangaId);
 
-            author.Name.Should().Be("Mushoku Tensei");
-            author.Metadata.Value.SortName.Should().Be("mushoku tensei");
-            author.CleanName.Should().Be("mushokutensei");
-            author.Books.Value.First().Title.Should().Be("Mushoku Tensei Vol. 1");
+            author.Name.Should().Be("Rokushin Tensa");
+            author.Metadata.Value.SortName.Should().Be("rokushin tensa");
+            author.CleanName.Should().Be("rokushintensa");
+            author.Books.Value.First().Title.Should().Be("Rokushin Tensa Vol. 1");
         }
 
         [Test]
@@ -323,7 +323,7 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
             meta.Images.Should().ContainSingle(i => i.Url == "https://s4.anilist.co/bx85564.jpg");
 
             // the kept stored name is shorter than AniList's: AniList's title leads the aliases (2026-10-17)
-            meta.Aliases.Should().Equal("Mushoku Tensei: Jobless Reincarnation", "Mushoku Tensei: Isekai Ittara Honki Dasu");
+            meta.Aliases.Should().Equal("Rokushin Tensa: Jobless Reincarnation", "Rokushin Tensa: Isekai Ittara Honki Dasu");
             meta.TotalVolumes.Should().Be(24);
         }
 
@@ -337,16 +337,16 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             var author = Subject.GetAuthorInfo(MangaId);
 
-            author.Name.Should().Be("Mushoku Tensei: Jobless Reincarnation");
-            author.CleanName.Should().Be("mushokutenseijoblessreincarnation");
+            author.Name.Should().Be("Rokushin Tensa: Jobless Reincarnation");
+            author.CleanName.Should().Be("rokushintensajoblessreincarnation");
         }
 
         [Test]
         public void display_name_from_id_is_the_title_cased_slug()
         {
-            BookInfoProxy.DisplayName("local-rezero-starting-life-in-another-world-chapter-4-the-sanctuary-and-the-witch-of-greed")
-                .Should().Be("Rezero Starting Life In Another World Chapter 4 The Sanctuary And The Witch Of Greed");
-            BookInfoProxy.DisplayName("local-sword-art-online~ln").Should().Be("Sword Art Online");
+            BookInfoProxy.DisplayName("local-redawn-starting-life-in-another-world-chapter-4-the-sanctuary-and-the-witch-of-greed")
+                .Should().Be("Redawn Starting Life In Another World Chapter 4 The Sanctuary And The Witch Of Greed");
+            BookInfoProxy.DisplayName("local-blade-arc-online~ln").Should().Be("Blade Arc Online");
         }
     }
 }

@@ -4,7 +4,7 @@ using NzbDrone.Common.Extensions;
 namespace NzbDrone.Core.MetadataSource.Manga
 {
     // Query-side punctuation normalisation for the live sources (D2). AniList's search returns
-    // ZERO candidates for a typographic apostrophe ("Let’s Do It Already!" in the 2026-09-15
+    // ZERO candidates for a typographic apostrophe ("Let’s Try It Already!" in the 2026-09-15
     // audit), so the stored (curated) name is folded to ASCII punctuation before it is sent.
     // Only the QUERY changes: TitleMatcher still compares alphanumerics only, so a candidate
     // titled with the curly form still equals the folded query. Since 2026-09-24 the query is

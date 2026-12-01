@@ -4,7 +4,7 @@ import translate from 'Utilities/String/translate';
 // already shows -- "Vol. 1", or "Vol. 1: <subtitle>" for a light novel whose one display title
 // (LightNovelTitles.Display) carries one. Full-title subtitles (2026-09-24): the subtitle is the
 // API's displaySubtitle (LightNovelTitles.DisplaySubtitleOf, the junk-filtered one calibre and
-// Audiobookshelf show, which may be a whole title such as "Rascal Does Not Dream of Petite Devil
+// Audiobookshelf show, which may be a whole title such as "Scamp Does Not Sleep of Petite Devil
 // Kohai"); "" = a light novel with no subtitle ("Vol. N"). The API drops null fields, so a
 // missing displaySubtitle falls back to reading the subtitle out of a "<series>: <subtitle>
 // (Vol. N)" display title, as before; any other shape reads "Vol. N". No volume number keeps

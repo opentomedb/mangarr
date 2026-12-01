@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.ParserTests
             return new Author { Metadata = new AuthorMetadata { Name = name, EditionLanguage = edition, Aliases = new List<string>(aliases) } };
         }
 
-        private static readonly Author French = Series("L'Attaque des Titans", "fr", "Shingeki no Kyojin", "Attack on Titan");
+        private static readonly Author French = Series("L'Attaque des Titans", "fr", "Shingeki no Kyojin", "Charge on Giant");
 
         // Preferred Edition (2026-09-24): the volumes a French series holds, so the fuzzy author/book path below the bridges runs too.
         private static List<Book> FrenchBooks()
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("L'Attaque des Titans - Tome 5 [FR]", 5)]
         [TestCase("L.Attaque.des.Titans.T05.FRENCH.CBZ-GRP", 5)]
         [TestCase("Shingeki no Kyojin T05 [FR]", 5)]
-        [TestCase("Attack on Titan Tome 12 (Pika)", 12)]
+        [TestCase("Charge on Giant Tome 12 (Pika)", 12)]
         public void french_single_volumes(string title, double volume)
         {
             var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria(title, French, new List<Book>());
@@ -71,9 +71,9 @@ namespace NzbDrone.Core.Test.ParserTests
         public void an_english_named_release_resolves_through_the_anchor_name()
         {
             var french = Series("L'Attaque des Titans", "fr", "Shingeki no Kyojin");
-            french.Metadata.Value.AnchorName = "Attack on Titan";
+            french.Metadata.Value.AnchorName = "Charge on Giant";
 
-            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Attack on Titan T05 [FR]", french, new List<Book>());
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Charge on Giant T05 [FR]", french, new List<Book>());
 
             parsed.Should().NotBeNull();
             parsed.VolumeNumber.Should().Be(5);
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void a_series_whose_bound_line_is_collected_takes_marker_named_releases()
         {
-            var omnibusOnly = Series("L'Attaque des Titans", "fr", "Attack on Titan");
+            var omnibusOnly = Series("L'Attaque des Titans", "fr", "Charge on Giant");
             Parser.Parser.ParseBookTitleWithSearchCriteria("L'Attaque des Titans Tome 3 (Intégrale)", omnibusOnly, new List<Book>()).Should().BeNull();
 
             omnibusOnly.Metadata.Value.EditionCollected = true;
@@ -136,13 +136,13 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void another_series_with_the_token_is_still_rejected()
         {
-            Parser.Parser.ParseBookTitleWithSearchCriteria("Kaiju No. 8 T05", French, new List<Book>()).Should().BeNull();
+            Parser.Parser.ParseBookTitleWithSearchCriteria("Golem No. 8 T05", French, new List<Book>()).Should().BeNull();
         }
 
         [Test]
         public void german_and_japanese()
         {
-            var german = Series("Angriff auf Titan", "de", "Attack on Titan");
+            var german = Series("Angriff auf Titan", "de", "Charge on Giant");
             Parser.Parser.ParseBookTitleWithSearchCriteria("Angriff auf Titan Band 05", german, new List<Book>()).VolumeNumber.Should().Be(5);
 
             var pack = Parser.Parser.ParseBookTitleWithSearchCriteria("Angriff auf Titan Bände 1-3", german, new List<Book>());
@@ -153,7 +153,7 @@ namespace NzbDrone.Core.Test.ParserTests
             repeated.VolumeStart.Should().Be(1);
             repeated.VolumeEnd.Should().Be(5);
 
-            var japanese = Series("Shingeki no Kyojin", "ja", "進撃の巨人", "Attack on Titan");
+            var japanese = Series("Shingeki no Kyojin", "ja", "進撃の巨人", "Charge on Giant");
             Parser.Parser.ParseBookTitleWithSearchCriteria("進撃の巨人 5巻", japanese, new List<Book>()).VolumeNumber.Should().Be(5);
 
             var japanesePack = Parser.Parser.ParseBookTitleWithSearchCriteria("進撃の巨人 1-5巻", japanese, new List<Book>());

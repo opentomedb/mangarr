@@ -8,10 +8,10 @@ namespace NzbDrone.Core.MetadataSource.Manga
 {
     // Validates that a metadata-source search hit is actually the series that was searched for.
     // The live sources (AniList / MangaUpdates / MangaDex) rank fuzzily, and blindly taking the
-    // first hit for a subtitle-heavy query ("Re:ZERO ..., Chapter 3: Truth of Zero") attaches a
+    // first hit for a subtitle-heavy query ("Re:DAWN ..., Chapter 3: Truth of Zero") attaches a
     // WRONG series' volume count and status — worse than no data. Matching is normalized exact
-    // equality: punctuation, spacing and case differences are ignored, but "Black Clover" never
-    // matches "Black Clover Gaiden: Quartet Knights". Since 2026-09-24 the key is taken after
+    // equality: punctuation, spacing and case differences are ignored, but "Black Thistle" never
+    // matches "Black Thistle Gaiden: Quartet Knights". Since 2026-09-24 the key is taken after
     // TitleFold (OpenTome's fold()): an accent on a Latin letter and a numeric symbol are ignored
     // too ("Fushigi Yûgi" = "Fushigi Yugi", "Ranma ½" = "Ranma 1/2" = ranma12); kana voicing
     // marks, Hangul, CJK and Cyrillic still count.
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
 
         // Relaxed similarity for user-typed search queries: 1.0 on normalized exact equality,
         // else the best Dice coefficient over normalized word tokens across the candidate's
-        // titles. "apothecary diaries" scores 0.8 against "The Apothecary Diaries"; a candidate
+        // titles. "herbalist chronicles" scores 0.8 against "The Herbalist Chronicles"; a candidate
         // sharing no tokens scores 0. Callers must pick the HIGHEST-scoring candidate at or
         // above SearchFloor, not the first above it — provider relevance ranking routinely puts
         // a franchise spinoff above the main series ("...Slime: Trinity in Tempest" outranks

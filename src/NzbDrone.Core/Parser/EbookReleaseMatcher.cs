@@ -13,8 +13,8 @@ using NzbDrone.Core.MetadataSource.Manga;
 namespace NzbDrone.Core.Parser
 {
     // Light-novel ebook (2026-09-20, T2): usenet names an ebook after its WRITER -- "Reki.Kawahara.
-    // -.Sword.Art.Online-.Unital.Ring.I.21.(epub)", "TurtleMe - [The Beginning After the End 02] -
-    // New Heights (epub)", "Natsume.Akatsuki.-.[Konosuba-...World.07].-.110-Million.Bride.(epub)".
+    // -.Blade.Arc.Online-.Unital.Ring.I.21.(epub)", "TurtleMe - [The Dawn After the Dusk 02] -
+    // New Heights (epub)", "Natsume.Akatsuki.-.[SoraKiba-...World.07].-.110-Million.Bride.(epub)".
     // The series-name attribution refuses those (the release's "author" is the writer, not the
     // series) and neither volume bridge fires (no v/Vol token), so they died as Unknown Author.
     //
@@ -109,8 +109,8 @@ namespace NzbDrone.Core.Parser
             var writerRemoved = !string.Equals(stripped, spaced, StringComparison.Ordinal);
             var unwrapped = UnwrapSeriesBrackets(stripped, seriesKeys);
 
-            // Both readings of a parenthetical: dropped ("Sword Art Online 25 (retail) (epub)" ->
-            // the volume) and kept as text ("Unital Ring I (Sword Art Online 21)" -> the whole name).
+            // Both readings of a parenthetical: dropped ("Blade Arc Online 25 (retail) (epub)" ->
+            // the volume) and kept as text ("Unital Ring I (Blade Arc Online 21)" -> the whole name).
             var readings = new[] { false, true }
                 .Select(keep => keep ? Parentheses.Replace(unwrapped, " ") : Parenthetical.Replace(unwrapped, " "))
                 .ToList();
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Parser
         // starts with the writer ("Reki Kawahara", or the "Kawahara, Reki" spelling calibre uses)
         // followed by a separator, what follows it; otherwise the title unchanged. The separator is
         // what makes the boundary safe -- a writer name that merely opens the title ("Reki Kawahara
-        // Sword Art Online 21") is not a credit and is left alone.
+        // Blade Arc Online 21") is not a credit and is left alone.
         public static string StripWriter(string title, Author author)
         {
             var writer = author?.Metadata?.Value?.Writer;
@@ -221,7 +221,7 @@ namespace NzbDrone.Core.Parser
             return title;
         }
 
-        // A "[...]" group whose text names the series ("[The Beginning After the End 02]") IS the
+        // A "[...]" group whose text names the series ("[The Dawn After the Dusk 02]") IS the
         // title and is unwrapped to its text; every other group is a scene/publisher tag and is
         // dropped, as the audiobook matcher drops them.
         public static string UnwrapSeriesBrackets(string title, IEnumerable<string> seriesKeys)

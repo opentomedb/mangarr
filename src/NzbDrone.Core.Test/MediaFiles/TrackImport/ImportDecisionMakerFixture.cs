@@ -541,8 +541,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
         [Test]
         public void a_manga_pdf_keeps_the_manga_pdf_quality()
         {
-            var decisions = DecideWith(@"C:\Test\Unsorted\Dandadan - Vol 001.pdf".AsOsAgnostic(),
-                                       WithForeignId("local-dandadan"),
+            var decisions = DecideWith(@"C:\Test\Unsorted\Zanzazan - Vol 001.pdf".AsOsAgnostic(),
+                                       WithForeignId("local-zanzazan"),
                                        new QualityModel(Quality.PDF));
 
             decisions.Single().Item.Quality.Quality.Should().Be(Quality.PDF);
@@ -610,11 +610,11 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
             decisions.Single().Item.Quality.Quality.Should().Be(Quality.EbookPdf);
 
             // The manga twin: same shape, no ~ln suffix -- the real spec keeps it PDF/Archive.
-            var mangaAuthor = WithForeignId("local-dandadan");
+            var mangaAuthor = WithForeignId("local-zanzazan");
             var manga = new Book { Id = 8 };
             var archive = manga.WithEdition(MediaType.Archive, id: 81);
 
-            var mangaPath = @"C:\Test\Unsorted\Dandadan - Vol 001.pdf".AsOsAgnostic();
+            var mangaPath = @"C:\Test\Unsorted\Zanzazan - Vol 001.pdf".AsOsAgnostic();
             GivenAudioFiles(new List<string> { mangaPath });
 
             Mocker.GetMock<IAugmentingService>()

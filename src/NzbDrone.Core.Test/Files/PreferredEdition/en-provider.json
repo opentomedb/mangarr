@@ -1,10 +1,10 @@
 [
   {
-    "DisplayName": "Kaiju No. 8",
+    "DisplayName": "Golem No. 8",
     "Status": 0,
     "VolumeCount": 3,
     "OriginTotal": 3,
-    "Overview": "About Kaiju No. 8",
+    "Overview": "About Golem No. 8",
     "CoverUrl": "https://covers.openlibrary.org/b/id/1-L.jpg",
     "PosterSource": "opentome",
     "VolumeCoverUrl": "https://covers.openlibrary.org/b/id/1-L.jpg",
@@ -71,11 +71,11 @@
     ]
   },
   {
-    "DisplayName": "Sword Art Online",
+    "DisplayName": "Blade Arc Online",
     "Status": 0,
     "VolumeCount": 2,
     "OriginTotal": 2,
-    "Overview": "About Sword Art Online",
+    "Overview": "About Blade Arc Online",
     "CoverUrl": "https://books.google.com/books/content?id=x&printsec=frontcover&img=1&zoom=1&fife=w800",
     "PosterSource": "google-thumbnail",
     "VolumeCoverUrl": "https://books.google.com/books/content?id=x&printsec=frontcover&img=1&zoom=1&fife=w800",
@@ -125,11 +125,11 @@
     ]
   },
   {
-    "DisplayName": "Kaiju No. 8",
+    "DisplayName": "Golem No. 8",
     "Status": 0,
     "VolumeCount": 3,
     "OriginTotal": 3,
-    "Overview": "About Kaiju No. 8",
+    "Overview": "About Golem No. 8",
     "CoverUrl": "https://s4.anilist.co/bx1.jpg",
     "PosterSource": "anilist",
     "VolumeCoverUrl": "https://s4.anilist.co/bx1.jpg",

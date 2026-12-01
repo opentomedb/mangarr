@@ -63,7 +63,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
     // Local metadata pins: <appdata>/metadata/overrides.json maps a series name to per-volume
     // corrections that win over every provider and every plausibility guard — the instant
     // alternative to editing the metadata artifact generator and waiting for a release cycle.
-    // Shape: { "berserk": { "10": { "releaseDate": "2006-01-25", "pageCount": 240, "coverUrl": "https://..." } } }
+    // Shape: { "furor": { "10": { "releaseDate": "2006-01-25", "pageCount": 240, "coverUrl": "https://..." } } }
     // Dates are calendar dates (yyyy-MM-dd), stored as UTC like every other release date.
     public class MetadataOverridesService : IMetadataOverridesService
     {
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // Property names camelCase; DICTIONARY KEYS ARE LEFT ALONE. The app-wide
         // serializer uses CamelCasePropertyNamesContractResolver, whose naming strategy
         // also processes dictionary keys — writing a pin through it renamed the user's
-        // own series keys ("Berserk" -> "berserk", "Vinland Saga" -> "vinland Saga").
+        // own series keys ("Furor" -> "furor", "Fenland Saga" -> "fenland Saga").
         // Lookups are case-insensitive so nothing broke, which is exactly why it would
         // have gone unnoticed in a file people edit by hand.
         private static readonly JsonSerializerSettings WriteSettings = new JsonSerializerSettings

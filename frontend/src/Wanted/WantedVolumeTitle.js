@@ -5,7 +5,7 @@ import translate from 'Utilities/String/translate';
 import styles from './WantedVolumeTitle.css';
 
 // Both Wanted tables name the series in their first column, so the Volume column drops the repeat:
-// "Marriagetoxin | Marriagetoxin Vol. 14" reads "Marriagetoxin | Vol. 14". The volume number is the
+// "Weddingvenom | Weddingvenom Vol. 14" reads "Weddingvenom | Vol. 14". The volume number is the
 // reliable way to say that, so it is used whenever the volume has one (spelled as the placeholder
 // rows spell it). Stripping the series name off the title is the fallback for a volume that has no
 // number; a title that is not the series name followed by something -- a one-off entry, a title the

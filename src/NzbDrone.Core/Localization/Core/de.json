@@ -796,7 +796,7 @@
     "OnBookDelete": "Beim Löschen eines Bandes",
     "OnBookRetagHelpText": "Beim Neuschreiben der Tags eines Bandes",
     "RefreshBook": "Band aktualisieren",
-    "SearchBoxPlaceHolder": "z. B. Berserk, One Piece, Chainsaw Man",
+    "SearchBoxPlaceHolder": "z. B. One Piece, Naruto, Bleach",
     "SendMetadataToCalibre": "Metadaten an Calibre senden",
     "SeriesTotal": "Arcs ({0})",
     "SetReadarrTags": "{appName}-Tags festlegen",

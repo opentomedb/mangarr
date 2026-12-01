@@ -356,7 +356,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
         }
 
         // How unlike the page as drawn an image is: both at ~200 px in grayscale, mean absolute pixel
-        // difference 0-255, or -1 when either can't be read. Berserk 43 (2026-10-19): a page can be one
+        // difference 0-255, or -1 when either can't be read. Furor 43 (2026-10-19): a page can be one
         // JPEG plus lettering drawn as vector shapes, or a JPEG the page clips and covers -- pdfimages sees
         // only the JPEG. A page that matches its image scores ~9-15, those pages 30-60.
         public double PageDifference(string pdfPath, int pageNumber, string imagePath)

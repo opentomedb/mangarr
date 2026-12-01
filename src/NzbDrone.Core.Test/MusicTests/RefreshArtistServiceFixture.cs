@@ -170,9 +170,9 @@ namespace NzbDrone.Core.Test.MusicTests
         [Test]
         public void audible_identity_marks_a_light_novels_audio_available()
         {
-            // Rascal Does Not Dream (2026-09-21): Audible carried every volume, the entry still read
+            // Scamp Does Not Sleep (2026-09-21): Audible carried every volume, the entry still read
             // "not yet" because only an import ever set AudioAvailable.
-            _author.Metadata.Value.ForeignAuthorId = "local-rascal-does-not-dream~ln";
+            _author.Metadata.Value.ForeignAuthorId = "local-scamp-does-not-sleep~ln";
             _author.AudioAvailable = false;
 
             var newAuthorInfo = _author.JsonClone();

@@ -163,7 +163,7 @@ namespace NzbDrone.Core.Test.MusicTests
         [Test]
         public void a_new_manga_volume_is_inserted_monitored_without_reading_the_series_editions()
         {
-            GivenAuthor("local-dandadan");
+            GivenAuthor("local-zanzazan");
 
             var inserted = Refresh(NewVolume(3, MediaType.Archive));
 

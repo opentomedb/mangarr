@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Books
         // before a refresh has had the chance to clear the stored value itself.
         //
         // Full-title subtitles (2026-09-24): a subtitle that is the volume's whole title, opening with
-        // the series name (Subtitles.IsFullTitle: "Rascal Does Not Dream of Petite Devil Kohai"),
+        // the series name (Subtitles.IsFullTitle: "Scamp Does Not Sleep of Petite Devil Kohai"),
         // renders "<full title> (Vol. <n>)" -- never "<series>: <series> of ...".
         //
         // Preferred Edition (2026-09-24, D4): a non-English edition's label is its own ("Tome <n>",
@@ -110,8 +110,8 @@ namespace NzbDrone.Core.Books
         }
 
         // calibre title_sort (2026-09-23): "<series> <n>" with n's INTEGER part zero-padded to 4
-        // digits so a flat A-Z title-sort column follows volume order ("Sword Art Online 0001" sorts
-        // before "Sword Art Online 0011.5") -- any decimal part (a side-story volume) is kept as-is.
+        // digits so a flat A-Z title-sort column follows volume order ("Blade Arc Online 0001" sorts
+        // before "Blade Arc Online 0011.5") -- any decimal part (a side-story volume) is kept as-is.
         public static string SortTitle(string series, double volumeNumber)
         {
             var formatted = MangaVolumeParser.Format(volumeNumber);

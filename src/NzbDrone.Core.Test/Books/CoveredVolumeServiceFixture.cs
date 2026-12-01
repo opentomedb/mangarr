@@ -28,20 +28,20 @@ namespace NzbDrone.Core.Test.BookTests
     {
         private const int Sao = 10;
         private const int Overlord = 20;
-        private const int Berserk = 30;
+        private const int Furor = 30;
 
         private Author _sao;
         private Author _overlord;
-        private Author _berserk;
+        private Author _furor;
         private Dictionary<int, Book> _volumes;
         private MemoryTarget _log;
 
         [SetUp]
         public void Setup()
         {
-            _sao = AuthorNamed(Sao, "Sword Art Online", "local-sword-art-online~ln");
+            _sao = AuthorNamed(Sao, "Blade Arc Online", "local-blade-arc-online~ln");
             _overlord = AuthorNamed(Overlord, "Overlord", "local-overlord~ln");
-            _berserk = AuthorNamed(Berserk, "Berserk", "local-berserk");
+            _furor = AuthorNamed(Furor, "Furor", "local-furor");
             _volumes = Enumerable.Range(1, 4).ToDictionary(n => n, n => Volume(_sao, n));
 
             Mocker.GetMock<IMediaFileService>()
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Test.BookTests
             covered.CoveredSource.Should().Be(CoveredSources.Import);
             VerifyCoveredWrite(covered, Times.Once());
             VerifyBookEdited(_volumes[2], Times.Once());
-            _log.Logs.Should().Contain("Info|Import: Sword Art Online Vol. 2 audio covered by Vol. 1 (Aincrad)");
+            _log.Logs.Should().Contain("Info|Import: Blade Arc Online Vol. 2 audio covered by Vol. 1 (Aincrad)");
         }
 
         [Test]
@@ -252,8 +252,8 @@ namespace NzbDrone.Core.Test.BookTests
             VerifyCoveredWrite(byAudible, Times.Once());
             VerifyBookEdited(_volumes[2], Times.Once());
             VerifyBookEdited(_volumes[3], Times.Once());
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 2 (covering Vol. 1 file deleted)");
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 3 (covering Vol. 1 file deleted)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 2 (covering Vol. 1 file deleted)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 3 (covering Vol. 1 file deleted)");
         }
 
         [Test]
@@ -304,9 +304,9 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void deleting_a_manga_book_never_looks_up_marks()
         {
-            var berserkVol1 = Volume(_berserk, 1);
+            var furorVol1 = Volume(_furor, 1);
 
-            Subject.Handle(new BookDeletedEvent(berserkVol1, true, false));
+            Subject.Handle(new BookDeletedEvent(furorVol1, true, false));
 
             Mocker.GetMock<IEditionRepository>().Verify(v => v.GetCoveredBy(It.IsAny<int>(), It.IsAny<double>()), Times.Never());
         }
@@ -348,7 +348,7 @@ namespace NzbDrone.Core.Test.BookTests
             covered.CoveredSource.Should().BeNull();
             VerifyCoveredWrite(covered, Times.Once());
             VerifyBookEdited(_volumes[2], Times.Once());
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 2 (covering Vol. 1 unmonitored)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 2 (covering Vol. 1 unmonitored)");
         }
 
         [Test]
@@ -392,7 +392,7 @@ namespace NzbDrone.Core.Test.BookTests
             covered.CoveredByVolume.Should().BeNull();
             covered.CoveredSource.Should().BeNull();
             VerifyCoveredWrite(covered, Times.Once());
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 2 (covering Vol. 1 file deleted)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 2 (covering Vol. 1 file deleted)");
         }
 
         [Test]
@@ -412,8 +412,8 @@ namespace NzbDrone.Core.Test.BookTests
             VerifyCoveredWrite(byAudible, Times.Once());
             VerifyBookEdited(_volumes[2], Times.Once());
             VerifyBookEdited(_volumes[3], Times.Once());
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 2 (covering Vol. 1 book deleted)");
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 3 (covering Vol. 1 book deleted)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 2 (covering Vol. 1 book deleted)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 3 (covering Vol. 1 book deleted)");
         }
 
         [Test]
@@ -497,7 +497,7 @@ namespace NzbDrone.Core.Test.BookTests
             covered.CoveredSource.Should().BeNull();
             VerifyCoveredWrite(covered, Times.Once());
             VerifyBookEdited(_volumes[2], Times.Once());
-            _log.Logs.Should().Contain("Info|Covered mark cleared on Sword Art Online Vol. 2 (own audio file imported)");
+            _log.Logs.Should().Contain("Info|Covered mark cleared on Blade Arc Online Vol. 2 (own audio file imported)");
         }
 
         [Test]

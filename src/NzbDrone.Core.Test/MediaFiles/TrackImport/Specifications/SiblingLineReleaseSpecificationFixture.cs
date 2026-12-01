@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
     public class SiblingLineReleaseSpecificationFixture : CoreTest<SiblingLineReleaseSpecification>
     {
         // Verbatim: the 09-28 grab's title (History 8445-8450, and the qBittorrent download's name).
-        private const string Pack = "Trapped in a Dating Sim - The World of Otome Games is Tough for Mobs (2018) vol.01-13 [Seven Seas] [EPUB]";
+        private const string Pack = "Stuck in a Romance Sim - The World of Otome Games is Tough for Mobs (2018) vol.01-13 [Seven Seas] [EPUB]";
 
         private Author _author;
         private LocalEdition _edition;
@@ -76,7 +76,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         public void an_ongoing_main_entry_getting_its_next_volumes_is_accepted()
         {
             GivenEntry(OtomeLines.MainId);
-            _download.Title = "Trapped in a Dating Sim v01-14 [EPUB]";
+            _download.Title = "Stuck in a Romance Sim v01-14 [EPUB]";
 
             Subject.IsSatisfiedBy(_edition, _download).Accepted.Should().BeTrue();
         }
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         [Test]
         public void a_single_volume_past_the_spin_offs_count_is_accepted()
         {
-            _download.Title = "Trapped in a Dating Sim - Otome Games Are Tough For Us, Too! v07 [EPUB]";
+            _download.Title = "Stuck in a Romance Sim - Otome Games Are Tough For Us, Too! v07 [EPUB]";
 
             Subject.IsSatisfiedBy(_edition, _download).Accepted.Should().BeTrue();
         }
@@ -111,8 +111,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
 
         // Review fixes (I5): the catalogue's count is stale (the spin-off has 8 volumes out, the artifact says 6).
         // A pack naming the spin-off's own part (its name past the shared main-line prefix) is the spin-off's.
-        [TestCase("Trapped in a Dating Sim - Otome Games Are Tough for Us, Too! vol.01-08 [Seven Seas] [EPUB]")]
-        [TestCase("Trapped in a Dating Sim: Otome Games Are Tough For Us Too (2025) v01-08")]
+        [TestCase("Stuck in a Romance Sim - Otome Games Are Tough for Us, Too! vol.01-08 [Seven Seas] [EPUB]")]
+        [TestCase("Stuck in a Romance Sim: Otome Games Are Tough For Us Too (2025) v01-08")]
         [TestCase("Otome Games Are Tough for Us, Too! vol.01-08 [EPUB]")]
         public void a_pack_naming_the_spin_off_past_a_stale_count_is_accepted(string title)
         {
@@ -136,7 +136,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         [Test]
         public void no_sibling_reaching_the_range_is_accepted()
         {
-            _download.Title = "Trapped in a Dating Sim vol.01-20 [EPUB]";
+            _download.Title = "Stuck in a Romance Sim vol.01-20 [EPUB]";
 
             Subject.IsSatisfiedBy(_edition, _download).Accepted.Should().BeTrue();
         }

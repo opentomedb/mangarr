@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Parser
         // Square-bracketed tags of groups whose BATCHES are epub/audiobook ("Series [Yen Press]
         // [Stick]" — no format token anywhere, which is how a full LN epub batch got graded CBZ
         // and grabbed). Deliberately NOT part of LightNovelWordingRegex: these groups also release real
-        // manga singles under parenthesized tags ("Jujutsu Kaisen v25 (Digital) (LuCaZ)"), so the
+        // manga singles under parenthesized tags ("Majutsu Kaiten v25 (Digital) (LuCaZ)"), so the
         // signal is only trustworthy square-bracketed and only in the tokenless-batch path below.
         private static readonly Regex EbookGroupTagRegex = new Regex(
             @"\[(?:stick|lucaz)\]",

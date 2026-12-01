@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Parser
             }
 
             // 2026-09-21: an audio search now reaches book-only indexers (Nyaa), so the search
-            // asking for audio is no longer evidence -- "Sentenced to Be a Hero v01-05 [Yen Press]
+            // asking for audio is no longer evidence -- "Condemned to Be a Hero v01-05 [Yen Press]
             // [Stick]" (an EPUB batch) was graded Unknown Audio and grabbed by the audio leg. With
             // categories known and none of them audio, only audiobook wording says audio.
             var audioCategory = categories?.Any(MediaTypes.IsAudioCategory) ?? false;
@@ -518,8 +518,8 @@ namespace NzbDrone.Core.Parser
                 // Manga authority: when the release itself is a volume-tokened manga release, its
                 // parsed SERIES is its true identity (releases credit the mangaka — "Gyo Vol.1-2 by
                 // Junji Ito" — so we match by series, not the parsed author). This runs BEFORE the
-                // AuthorName check because the generic ParseBookTitle mis-splits "Tokyo Ghoul - re
-                // v01" into AuthorName "Tokyo Ghoul", which would otherwise match the searched author.
+                // AuthorName check because the generic ParseBookTitle mis-splits "Kyoto Wraith - re
+                // v01" into AuthorName "Kyoto Wraith", which would otherwise match the searched author.
                 if (parsedBookInfo.ReleaseTitle.IsNotNullOrWhiteSpace() &&
                     MangaVolumeParser.TryParseSeries(parsedBookInfo.ReleaseTitle, out var releaseSeries))
                 {
@@ -535,7 +535,7 @@ namespace NzbDrone.Core.Parser
                         return searchCriteria.Author;
                     }
 
-                    // Mushoku Tensei (2026-10-17): a release series that is one of the searched series' own names
+                    // Rokushin Tensa (2026-10-17): a release series that is one of the searched series' own names
                     // (its aliases: AniList's English title when the stored name is shorter) is that series, however
                     // much longer than the stored name it is.
                     var knownNames = KnownNames(searchCriteria.Author);
@@ -548,7 +548,7 @@ namespace NzbDrone.Core.Parser
                     }
 
                     // The release's series EXTENDS the searched author with extra tokens -> it is a
-                    // DIFFERENT series (a sequel/spin-off like "Tokyo Ghoul:re" parsed as "Tokyo Ghoul
+                    // DIFFERENT series (a sequel/spin-off like "Kyoto Wraith:re" parsed as "Kyoto Wraith
                     // - re"). Reject rather than letting the ParseBookTitle mis-parse grab the wrong
                     // series. Abbreviated names (series SHORTER than the author) fall through unchanged.
                     if (seriesClean.StartsWith(authorClean) || seriesStripped.StartsWith(authorClean))

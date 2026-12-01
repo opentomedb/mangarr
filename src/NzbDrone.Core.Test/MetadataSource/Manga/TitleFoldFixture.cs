@@ -19,13 +19,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void key_ignores_punctuation_case_and_spacing()
         {
-            TitleMatcher.Normalize("Re:ZERO -Starting Life-").Should().Be("rezerostartinglife");
+            TitleMatcher.Normalize("Re:DAWN -Starting Life-").Should().Be("redawnstartinglife");
         }
 
         [Test]
         public void for_search_folds_typographic_punctuation()
         {
-            TitleNormalizer.ForSearch("Let’s Do It Already!").Should().Be("Let's Do It Already!");
+            TitleNormalizer.ForSearch("Let’s Try It Already!").Should().Be("Let's Try It Already!");
             TitleNormalizer.ForSearch("A – B  — C").Should().Be("A - B - C");
         }
 
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_ascii_title_comes_back_as_it_was()
         {
-            const string title = "Kaiju No. 8";
+            const string title = "Golem No. 8";
 
             TitleFold.Fold(title).Should().BeSameAs(title);
         }

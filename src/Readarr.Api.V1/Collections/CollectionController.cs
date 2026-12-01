@@ -75,7 +75,7 @@ namespace Readarr.Api.V1.Collections
 
             var collections = new Dictionary<string, CollectionResource>();
 
-            // One collection per (line, library): the manga "Sword Art Online" collection and the
+            // One collection per (line, library): the manga "Blade Arc Online" collection and the
             // light-novel one are separate, keyed by the root's id in that library.
             CollectionResource Collection(string parentName, LibraryType library)
             {

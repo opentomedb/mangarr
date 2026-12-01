@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_light_novel_refresh_adopts_first_and_hands_it_the_search()
         {
-            _author.Metadata = new AuthorMetadata { ForeignAuthorId = "local-re-zero-ex~ln" };
+            _author.Metadata = new AuthorMetadata { ForeignAuthorId = "local-re-dawn-ex~ln" };
 
             Refresh();
 

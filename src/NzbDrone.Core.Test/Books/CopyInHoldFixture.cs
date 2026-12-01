@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.BookTests
         public void bulk_add_sets_the_hold_per_library()
         {
             var ln = NewAuthor("local-overlord~ln");
-            var manga = new Author { Id = 8, Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+            var manga = new Author { Id = 8, Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
 
             Subject.AddAuthors(new List<Author> { ln, manga }, false);
 

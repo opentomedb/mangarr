@@ -25,9 +25,9 @@ namespace NzbDrone.Core.Test.NotificationTests
         [SetUp]
         public void Setup()
         {
-            _author = new Author { Metadata = new AuthorMetadata { Name = "Marriagetoxin", ForeignAuthorId = "local-marriagetoxin" }, Tags = new HashSet<int>() };
+            _author = new Author { Metadata = new AuthorMetadata { Name = "Weddingvenom", ForeignAuthorId = "local-weddingvenom" }, Tags = new HashSet<int>() };
             _edition = new Edition { Id = 7, MediaType = MediaType.Archive, Chapters = new List<double> { 72, 73, 74, 75, 76, 77, 78, 79, 80, 81 } };
-            _book = new Book { Id = 3, Title = "Marriagetoxin Vol. 9", VolumeNumber = 9, Editions = new List<Edition> { _edition } };
+            _book = new Book { Id = 3, Title = "Weddingvenom Vol. 9", VolumeNumber = 9, Editions = new List<Edition> { _edition } };
 
             _notification = new Mock<INotification>();
             _notification.SetupGet(n => n.Definition).Returns(new NotificationDefinition { Id = 1, Name = "Discord", OnUpgrade = true, Tags = new HashSet<int>() });
@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Test.NotificationTests
 
         private BookFile File(Quality quality)
         {
-            return new BookFile { EditionId = _edition.Id, Edition = _edition, Quality = new QualityModel(quality), Path = "/manga/Marriagetoxin/Marriagetoxin Vol. 09.cbz" };
+            return new BookFile { EditionId = _edition.Id, Edition = _edition, Quality = new QualityModel(quality), Path = "/manga/Weddingvenom/Weddingvenom Vol. 09.cbz" };
         }
 
         private void Import(List<BookFile> imported, List<BookFile> old)
@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             Import(new List<BookFile> { File(Quality.CbzChapters) }, new List<BookFile>());
 
-            _sent.Message.Should().Be("Marriagetoxin Vol. 9 built from chapters 72–81");
+            _sent.Message.Should().Be("Weddingvenom Vol. 9 built from chapters 72–81");
         }
 
         [Test]
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             Import(new List<BookFile> { File(Quality.CbzChapters) }, new List<BookFile>());
 
-            _sent.Message.Should().Be("Marriagetoxin Vol. 9 built from chapters 72–81.5");
+            _sent.Message.Should().Be("Weddingvenom Vol. 9 built from chapters 72–81.5");
         }
 
         [Test]
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             Import(new List<BookFile> { File(Quality.CBZ) }, new List<BookFile> { File(Quality.CbzChapters) });
 
-            _sent.Message.Should().Be("Marriagetoxin Vol. 9: the official volume replaced the chapter-built copy");
+            _sent.Message.Should().Be("Weddingvenom Vol. 9: the official volume replaced the chapter-built copy");
         }
 
         [Test]
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             Import(new List<BookFile> { File(Quality.CBZ) }, new List<BookFile>());
 
-            _sent.Message.Should().Be("Marriagetoxin - Marriagetoxin Vol. 9 (1 Files Imported)");
+            _sent.Message.Should().Be("Weddingvenom - Weddingvenom Vol. 9 (1 Files Imported)");
         }
 
         [Test]
@@ -88,7 +88,7 @@ namespace NzbDrone.Core.Test.NotificationTests
         {
             Import(new List<BookFile> { File(Quality.CBZ) }, new List<BookFile> { File(Quality.PDF) });
 
-            _sent.Message.Should().Be("Marriagetoxin - Marriagetoxin Vol. 9 (1 Files Imported)");
+            _sent.Message.Should().Be("Weddingvenom - Weddingvenom Vol. 9 (1 Files Imported)");
         }
 
         [Test]
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             Import(new List<BookFile> { File(Quality.CbzChapters) }, new List<BookFile>());
 
-            _sent.Message.Should().Be("Marriagetoxin - Marriagetoxin Vol. 9 (1 Files Imported)");
+            _sent.Message.Should().Be("Weddingvenom - Weddingvenom Vol. 9 (1 Files Imported)");
         }
 
         // Fan translations (2026-11-05): a fan copy says so, with the chapters its edition lists.

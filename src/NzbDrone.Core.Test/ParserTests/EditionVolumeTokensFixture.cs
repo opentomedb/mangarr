@@ -84,8 +84,8 @@ namespace NzbDrone.Core.Test.ParserTests
             MangaVolumeParser.ParseSingleVolume("斗破苍穹 共10卷", "zh").Should().Be(0);
             MangaVolumeParser.ParseSingleVolume("斗破苍穹 全套10册", "zh").Should().Be(0);
 
-            EditionVolumeTokens.Rewrite("Solo Leveling 5권", "en").Should().Be("Solo Leveling 5권");
-            EditionVolumeTokens.Rewrite("Solo Leveling 5권", null).Should().Be("Solo Leveling 5권");
+            EditionVolumeTokens.Rewrite("Lone Ascension 5권", "en").Should().Be("Lone Ascension 5권");
+            EditionVolumeTokens.Rewrite("Lone Ascension 5권", null).Should().Be("Lone Ascension 5권");
         }
 
         // Preferred Edition (2026-09-24, M9 fix round 1 I2): a Japanese pack is a range, never its last volume;
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("Angriff auf Titan Doppelband 3", true)]
         [TestCase("Fullmetal Alchemist Perfect Edition 2", true)]
         [TestCase("L'Attaque des Titans - Coffret T01 à T03", true)]
-        [TestCase("Attack on Titan Box Set 1", true)]
+        [TestCase("Charge on Giant Box Set 1", true)]
         [TestCase("One Piece Massiv 3", true)]
         [TestCase("L'Attaque des Titans Tome 5", false)]
         public void collected_markers(string title, bool expected)
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Test.ParserTests
             {
                 Name = "L'Attaque des Titans",
                 EditionLanguage = "fr",
-                AnchorName = "Attack on Titan",
+                AnchorName = "Charge on Giant",
                 Aliases = new List<string> { "Shingeki no Kyojin" }
             };
 
@@ -241,8 +241,8 @@ namespace NzbDrone.Core.Test.ParserTests
 
         [TestCase("/dl/L'Attaque des Titans Tome 5.cbz")]
         [TestCase("/dl/L'Attaque des Titans T05.cbz")]
-        [TestCase("/dl/Attack on Titan T05.cbz")]
-        [TestCase("/dl/Attack on Titan v05.cbz")]
+        [TestCase("/dl/Charge on Giant T05.cbz")]
+        [TestCase("/dl/Charge on Giant v05.cbz")]
         public void an_edition_line_candidate_reads_its_own_volume_tokens(string path)
         {
             var tracks = Augmented(path);
@@ -264,8 +264,8 @@ namespace NzbDrone.Core.Test.ParserTests
 
         // Preferred Edition (2026-09-24, M9 pre-review fix): the author term also takes a non-English series'
         // anchor and aliases, so an English-named untracked file identifies against it (was 0.215 > 0.20).
-        [TestCase("/dl/Attack on Titan v05.cbz")]
-        [TestCase("/dl/Attack on Titan T05.cbz")]
+        [TestCase("/dl/Charge on Giant v05.cbz")]
+        [TestCase("/dl/Charge on Giant T05.cbz")]
         [TestCase("/dl/Shingeki no Kyojin v05.cbz")]
         public void an_english_named_file_identifies_against_an_edition_line_series(string path)
         {
@@ -273,15 +273,16 @@ namespace NzbDrone.Core.Test.ParserTests
         }
 
         // An English (or null-language) series computes exactly today's distance: its aliases never join the
-        // author term. Values pinned from 6fa10e6, before the change.
-        [TestCase(null, "/dl/Shingeki no Kyojin v05.cbz", 0.2530719907357766)]
-        [TestCase(null, "/dl/Attack on Titan v05.cbz", 0.1597864081833973)]
-        [TestCase("en", "/dl/Shingeki no Kyojin v05.cbz", 0.2530719907357766)]
-        [TestCase("en", "/dl/Attack on Titan v05.cbz", 0.1597864081833973)]
+        // author term. Values pinned from 6fa10e6, before the change; the Japanese-alias value re-pinned 2026-12-01 when the
+        // test series was renamed (a synthetic title: the distance follows the name).
+        [TestCase(null, "/dl/Shingeki no Kyojin v05.cbz", 0.20932426926293668)]
+        [TestCase(null, "/dl/Charge on Giant v05.cbz", 0.1597864081833973)]
+        [TestCase("en", "/dl/Shingeki no Kyojin v05.cbz", 0.20932426926293668)]
+        [TestCase("en", "/dl/Charge on Giant v05.cbz", 0.1597864081833973)]
         public void an_english_series_distance_is_unchanged(string language, string path, double expected)
         {
-            var meta = new AuthorMetadata { Name = "Attack on Titan", EditionLanguage = language, Aliases = new List<string> { "Shingeki no Kyojin" } };
-            var book = new Book { Title = "Attack on Titan Vol. 5", VolumeNumber = 5, AuthorMetadata = meta, SeriesLinks = new List<SeriesBookLink>() };
+            var meta = new AuthorMetadata { Name = "Charge on Giant", EditionLanguage = language, Aliases = new List<string> { "Shingeki no Kyojin" } };
+            var book = new Book { Title = "Charge on Giant Vol. 5", VolumeNumber = 5, AuthorMetadata = meta, SeriesLinks = new List<SeriesBookLink>() };
             var edition = new Edition { Title = book.Title, Book = book, Language = "eng", MediaType = MediaType.Archive, Format = "Paperback" };
 
             DistanceCalculator.BookDistance(Augmented(path), edition).NormalizedDistance().Should().Be(expected);
@@ -290,13 +291,13 @@ namespace NzbDrone.Core.Test.ParserTests
         // Preferred Edition (2026-09-24, M9 pre-review fix): the author-scoped fallback reads a user's own
         // "… T05.cbz" for that edition's series; an English series parses as today.
         [TestCase("/manga/L'Attaque des Titans/L'Attaque des Titans T05.cbz", "fr", 5.0)]
-        [TestCase("/manga/L'Attaque des Titans/Attack on Titan T05.cbz", "fr", 5.0)]
+        [TestCase("/manga/L'Attaque des Titans/Charge on Giant T05.cbz", "fr", 5.0)]
         [TestCase("/manga/L'Attaque des Titans/L'Attaque des Titans Tome 5.cbz", "fr", 5.0)]
         [TestCase("/manga/L'Attaque des Titans/L'Attaque des Titans T05.cbz", null, null)]
-        [TestCase("/manga/Attack on Titan/Attack on Titan v05.cbz", null, 5.0)]
+        [TestCase("/manga/Charge on Giant/Charge on Giant v05.cbz", null, 5.0)]
         public void the_scoped_fallback_reads_an_edition_series_own_files(string path, string language, double? expected)
         {
-            var meta = new AuthorMetadata { Name = "L'Attaque des Titans", EditionLanguage = language, AnchorName = language == null ? null : "Attack on Titan" };
+            var meta = new AuthorMetadata { Name = "L'Attaque des Titans", EditionLanguage = language, AnchorName = language == null ? null : "Charge on Giant" };
             var release = new LocalEdition(new List<LocalBook> { new LocalBook { Path = path, FileTrackInfo = new ParsedTrackInfo() } });
 
             IdentificationService.ParseScopedVolume(release, meta).Should().Be(expected);
@@ -307,14 +308,14 @@ namespace NzbDrone.Core.Test.ParserTests
         // English series' ones, byte for byte; the same binding as a Japanese edition keeps today's edition rules.
         private static AuthorMetadata JapaneseMeta(bool fallback)
         {
-            return new AuthorMetadata { Name = "Attack on Titan", EditionLanguage = "ja", EditionFallback = fallback, AnchorName = "Shingeki no Kyojin Anchor", Aliases = new List<string> { "Shingeki no Kyojin" } };
+            return new AuthorMetadata { Name = "Charge on Giant", EditionLanguage = "ja", EditionFallback = fallback, AnchorName = "Shingeki no Kyojin Anchor", Aliases = new List<string> { "Shingeki no Kyojin" } };
         }
 
         [TestCase(true, null)]
         [TestCase(false, 5.0)]
         public void a_fallback_series_scoped_parse_reads_no_edition_token(bool fallback, double? expected)
         {
-            var release = new LocalEdition(new List<LocalBook> { new LocalBook { Path = "/manga/Attack on Titan/Attack on Titan 5巻.cbz", FileTrackInfo = new ParsedTrackInfo() } });
+            var release = new LocalEdition(new List<LocalBook> { new LocalBook { Path = "/manga/Charge on Giant/Charge on Giant 5巻.cbz", FileTrackInfo = new ParsedTrackInfo() } });
 
             IdentificationService.ParseScopedVolume(release, JapaneseMeta(fallback)).Should().Be(expected);
         }
@@ -322,22 +323,22 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void a_fallback_series_file_volume_is_read_like_english()
         {
-            var book = new Book { Title = "Attack on Titan Vol. 6", VolumeNumber = 6, AuthorMetadata = JapaneseMeta(true), SeriesLinks = new List<SeriesBookLink>() };
+            var book = new Book { Title = "Charge on Giant Vol. 6", VolumeNumber = 6, AuthorMetadata = JapaneseMeta(true), SeriesLinks = new List<SeriesBookLink>() };
             var edition = new Edition { Title = book.Title, Book = book, Language = "eng", MediaType = MediaType.Archive, Format = "Paperback" };
 
-            DistanceCalculator.BookDistance(Augmented("/dl/Attack on Titan 5巻.cbz"), edition).Penalties.Should().NotContainKey("volume");
+            DistanceCalculator.BookDistance(Augmented("/dl/Charge on Giant 5巻.cbz"), edition).Penalties.Should().NotContainKey("volume");
 
             book.AuthorMetadata = JapaneseMeta(false);
-            DistanceCalculator.BookDistance(Augmented("/dl/Attack on Titan 5巻.cbz"), edition).Penalties["volume"].Should().Equal(1.0);
+            DistanceCalculator.BookDistance(Augmented("/dl/Charge on Giant 5巻.cbz"), edition).Penalties["volume"].Should().Equal(1.0);
         }
 
         // The English values pinned above (an_english_series_distance_is_unchanged): the aliases stay out of the
         // author term for a fallback series and join it for the edition series.
-        [TestCase("/dl/Shingeki no Kyojin v05.cbz", 0.2530719907357766)]
-        [TestCase("/dl/Attack on Titan v05.cbz", 0.1597864081833973)]
+        [TestCase("/dl/Shingeki no Kyojin v05.cbz", 0.20932426926293668)]
+        [TestCase("/dl/Charge on Giant v05.cbz", 0.1597864081833973)]
         public void a_fallback_series_distance_is_the_english_distance(string path, double english)
         {
-            var book = new Book { Title = "Attack on Titan Vol. 5", VolumeNumber = 5, AuthorMetadata = JapaneseMeta(true), SeriesLinks = new List<SeriesBookLink>() };
+            var book = new Book { Title = "Charge on Giant Vol. 5", VolumeNumber = 5, AuthorMetadata = JapaneseMeta(true), SeriesLinks = new List<SeriesBookLink>() };
             var edition = new Edition { Title = book.Title, Book = book, Language = "eng", MediaType = MediaType.Archive, Format = "Paperback" };
 
             DistanceCalculator.BookDistance(Augmented(path), edition).NormalizedDistance().Should().Be(english);
@@ -346,10 +347,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [Test]
         public void the_same_binding_as_an_edition_lets_its_aliases_into_the_author_term()
         {
-            var book = new Book { Title = "Attack on Titan Vol. 5", VolumeNumber = 5, AuthorMetadata = JapaneseMeta(false), SeriesLinks = new List<SeriesBookLink>() };
+            var book = new Book { Title = "Charge on Giant Vol. 5", VolumeNumber = 5, AuthorMetadata = JapaneseMeta(false), SeriesLinks = new List<SeriesBookLink>() };
             var edition = new Edition { Title = book.Title, Book = book, Language = "eng", MediaType = MediaType.Archive, Format = "Paperback" };
 
-            DistanceCalculator.BookDistance(Augmented("/dl/Shingeki no Kyojin v05.cbz"), edition).NormalizedDistance().Should().BeLessThan(0.2530719907357766);
+            DistanceCalculator.BookDistance(Augmented("/dl/Shingeki no Kyojin v05.cbz"), edition).NormalizedDistance().Should().BeLessThan(0.20932426926293668);
         }
     }
 }

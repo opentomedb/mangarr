@@ -153,9 +153,9 @@ Open `http://<your-server>:8787`.
      Advanced**). Without one, a replaced or deleted file is deleted for good.
 
    **Volume naming.** **Rename Volumes** is on and every volume goes flat into its series folder:
-   `Dandadan/Dandadan - Vol. 01.cbz`. That's the layout Komga and Kavita read as one series, and
+   `Zanzazan/Zanzazan - Vol. 01.cbz`. That's the layout Komga and Kavita read as one series, and
    Audiobookshelf storage needs Rename Volumes on. A light-novel volume gets its own folder,
-   `Classroom of the Elite - Vol. 8/Classroom of the Elite - Vol. 08.epub`, so its ebook and
+   `Academy of the Chosen - Vol. 8/Academy of the Chosen - Vol. 08.epub`, so its ebook and
    audiobook sit together. Settings → Media Management → Volume Naming changes it
    (**Standard Volume Format**, default `{Author Name} - Vol. {Volume:00}`). Naming tokens keep
    Readarr's names: `Author` tokens are the series and `Book` tokens are the volume. Files you

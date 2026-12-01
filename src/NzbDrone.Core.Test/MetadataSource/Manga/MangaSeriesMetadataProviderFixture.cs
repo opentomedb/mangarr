@@ -22,38 +22,38 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
     public class MangaSeriesMetadataProviderFixture : CoreTest<MangaSeriesMetadataProvider>
     {
         // Staging 2026-09-15: AniList is queried manga-only (format_not: NOVEL), so for a light
-        // novel its relaxed match can only name the manga of the work -- "Sword Art Online" came
-        // back as "Sword Art Online Progressive" and bound the 9-volume Progressive novel line
+        // novel its relaxed match can only name the manga of the work -- "Blade Arc Online" came
+        // back as "Blade Arc Online Progressive" and bound the 9-volume Progressive novel line
         // instead of the 28-volume main line the raw name ranks to.
-        private const string RawName = "Sword Art Online";
-        private const string AniListTitle = "Sword Art Online Progressive";
+        private const string RawName = "Blade Arc Online";
+        private const string AniListTitle = "Blade Arc Online Progressive";
 
         // Shared by the tests below: covers, blurbs, ISBNs and ids.
         private const string OpenLibraryCover = "https://covers.openlibrary.org/b/id/2405586-L.jpg";
         private const string MangaDexCover = "https://uploads.mangadex.org/covers/227e3f72/v1.jpg";
         private const string GoogleCover = "https://books.google.com/books/content?id=S7qCngEACAAJ&printsec=frontcover&img=1&zoom=4";
         private const string AniListCover = "https://s4.anilist.co/bx30598.jpg";
-        private const string EnglishBlurb = "Created by manga-ka Hiro Mashima of Rave Master fame, FAIRY TAIL takes place in a unique magical world where a young mage joins a guild.";
+        private const string EnglishBlurb = "Created by manga-ka Hiro Mashima of Rave Master fame, ELFIN TRAIL takes place in a unique magical world where a young mage joins a guild.";
         private const string JapaneseBlurb = "TV・CMなどで活躍中の人気アイドル木村好珠ちゃんとのコラボ写真集。";
         private const string NotebookBlurb = "**************Note: This is Notebook Not Story or Manga Volume. Lined pages for your own ideas.";
-        private const string PinnedCover24 = "https://example.org/fairy-tail-24.jpg";
-        private const string PinnedCover1 = "https://example.org/fairy-tail-1.jpg";
+        private const string PinnedCover24 = "https://example.org/elfin-trail-24.jpg";
+        private const string PinnedCover1 = "https://example.org/elfin-trail-1.jpg";
         private const string LnIsbn = "9780316371247";
         private const string OtherBlurb = "A different edition's blurb, long enough to pass the description gate of the provider and then some.";
-        private const string Tbate = "The Beginning After the End";
+        private const string Tbate = "The Dawn After the Dusk";
         private const string SampleIsbn = "9780000000019";
         private const int DisplayId = 85737;
         private const string DisplayCover = "https://s4.anilist.co/bx85737.jpg";
         private const string DisplayBlurb = "About the parent work.";
 
         // The two Google cover hosts as the dev server stores them (2026-09-24): a catalogue-only record
-        // (Marriagetoxin Vol. 1) and a publisher's record (Mushoku Tensei LN Vol. 1). Both declare only
+        // (Weddingvenom Vol. 1) and a publisher's record (Rokushin Tensa LN Vol. 1). Both declare only
         // the 128 px thumbnail (783 of 925 cached records do).
         private const string CatalogueThumbnail = "https://books.google.com/books/content?id=2UcC0AEACAAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE7016Mm46RQK&source=gbs_api";
         private const string PublisherThumbnail = "https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&imgtk=AFLRE722sjn6wpyr&source=gbs_api";
 
-        private static readonly GcdSeries MainLine = Line(1, "Sword Art Online", 28);
-        private static readonly GcdSeries ProgressiveLine = Line(2, "Sword Art Online Progressive", 9);
+        private static readonly GcdSeries MainLine = Line(1, "Blade Arc Online", 28);
+        private static readonly GcdSeries ProgressiveLine = Line(2, "Blade Arc Online Progressive", 9);
 
         private static GcdSeries Line(int id, string name, int volumes)
         {
@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             series.NotInCatalogue.Should().BeFalse();
             series.VolumeCount.Should().Be(28);
-            series.DisplayName.Should().Be("Sword Art Online");
+            series.DisplayName.Should().Be("Blade Arc Online");
 
             Mocker.GetMock<IGcdMetadataService>()
                   .Verify(s => s.FindSeriesByTitle(AniListTitle, LibraryType.LightNovel), Times.Never());
@@ -251,20 +251,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void light_novel_keeps_a_parenthetical_that_is_part_of_the_title()
         {
-            GivenCatalogueLine("Re:ZERO", LibraryType.LightNovel, Line(4, "Re:ZERO (Starting Life in Another World)", 26));
+            GivenCatalogueLine("Re:DAWN", LibraryType.LightNovel, Line(4, "Re:DAWN (Starting Life in Another World)", 26));
 
-            var series = Subject.GetSeries("Re:ZERO", 0, resolveVolumeDetails: false, LibraryType.LightNovel);
+            var series = Subject.GetSeries("Re:DAWN", 0, resolveVolumeDetails: false, LibraryType.LightNovel);
 
-            series.DisplayName.Should().Be("Re:ZERO (Starting Life in Another World)");
+            series.DisplayName.Should().Be("Re:DAWN (Starting Life in Another World)");
         }
 
         [TestCase("Overlord (novel series)", "Overlord")]
         [TestCase("Overlord (Light Novel)", "Overlord")]
-        [TestCase("KonoSuba (light novel series)", "KonoSuba")]
+        [TestCase("SoraKiba (light novel series)", "SoraKiba")]
         [TestCase("Spice and Wolf (novel)", "Spice and Wolf")]
         [TestCase("86 (novels)", "86")]
-        [TestCase("Sword Art Online", "Sword Art Online")]
-        [TestCase("Re:ZERO (Starting Life in Another World)", "Re:ZERO (Starting Life in Another World)")]
+        [TestCase("Blade Arc Online", "Blade Arc Online")]
+        [TestCase("Re:DAWN (Starting Life in Another World)", "Re:DAWN (Starting Life in Another World)")]
         [TestCase("Overlord (novel series) Side Stories", "Overlord (novel series) Side Stories")]
         public void strip_light_novel_qualifier(string name, string expected)
         {
@@ -274,17 +274,17 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void light_novel_stored_without_its_catalogue_qualifier_refinds_the_line()
         {
-            // The Water Magician (2026-10-02): the add names the entry after the line with the qualifier
-            // stripped ("The Water Magician (novel series)" -> "The Water Magician"). Refresh searches that
+            // The Tide Sorcerer (2026-10-02): the add names the entry after the line with the qualifier
+            // stripped ("The Tide Sorcerer (novel series)" -> "The Tide Sorcerer"). Refresh searches that
             // stored name; the line carries only the qualified name, so the lookup must retry with it.
-            GivenAniList(new AniListSeries { EnglishTitle = "The Water Magician: The Central Provinces Arc" });
-            GivenCatalogueLine("The Water Magician (novel series)", LibraryType.LightNovel, Line(6, "The Water Magician (novel series)", 7));
+            GivenAniList(new AniListSeries { EnglishTitle = "The Tide Sorcerer: The Central Provinces Arc" });
+            GivenCatalogueLine("The Tide Sorcerer (novel series)", LibraryType.LightNovel, Line(6, "The Tide Sorcerer (novel series)", 7));
 
-            var series = Subject.GetSeries("The Water Magician", 0, resolveVolumeDetails: false, LibraryType.LightNovel);
+            var series = Subject.GetSeries("The Tide Sorcerer", 0, resolveVolumeDetails: false, LibraryType.LightNovel);
 
             series.NotInCatalogue.Should().BeFalse();
             series.VolumeCount.Should().Be(7);
-            series.DisplayName.Should().Be("The Water Magician");
+            series.DisplayName.Should().Be("The Tide Sorcerer");
         }
 
         [Test]
@@ -348,14 +348,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_switched_manga_binds_its_new_line_through_the_lines_anilist_id()
         {
-            var main = new GcdSeries { GcdSeriesId = 1, Name = "Kaiju No. 8", Language = "en", VolumeCount = 12, TomeId = "rl_kaiju" };
-            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Kaiju No. 8: Relax", Language = "en", VolumeCount = 2, TomeId = "rl_relax" };
-            GivenCatalogueLine("Kaiju No. 8", LibraryType.Manga, main);
-            GivenCatalogueLine("Kaiju No. 8: Relax", LibraryType.Manga, relax);
-            Mocker.GetMock<IAniListService>().Setup(s => s.GetById(1002)).Returns(Bound(1002, "id", "Kaiju No. 8: Relax"));
+            var main = new GcdSeries { GcdSeriesId = 1, Name = "Golem No. 8", Language = "en", VolumeCount = 12, TomeId = "rl_kaiju" };
+            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Golem No. 8: Relax", Language = "en", VolumeCount = 2, TomeId = "rl_relax" };
+            GivenCatalogueLine("Golem No. 8", LibraryType.Manga, main);
+            GivenCatalogueLine("Golem No. 8: Relax", LibraryType.Manga, relax);
+            Mocker.GetMock<IAniListService>().Setup(s => s.GetById(1002)).Returns(Bound(1002, "id", "Golem No. 8: Relax"));
 
-            var first = Subject.GetSeries("Kaiju No. 8: Relax", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1002);
-            var second = Subject.GetSeries("Kaiju No. 8: Relax", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1002);
+            var first = Subject.GetSeries("Golem No. 8: Relax", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1002);
+            var second = Subject.GetSeries("Golem No. 8: Relax", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1002);
 
             first.TomeLineId.Should().Be("rl_relax");
             second.TomeLineId.Should().Be("rl_relax");
@@ -367,26 +367,26 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(30598))
-                  .Returns(Bound(30598, "id", "Fairy Tail"));
+                  .Returns(Bound(30598, "id", "Elfin Trail"));
 
-            var series = Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
+            var series = Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
 
             series.AniListId.Should().Be(30598);
             series.MatchedVia.Should().Be("id");
-            series.DisplayName.Should().Be("Fairy Tail");
+            series.DisplayName.Should().Be("Elfin Trail");
             series.CoverUrl.Should().Be("https://s4.anilist.co/bx30598.jpg");
-            series.Overview.Should().Be("About Fairy Tail");
+            series.Overview.Should().Be("About Elfin Trail");
             VerifyNoSearch();
         }
 
         [Test]
         public void a_stored_id_that_does_not_resolve_keeps_the_entry_unbound_for_this_pass_and_never_searches()
         {
-            var series = Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
+            var series = Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
 
             series.AniListId.Should().BeNull();
             series.MatchedVia.Should().BeNull();
-            series.DisplayName.Should().Be("Fairy Tail");
+            series.DisplayName.Should().Be("Elfin Trail");
             VerifyNoSearch();
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -396,7 +396,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(51479))
-                  .Returns(Bound(51479, "id", "Sword Art Online", "NOVEL"));
+                  .Returns(Bound(51479, "id", "Blade Arc Online", "NOVEL"));
 
             var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 51479);
 
@@ -407,14 +407,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_catalogue_line_with_an_anilist_id_short_circuits_the_search()
         {
-            var line = Line(7, "Fairy Tail", 63);
+            var line = Line(7, "Elfin Trail", 63);
             line.AnilistId = 30598;
-            GivenCatalogueLine("Fairy Tail", LibraryType.Manga, line);
+            GivenCatalogueLine("Elfin Trail", LibraryType.Manga, line);
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(30598))
-                  .Returns(Bound(30598, "id", "Fairy Tail"));
+                  .Returns(Bound(30598, "id", "Elfin Trail"));
 
-            var series = Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga);
+            var series = Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: true, LibraryType.Manga);
 
             series.AniListId.Should().Be(30598);
             series.MatchedVia.Should().Be("catalogue");
@@ -425,12 +425,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_catalogue_id_that_does_not_resolve_falls_through_to_the_search()
         {
-            var line = Line(7, "Fairy Tail", 63);
+            var line = Line(7, "Elfin Trail", 63);
             line.AnilistId = 30598;
-            GivenCatalogueLine("Fairy Tail", LibraryType.Manga, line);
-            GivenAniList(Bound(30598, "primary", "Fairy Tail"));
+            GivenCatalogueLine("Elfin Trail", LibraryType.Manga, line);
+            GivenAniList(Bound(30598, "primary", "Elfin Trail"));
 
-            var series = Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga);
+            var series = Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: true, LibraryType.Manga);
 
             series.AniListId.Should().Be(30598);
             series.MatchedVia.Should().Be("primary");
@@ -440,25 +440,25 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_ranked_search_gets_the_catalogue_volume_count_then_the_id_name_then_the_aliases()
         {
-            GivenCatalogueLine("Mushoku Tensei", LibraryType.Manga, Line(8, "Mushoku Tensei", 24));
+            GivenCatalogueLine("Rokushin Tensa", LibraryType.Manga, Line(8, "Rokushin Tensa", 24));
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetAliases(8))
-                  .Returns(new List<string> { "Mushoku Tensei: Jobless Reincarnation", "Jobless Reincarnation" });
+                  .Returns(new List<string> { "Rokushin Tensa: Jobless Reincarnation", "Jobless Reincarnation" });
             Mocker.GetMock<IAniListService>()
-                  .Setup(s => s.FindSeries("Mushoku Tensei",
+                  .Setup(s => s.FindSeries("Rokushin Tensa",
                                            LibraryType.Manga,
                                            24,
-                                           It.Is<IReadOnlyList<string>>(a => a.SequenceEqual(new[] { "Mushoku Tensei Jobless Reincarnation", "Mushoku Tensei: Jobless Reincarnation", "Jobless Reincarnation" })),
+                                           It.Is<IReadOnlyList<string>>(a => a.SequenceEqual(new[] { "Rokushin Tensa Jobless Reincarnation", "Rokushin Tensa: Jobless Reincarnation", "Jobless Reincarnation" })),
                                            false,
                                            It.IsAny<bool>(),
                                            null))
-                  .Returns(Bound(85564, "alias", "Mushoku Tensei: Jobless Reincarnation"));
+                  .Returns(Bound(85564, "alias", "Rokushin Tensa: Jobless Reincarnation"));
 
-            var series = Subject.GetSeries("Mushoku Tensei", 0, resolveVolumeDetails: true, LibraryType.Manga, null, "Mushoku Tensei Jobless Reincarnation");
+            var series = Subject.GetSeries("Rokushin Tensa", 0, resolveVolumeDetails: true, LibraryType.Manga, null, "Rokushin Tensa Jobless Reincarnation");
 
             series.AniListId.Should().Be(85564);
             series.MatchedVia.Should().Be("alias");
-            series.DisplayName.Should().Be("Mushoku Tensei: Jobless Reincarnation");
+            series.DisplayName.Should().Be("Rokushin Tensa: Jobless Reincarnation");
             series.VolumeCount.Should().Be(24);
         }
 
@@ -466,10 +466,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void no_catalogue_line_means_no_volume_count_and_only_the_id_name_as_alias()
         {
             Mocker.GetMock<IAniListService>()
-                  .Setup(s => s.FindSeries("Kaiju No.8", LibraryType.Manga, null, It.Is<IReadOnlyList<string>>(a => a.SequenceEqual(new[] { "Kaiju No 8" })), false, It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(Bound(120760, "primary", "Kaiju No. 8"));
+                  .Setup(s => s.FindSeries("Golem No.8", LibraryType.Manga, null, It.Is<IReadOnlyList<string>>(a => a.SequenceEqual(new[] { "Golem No 8" })), false, It.IsAny<bool>(), It.IsAny<string>()))
+                  .Returns(Bound(120760, "primary", "Golem No. 8"));
 
-            var series = Subject.GetSeries("Kaiju No.8", 0, resolveVolumeDetails: true, LibraryType.Manga, null, "Kaiju No 8");
+            var series = Subject.GetSeries("Golem No.8", 0, resolveVolumeDetails: true, LibraryType.Manga, null, "Golem No 8");
 
             series.AniListId.Should().Be(120760);
         }
@@ -587,11 +587,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_relaxed_hit_is_never_pinned()
         {
-            GivenAniList(Bound(99022, "relaxed", "The Apothecary Diaries"));
+            GivenAniList(Bound(99022, "relaxed", "The Herbalist Chronicles"));
 
-            var series = Subject.GetSeries("apothecary diaries", 0, resolveVolumeDetails: false, LibraryType.Manga);
+            var series = Subject.GetSeries("herbalist chronicles", 0, resolveVolumeDetails: false, LibraryType.Manga);
 
-            series.DisplayName.Should().Be("The Apothecary Diaries");
+            series.DisplayName.Should().Be("The Herbalist Chronicles");
             series.AniListId.Should().BeNull();
             series.MatchedVia.Should().Be("relaxed");
         }
@@ -602,14 +602,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenCatalogueLine(RawName, LibraryType.LightNovel, MainLine);
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.FindSeries(RawName, LibraryType.LightNovel, 28, It.IsAny<IReadOnlyList<string>>(), false, It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(Bound(51479, "primary", "Sword Art Online", "NOVEL"));
+                  .Returns(Bound(51479, "primary", "Blade Arc Online", "NOVEL"));
 
             var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel);
 
             series.AniListId.Should().Be(51479);
             series.MatchedVia.Should().Be("primary");
             series.VolumeCount.Should().Be(28);
-            series.DisplayName.Should().Be("Sword Art Online");
+            series.DisplayName.Should().Be("Blade Arc Online");
             series.CoverUrl.Should().Be("https://s4.anilist.co/bx51479.jpg");
         }
 
@@ -618,19 +618,19 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             // D9 at the provider: the strict pick is the bound id, the structure binds to the
             // line the AniList English title names, and the presentation is the pick's.
-            GivenCatalogueLine("Attack on Titan", LibraryType.Manga, Line(9, "Attack on Titan", 34));
+            GivenCatalogueLine("Charge on Giant", LibraryType.Manga, Line(9, "Charge on Giant", 34));
             Mocker.GetMock<IAniListService>()
-                  .Setup(s => s.FindSeries("Attack on Titan", LibraryType.Manga, 34, It.IsAny<IReadOnlyList<string>>(), false, It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(Bound(53390, "primary", "Attack on Titan"));
+                  .Setup(s => s.FindSeries("Charge on Giant", LibraryType.Manga, 34, It.IsAny<IReadOnlyList<string>>(), false, It.IsAny<bool>(), It.IsAny<string>()))
+                  .Returns(Bound(53390, "primary", "Charge on Giant"));
 
-            var series = Subject.GetSeries("Attack on Titan", 0, resolveVolumeDetails: true, LibraryType.Manga);
+            var series = Subject.GetSeries("Charge on Giant", 0, resolveVolumeDetails: true, LibraryType.Manga);
 
             series.AniListId.Should().Be(53390);
             series.MatchedVia.Should().Be("primary");
-            series.DisplayName.Should().Be("Attack on Titan");
+            series.DisplayName.Should().Be("Charge on Giant");
             series.VolumeCount.Should().Be(34);
             series.CoverUrl.Should().Be("https://s4.anilist.co/bx53390.jpg");
-            series.Overview.Should().Be("About Attack on Titan");
+            series.Overview.Should().Be("About Charge on Giant");
         }
 
         [Test]
@@ -649,12 +649,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void resolve_anilist_is_the_strict_binding_without_the_volume_work()
         {
-            GivenCatalogueLine("Mushoku Tensei", LibraryType.Manga, Line(8, "Mushoku Tensei", 24));
+            GivenCatalogueLine("Rokushin Tensa", LibraryType.Manga, Line(8, "Rokushin Tensa", 24));
             Mocker.GetMock<IAniListService>()
-                  .Setup(s => s.FindSeries("Mushoku Tensei", LibraryType.Manga, 24, It.Is<IReadOnlyList<string>>(a => a.First() == "Mushoku Tensei Jobless Reincarnation"), false, It.IsAny<bool>(), It.IsAny<string>()))
-                  .Returns(Bound(85564, "alias", "Mushoku Tensei: Jobless Reincarnation"));
+                  .Setup(s => s.FindSeries("Rokushin Tensa", LibraryType.Manga, 24, It.Is<IReadOnlyList<string>>(a => a.First() == "Rokushin Tensa Jobless Reincarnation"), false, It.IsAny<bool>(), It.IsAny<string>()))
+                  .Returns(Bound(85564, "alias", "Rokushin Tensa: Jobless Reincarnation"));
 
-            var pick = Subject.ResolveAniList("Mushoku Tensei", LibraryType.Manga, "Mushoku Tensei Jobless Reincarnation");
+            var pick = Subject.ResolveAniList("Rokushin Tensa", LibraryType.Manga, "Rokushin Tensa Jobless Reincarnation");
 
             pick.Id.Should().Be(85564);
             pick.MatchedVia.Should().Be("alias");
@@ -670,13 +670,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             return new GcdVolume { VolumeNumber = number, Isbn13 = isbn13, CoverUrl = cover, ReleaseDate = "2021-05-04", PageCount = 192 };
         }
 
-        // A bound Fairy Tail line with the given artifact rows; the display name is AniList's.
-        private void GivenFairyTail(params GcdVolume[] rows)
+        // A bound Elfin Trail line with the given artifact rows; the display name is AniList's.
+        private void GivenElfinTrail(params GcdVolume[] rows)
         {
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(30598))
-                  .Returns(Bound(30598, "id", "Fairy Tail"));
-            GivenCatalogueLine("Fairy Tail", LibraryType.Manga, Line(7, "Fairy Tail", rows.Length));
+                  .Returns(Bound(30598, "id", "Elfin Trail"));
+            GivenCatalogueLine("Elfin Trail", LibraryType.Manga, Line(7, "Elfin Trail", rows.Length));
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetVolumes(7))
                   .Returns(rows.ToList());
@@ -685,7 +685,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         // coverSize: the imageLinks key the record declared — a scan ("large") unless a test says
         // otherwise; null when there is no cover. title: the record names the series unless a test
         // says otherwise (D5, 2026-09-17: a record that does not is given nothing).
-        private void GivenIsbnRecord(string isbn13, string description, string cover, string language = "en", string coverSize = "large", string title = "Fairy Tail")
+        private void GivenIsbnRecord(string isbn13, string description, string cover, string language = "en", string coverSize = "large", string title = "Elfin Trail")
         {
             Mocker.GetMock<IGoogleBooksService>()
                   .Setup(s => s.LookupByIsbn(isbn13))
@@ -695,7 +695,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         private void GivenTitleHit(int number, string description, string cover, string language = "en", string isbn13 = null, string coverSize = "large", string title = null)
         {
             Mocker.GetMock<IGoogleBooksService>()
-                  .Setup(s => s.LookupVolume("Fairy Tail", number))
+                  .Setup(s => s.LookupVolume("Elfin Trail", number))
                   .Returns(new VolumeDetails { Title = title, Isbn13 = isbn13, Description = description, CoverUrl = cover, CoverSize = cover == null ? null : coverSize, Language = language, PageCount = 192, ReleaseDate = new DateTime(2021, 5, 4) });
         }
 
@@ -709,20 +709,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         private void GivenTitleQuotaExceeded(int number)
         {
             Mocker.GetMock<IGoogleBooksService>()
-                  .Setup(s => s.LookupVolume("Fairy Tail", number))
+                  .Setup(s => s.LookupVolume("Elfin Trail", number))
                   .Throws<GoogleBooksQuotaException>();
         }
 
         private void GivenMangaDexCovers(params (int Volume, string Url)[] covers)
         {
             Mocker.GetMock<IMangaDexService>()
-                  .Setup(s => s.GetEnglishCovers(30598, "Fairy Tail"))
+                  .Setup(s => s.GetEnglishCovers(30598, "Elfin Trail"))
                   .Returns(new MangaDexCovers { MangaId = "227e3f72", CoversByVolume = covers.ToDictionary(c => c.Volume, c => c.Url) });
         }
 
-        private MangaSeriesMetadata RefreshFairyTail()
+        private MangaSeriesMetadata RefreshElfinTrail()
         {
-            return Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
+            return Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
         }
 
         [TestCase(true, true, true, GoogleCover + "&fife=w800", "google")]      // a large Google scan beats the catalogue's cover (2026-10-19), asked at poster size (2026-11-28)
@@ -732,14 +732,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase(false, false, false, null, "series")]
         public void a_volume_cover_is_the_first_english_source(bool artifact, bool mangaDex, bool google, string expectedUrl, string expectedSource)
         {
-            GivenFairyTail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null));
+            GivenElfinTrail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null));
             GivenIsbnRecord("9780345501332", EnglishBlurb, google ? GoogleCover : null);
             if (mangaDex)
             {
                 GivenMangaDexCovers((1, MangaDexCover));
             }
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(expectedUrl);
             volume.CoverSource.Should().Be(expectedSource);
@@ -756,7 +756,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase(false, false, false, AniListCover, "anilist")]
         public void the_poster_is_the_english_volume_one_cover(bool mangaDex, bool artifact, bool google, string expectedUrl, string expectedSource)
         {
-            GivenFairyTail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, google ? GoogleCover : null);
             GivenIsbnRecord("9780345503305", EnglishBlurb, null);
             if (mangaDex)
@@ -764,7 +764,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
                 GivenMangaDexCovers((1, MangaDexCover), (2, MangaDexCover.Replace("v1", "v2")));
             }
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(expectedUrl);
             series.PosterSource.Should().Be(expectedSource);
@@ -785,10 +785,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase("smallThumbnail", "google-thumbnail", GoogleCover + "&fife=w800")]
         public void the_google_volume_one_cover_makes_the_poster_before_anilist(string coverSize, string expectedSource, string expectedUrl)
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover, coverSize: coverSize);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be(expectedSource);
             series.CoverUrl.Should().Be(expectedUrl);
@@ -803,10 +803,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase(CatalogueThumbnail, "thumbnail", CatalogueThumbnail + "&fife=w800")]
         public void a_volume_cover_from_google_is_asked_at_poster_size(string recordCover, string coverSize, string expected)
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, recordCover, coverSize: coverSize);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(expected);
             volume.CoverSource.Should().Be("google");
@@ -819,14 +819,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase(false, false, true, GoogleCover + "&fife=w800", "google")]
         public void a_higher_english_source_beats_the_volume_one_thumbnail(bool mangaDex, bool artifact, bool googleScan, string expectedUrl, string expectedSource)
         {
-            GivenFairyTail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null));
+            GivenElfinTrail(Row(1, "9780345501332", artifact ? OpenLibraryCover : null));
             GivenIsbnRecord("9780345501332", EnglishBlurb, googleScan ? GoogleCover : CatalogueThumbnail, coverSize: googleScan ? "large" : "thumbnail");
             if (mangaDex)
             {
                 GivenMangaDexCovers((1, MangaDexCover));
             }
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(expectedUrl);
             series.PosterSource.Should().Be(expectedSource);
@@ -835,11 +835,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pinned_volume_one_cover_beats_the_volume_one_thumbnail()
         {
-            GivenPins(@"{ ""Fairy Tail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenPins(@"{ ""Elfin Trail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(PinnedCover1);
             series.PosterSource.Should().Be("pin");
@@ -848,18 +848,18 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_catalogue_thumbnail_is_the_poster_over_anilist_and_the_summary_says_so()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
             GivenIsbnRecord("9780345503305", EnglishBlurb, null);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
             series.PosterSource.Should().Be("google-thumbnail");
             series.VolumeCoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
             series.Volumes.Select(v => v.CoverUrl).Should().Equal(CatalogueThumbnail + "&fife=w800", null);
             series.PosterFellBackOnMiss.Should().BeFalse();
-            _log.Logs.Should().Contain(l => l.StartsWith("Info|Volume metadata Fairy Tail:") && l.EndsWith("poster via google-thumbnail"));
+            _log.Logs.Should().Contain(l => l.StartsWith("Info|Volume metadata Elfin Trail:") && l.EndsWith("poster via google-thumbnail"));
         }
 
         // A volume without an ISBN of its own takes the validated title hit's ISBN and cover (the row
@@ -867,10 +867,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_thumbnail_only_title_hit_makes_the_poster_before_anilist()
         {
-            GivenFairyTail(Row(1, null));
+            GivenElfinTrail(Row(1, null));
             GivenTitleHit(1, EnglishBlurb, CatalogueThumbnail, isbn13: "9780345501332", coverSize: "thumbnail");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("google-thumbnail");
             series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
@@ -882,13 +882,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_isbn_only_answer_takes_the_title_hits_cover()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             Mocker.GetMock<IGoogleBooksService>()
                   .Setup(s => s.LookupByIsbn("9780345501332"))
                   .Returns(new VolumeDetails { Isbn13 = "9780345501332", PageCount = 192 });
             GivenTitleHit(1, EnglishBlurb, GoogleCover, isbn13: "9780345501333");
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             volume.CoverSource.Should().Be("google");
@@ -900,11 +900,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_titled_isbn_record_without_a_cover_does_not_take_the_title_hits_cover()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", null, null);
             GivenTitleHit(1, EnglishBlurb, GoogleCover, isbn13: "9780345501333");
 
-            RefreshFairyTail().Volumes.Single().CoverSource.Should().Be("series");
+            RefreshElfinTrail().Volumes.Single().CoverSource.Should().Be("series");
         }
 
         // Sharp posters (2026-10-18): a medium or large Google scan of volume 1 is the poster over the
@@ -915,10 +915,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [TestCase("thumbnail", OpenLibraryCover, "opentome")]
         public void a_sharp_google_scan_beats_the_catalogue_cover_for_the_poster(string coverSize, string expectedUrl, string expectedSource)
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover, coverSize: coverSize);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(expectedUrl);
             series.PosterSource.Should().Be(expectedSource);
@@ -928,16 +928,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.Volumes.Single().CoverSource.Should().Be(expectedSource);
         }
 
-        // Re:Zero Chapter 4 (2026-10-18): no source has an English volume-1 cover, but volume 2 has one.
+        // Re:Dawn Chapter 4 (2026-10-18): no source has an English volume-1 cover, but volume 2 has one.
         // The first English volume cover is the poster before AniList's Japanese art.
         [Test]
         public void a_later_english_volume_cover_makes_the_poster_before_anilist()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, null);
             GivenIsbnRecord("9780345503305", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("english-volume");
             series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
@@ -949,11 +949,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_one_quota_miss_keeps_the_stored_poster_over_a_later_volume_cover()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"));
             GivenIsbnQuotaExceeded("9780345501332");
             GivenIsbnRecord("9780345503305", EnglishBlurb, GoogleCover, coverSize: "large");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("english-volume");
             series.PosterFellBackOnMiss.Should().BeTrue();
@@ -964,10 +964,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_one_quota_miss_still_keeps_the_stored_poster()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnQuotaExceeded("9780345501332");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("anilist");
             series.PosterFellBackOnMiss.Should().BeTrue();
@@ -992,39 +992,39 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_whose_record_cover_is_a_thumbnail_runs_the_title_search_and_takes_its_scan()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
             GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
             var volume = series.Volumes.Single();
 
             volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             volume.CoverSource.Should().Be("google");
             series.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             series.PosterSource.Should().Be("google");
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 1), Times.Once());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 1), Times.Once());
         }
 
-        // 2026-11-28 (the cover review): the title search's prefix test let a sibling series through -- "Fairy
-        // Tail 100 Years Quest 9" for Fairy Tail 9, "Sword Art Online Alternative Gun Gale Online, Vol. 5" for
-        // Sword Art Online 5, "Solo Leveling: Arise Volume 01" -- and the "(light novel)" tag was stripped before
+        // 2026-11-28 (the cover review): the title search's prefix test let a sibling series through -- "Elfin
+        // Trail 100 Years Quest 9" for Elfin Trail 9, "Blade Arc Online Alternative Gun Gale Online, Vol. 5" for
+        // Blade Arc Online 5, "Lone Ascension: Arise Volume 01" -- and the "(light novel)" tag was stripped before
         // the compare, so a manga series took its novel's covers. A hit names THIS volume only when nothing but
         // a volume marker sits between the series name and the number, the first number is the volume's, and
         // the edition tag (if any) is this library's.
-        [TestCase("Fairy Tail 100 Years Quest 1")]
-        [TestCase("Fairy Tail City Hero Vol. 1")]
-        [TestCase("Fairy Tail Alternative Gun Gale Online, Vol. 1")]
-        [TestCase("Fairy Tail: Arise Volume 01")]
-        [TestCase("Fairy Tail Omnibus 1")]
-        [TestCase("Fairy Tail, Vol. 1 (light novel)")]
+        [TestCase("Elfin Trail 100 Years Quest 1")]
+        [TestCase("Elfin Trail City Hero Vol. 1")]
+        [TestCase("Elfin Trail Alternative Gun Gale Online, Vol. 1")]
+        [TestCase("Elfin Trail: Arise Volume 01")]
+        [TestCase("Elfin Trail Omnibus 1")]
+        [TestCase("Elfin Trail, Vol. 1 (light novel)")]
         public void a_title_hit_naming_a_sibling_series_or_the_other_format_is_rejected(string hitTitle)
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
             GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: hitTitle);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
             var volume = series.Volumes.Single();
 
             volume.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
@@ -1032,18 +1032,18 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
         }
 
-        [TestCase("Fairy Tail, Vol. 1")]
-        [TestCase("Fairy Tail 1")]
-        [TestCase("Fairy Tail Vol. 1: The Dragon's Roar")]
-        [TestCase("Fairy Tail, Vol. 1 (manga)")]
+        [TestCase("Elfin Trail, Vol. 1")]
+        [TestCase("Elfin Trail 1")]
+        [TestCase("Elfin Trail Vol. 1: The Dragon's Roar")]
+        [TestCase("Elfin Trail, Vol. 1 (manga)")]
         [TestCase(null)]
         public void a_title_hit_naming_this_volume_is_taken(string hitTitle)
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
             GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: hitTitle);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             volume.CoverSource.Should().Be("google");
@@ -1052,17 +1052,17 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         // beta.9 (2026-11-28): a record titled with the bare series name is volume one's record; a title naming a
         // range or a bundle ("Vol. 1-3", "3-in-1", omnibus) squashed to a wrong number ("vol13" read as 13) and is
         // no single volume's. A subtitle after the volume's own number is still fine.
-        [TestCase("Fairy Tail", 1, true)]
-        [TestCase("Fairy Tail", 5, false)]
-        [TestCase("Fairy Tail, Vol. 13", 13, true)]
-        [TestCase("Fairy Tail, Vol. 1-3", 13, false)]
-        [TestCase("Fairy Tail Vols. 1–3", 13, false)]
-        [TestCase("Fairy Tail 3-in-1 Edition, Vol. 1", 3, false)]
-        [TestCase("Fairy Tail, Vol. 1 Omnibus", 1, false)]
-        [TestCase("Fairy Tail Vol. 1: The Dragon's Roar", 1, true)]
+        [TestCase("Elfin Trail", 1, true)]
+        [TestCase("Elfin Trail", 5, false)]
+        [TestCase("Elfin Trail, Vol. 13", 13, true)]
+        [TestCase("Elfin Trail, Vol. 1-3", 13, false)]
+        [TestCase("Elfin Trail Vols. 1–3", 13, false)]
+        [TestCase("Elfin Trail 3-in-1 Edition, Vol. 1", 3, false)]
+        [TestCase("Elfin Trail, Vol. 1 Omnibus", 1, false)]
+        [TestCase("Elfin Trail Vol. 1: The Dragon's Roar", 1, true)]
         public void a_bare_series_name_is_volume_one_and_a_bundle_is_no_volume(string hitTitle, int volumeNumber, bool expected)
         {
-            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Fairy Tail", Enumerable.Empty<string>(), volumeNumber, false).Should().Be(expected);
+            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Elfin Trail", Enumerable.Empty<string>(), volumeNumber, false).Should().Be(expected);
         }
 
         // beta.9 (2026-11-28): the cover a rejected hit offered is named on the volume, so Edition.UseDbFieldsFrom
@@ -1070,11 +1070,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_rejected_title_hit_names_its_cover_on_the_volume()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
-            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: "Fairy Tail: 100 Years Quest, Vol. 1");
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, coverSize: "large", title: "Elfin Trail: 100 Years Quest, Vol. 1");
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.RejectedCoverUrls.Should().ContainSingle(u => u.Contains("S7qCngEACAAJ"));
         }
@@ -1082,11 +1082,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_title_hit_with_only_a_thumbnail_does_not_replace_the_record_thumbnail()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, CatalogueThumbnail, coverSize: "thumbnail");
             GivenTitleHit(1, EnglishBlurb, PublisherThumbnail, coverSize: "thumbnail");
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(CatalogueThumbnail + "&fife=w800");
             volume.CoverSource.Should().Be("google");
@@ -1095,10 +1095,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_catalogue_cover_does_not_send_the_title_search()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
             GivenIsbnRecord("9780345501332", EnglishBlurb, null);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.CoverUrl.Should().Be(OpenLibraryCover);
             volume.CoverSource.Should().Be("opentome");
@@ -1108,10 +1108,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_isbn_record_is_the_description_and_the_title_search_does_not_run()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.Overview.Should().Be(EnglishBlurb);
             volume.OverviewSource.Should().Be("isbn");
@@ -1122,11 +1122,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_rejected_isbn_description_falls_to_a_validated_title_hit()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
             GivenIsbnRecord("9780345501332", JapaneseBlurb, GoogleCover);
             GivenTitleHit(1, EnglishBlurb, GoogleCover);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.Overview.Should().Be(EnglishBlurb);
             volume.OverviewSource.Should().Be("title");
@@ -1135,11 +1135,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_rejected_title_hit_leaves_the_description_empty_not_a_placeholder()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", null, null);
             GivenTitleHit(1, NotebookBlurb, GoogleCover);
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.Overview.Should().BeNull();
             volume.OverviewSource.Should().Be("none");
@@ -1150,10 +1150,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_non_english_isbn_record_is_rejected_by_its_language()
         {
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, null, "pt");
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.OverviewSource.Should().Be("none");
             volume.Overview.Should().BeNull();
@@ -1162,10 +1162,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_without_an_isbn_takes_the_title_hits_isbn_and_cover()
         {
-            GivenFairyTail(Row(1, null));
+            GivenElfinTrail(Row(1, null));
             GivenTitleHit(1, EnglishBlurb, GoogleCover, isbn13: "9780345501332");
 
-            var volume = RefreshFairyTail().Volumes.Single();
+            var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.Isbn13.Should().Be("9780345501332");
             volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
@@ -1180,9 +1180,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_google_outage_is_warned_once_per_series_and_covers_fall_through()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312", OpenLibraryCover));
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Select(v => v.OverviewSource).Should().OnlyContain(s => s == "none");
             series.Volumes.Select(v => v.CoverSource).Should().Equal("series", "series", "opentome");
@@ -1190,20 +1190,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.PosterSource.Should().Be("english-volume");   // volume 3's English art beats AniList (2026-10-18)
             series.PosterFellBackOnMiss.Should().BeTrue();
             ExceptionVerification.ExpectedWarns(1);
-            _log.Logs.Should().Contain("Warn|Google Books did not answer for 3 of 3 volumes of \"Fairy Tail\" this pass (rate limit, quota or transport); descriptions kept local, covers fell through");
+            _log.Logs.Should().Contain("Warn|Google Books did not answer for 3 of 3 volumes of \"Elfin Trail\" this pass (rate limit, quota or transport); descriptions kept local, covers fell through");
         }
 
         // ---- D5 (2026-09-17): the ISBN record must name the series ----
 
-        // Fairy Tail 24 as the artifact carries it (ISBN only: no cover, date or page count) under a
+        // Elfin Trail 24 as the artifact carries it (ISBN only: no cover, date or page count) under a
         // 30-volume cap, with Google's record for that ISBN answering the given title; the other 29
         // volumes have no row and their title searches find nothing.
-        private MangaVolumeMetadata ResolveFairyTail24WithGoogleRecord(string title, string cover, string description)
+        private MangaVolumeMetadata ResolveElfinTrail24WithGoogleRecord(string title, string cover, string description)
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 24, Isbn13 = "9781612622668" });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 24, Isbn13 = "9781612622668" });
             GivenIsbnRecord("9781612622668", description, cover, title: title);
 
-            var series = Subject.GetSeries("Fairy Tail", 30, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
+            var series = Subject.GetSeries("Elfin Trail", 30, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
 
             return series.Volumes.Single(v => v.VolumeNumber == 24);
         }
@@ -1211,9 +1211,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_artifact_chapter_list_reaches_the_volume()
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 24, Isbn13 = "9781612622668", Chapters = new List<double> { 72, 73, 74 } });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 24, Isbn13 = "9781612622668", Chapters = new List<double> { 72, 73, 74 } });
 
-            var series = Subject.GetSeries("Fairy Tail", 30, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
+            var series = Subject.GetSeries("Elfin Trail", 30, resolveVolumeDetails: true, LibraryType.Manga, anilistId: 30598);
 
             series.Volumes.Single(v => v.VolumeNumber == 24).Chapters.Should().Equal(72, 73, 74);
         }
@@ -1221,7 +1221,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_mismatched_isbn_record_gives_the_volume_nothing()
         {
-            var vol = ResolveFairyTail24WithGoogleRecord(title: "Pantsu Agerune", cover: "https://books.google.com/books/publisher/content?id=WWWQEAAAQBAJ&zoom=4", description: new string('x', 200));
+            var vol = ResolveElfinTrail24WithGoogleRecord(title: "Pantsu Agerune", cover: "https://books.google.com/books/publisher/content?id=WWWQEAAAQBAJ&zoom=4", description: new string('x', 200));
 
             vol.GoogleRejected.Should().BeTrue();
             vol.GoogleMissed.Should().BeFalse();    // a wrong answer is an answer: the poster is minted, the stored image goes
@@ -1231,7 +1231,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol.Overview.Should().BeNull();
             vol.PageCount.Should().Be(0);          // no backfill from a mismatched record
             vol.ReleaseDate.Should().BeNull();
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 24), Times.Once());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 24), Times.Once());
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.MarkIsbnRecordRejected("9781612622668"), Times.Once());   // the on-disk copy keeps the 30-day lifetime
             _log.Logs.Should().NotContain(l => l.StartsWith("Warn|Google Books did not answer"));
         }
@@ -1239,27 +1239,27 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_matching_isbn_record_is_taken_as_before()
         {
-            var vol = ResolveFairyTail24WithGoogleRecord(title: "Fairy Tail 24", cover: GoogleCover, description: new string('x', 200));
+            var vol = ResolveElfinTrail24WithGoogleRecord(title: "Elfin Trail 24", cover: GoogleCover, description: new string('x', 200));
 
             vol.GoogleRejected.Should().BeFalse();
             vol.CoverSource.Should().Be("google");
             vol.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
             vol.OverviewSource.Should().Be("isbn");
             vol.PageCount.Should().Be(192);
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 24), Times.Never());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 24), Times.Never());
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.MarkIsbnRecordRejected(It.IsAny<string>()), Times.Never());
         }
 
         [Test]
         public void a_record_naming_the_series_by_an_anilist_alias_is_taken()
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(30598))
-                  .Returns(new AniListSeries { Id = 30598, EnglishTitle = "Fairy Tail", RomajiTitle = "Fearī Teiru", MatchedVia = "id" });
+                  .Returns(new AniListSeries { Id = 30598, EnglishTitle = "Elfin Trail", RomajiTitle = "Fearī Teiru", MatchedVia = "id" });
             GivenIsbnRecord("9781612622668", EnglishBlurb, GoogleCover, title: "Fearī Teiru 1");
 
-            var vol = RefreshFairyTail().Volumes.Single();
+            var vol = RefreshElfinTrail().Volumes.Single();
 
             vol.GoogleRejected.Should().BeFalse();
             vol.OverviewSource.Should().Be("isbn");
@@ -1268,13 +1268,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_record_naming_the_series_by_a_catalogue_alias_is_taken()
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetAliases(7))
                   .Returns(new List<string> { "Fearī Teiru" });
             GivenIsbnRecord("9781612622668", EnglishBlurb, GoogleCover, title: "Fearī Teiru 1");
 
-            var vol = RefreshFairyTail().Volumes.Single();
+            var vol = RefreshElfinTrail().Volumes.Single();
 
             vol.GoogleRejected.Should().BeFalse();
             vol.OverviewSource.Should().Be("isbn");
@@ -1285,33 +1285,33 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_isbn_only_answer_is_neither_a_rejection_nor_a_miss()
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
             Mocker.GetMock<IGoogleBooksService>()
                   .Setup(s => s.LookupByIsbn("9781612622668"))
                   .Returns(new VolumeDetails { Isbn13 = "9781612622668" });
 
-            var vol = RefreshFairyTail().Volumes.Single();
+            var vol = RefreshElfinTrail().Volumes.Single();
 
             vol.GoogleRejected.Should().BeFalse();
             vol.GoogleMissed.Should().BeFalse();
             vol.CoverSource.Should().Be("series");
             vol.OverviewSource.Should().Be("none");
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 1), Times.Once());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 1), Times.Once());
         }
 
         [Test]
         public void a_rejected_record_is_named_in_the_per_volume_line_and_not_counted_as_a_miss()
         {
-            GivenFairyTail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
+            GivenElfinTrail(new GcdVolume { VolumeNumber = 1, Isbn13 = "9781612622668" });
             GivenIsbnRecord("9781612622668", EnglishBlurb, GoogleCover, title: "Pantsu Agerune");
             LogManager.Configuration.LoggingRules.Add(new LoggingRule("*", LogLevel.Debug, _log));
             LogManager.ReconfigExistingLoggers();
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Single().GoogleRejected.Should().BeTrue();
             series.PosterFellBackOnMiss.Should().BeFalse();
-            _log.Logs.Should().Contain("Debug|Volume Fairy Tail Vol. 1: description from none (isbn rejected: title mismatch 'Pantsu Agerune'), cover from series");
+            _log.Logs.Should().Contain("Debug|Volume Elfin Trail Vol. 1: description from none (isbn rejected: title mismatch 'Pantsu Agerune'), cover from series");
         }
 
         // ---- Cover pin (B3b, 2026-09-18): overrides.json's coverUrl is the operator's word ----
@@ -1330,11 +1330,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             Mocker.GetMock<IDiskProvider>().Setup(d => d.ReadAllText(path)).Returns(json);
         }
 
-        // Fairy Tail 24 as Google titles it ("FAIRY TAIL 24"): D5 accepts it and takes its cover.
+        // Elfin Trail 24 as Google titles it ("ELFIN TRAIL 24"): D5 accepts it and takes its cover.
         [Test]
         public void a_record_titled_in_capitals_is_accepted_by_d5_and_its_cover_taken()
         {
-            var vol = ResolveFairyTail24WithGoogleRecord(title: "FAIRY TAIL 24", cover: GoogleCover, description: new string('x', 200));
+            var vol = ResolveElfinTrail24WithGoogleRecord(title: "ELFIN TRAIL 24", cover: GoogleCover, description: new string('x', 200));
 
             vol.GoogleRejected.Should().BeFalse();
             vol.OverviewSource.Should().Be("isbn");
@@ -1345,9 +1345,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_cover_pin_wins_over_the_cover_an_accepted_record_gave()
         {
-            GivenPins(@"{ ""Fairy Tail"": { ""24"": { ""coverUrl"": """ + PinnedCover24 + @""" } } }");
+            GivenPins(@"{ ""Elfin Trail"": { ""24"": { ""coverUrl"": """ + PinnedCover24 + @""" } } }");
 
-            var vol = ResolveFairyTail24WithGoogleRecord(title: "FAIRY TAIL 24", cover: GoogleCover, description: new string('x', 200));
+            var vol = ResolveElfinTrail24WithGoogleRecord(title: "ELFIN TRAIL 24", cover: GoogleCover, description: new string('x', 200));
 
             vol.GoogleRejected.Should().BeFalse();
             vol.OverviewSource.Should().Be("isbn");
@@ -1358,20 +1358,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pinned_volume_one_cover_is_the_poster_and_the_summary_counts_it()
         {
-            GivenPins(@"{ ""Fairy Tail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover), Row(2, "9780345503305"));
+            GivenPins(@"{ ""Elfin Trail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover);
             GivenIsbnRecord("9780345503305", EnglishBlurb, GoogleCover);
             GivenMangaDexCovers((1, MangaDexCover), (2, MangaDexCover.Replace("v1", "v2")));
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.CoverUrl.Should().Be(PinnedCover1);
             series.PosterSource.Should().Be("pin");
             series.PosterFellBackOnMiss.Should().BeFalse();
             series.Volumes.Select(v => v.CoverUrl).Should().Equal(PinnedCover1, MangaDexCover.Replace("v1", "v2"));
             series.Volumes.Select(v => v.CoverSource).Should().Equal("pin", "mangadex-en");
-            _log.Logs.Should().Contain("Info|Volume metadata Fairy Tail: descriptions 2/2 (isbn 2, title 0, none 0), covers 2/2 (opentome 0, mangadex-en 1, google 0, pin 1, series 0), poster via pin");
+            _log.Logs.Should().Contain("Info|Volume metadata Elfin Trail: descriptions 2/2 (isbn 2, title 0, none 0), covers 2/2 (opentome 0, mangadex-en 1, google 0, pin 1, series 0), poster via pin");
         }
 
         // A pin is above Google's tier: a volume-1 Google miss cannot have cost it, so the stored
@@ -1379,11 +1379,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pinned_poster_did_not_fall_back_on_a_volume_one_miss()
         {
-            GivenPins(@"{ ""Fairy Tail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
-            GivenFairyTail(Row(1, "9780345501332"));
+            GivenPins(@"{ ""Elfin Trail"": { ""1"": { ""coverUrl"": """ + PinnedCover1 + @""" } } }");
+            GivenElfinTrail(Row(1, "9780345501332"));
             GivenIsbnQuotaExceeded("9780345501332");
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("pin");
             series.PosterFellBackOnMiss.Should().BeFalse();
@@ -1416,16 +1416,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             return Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel);
         }
 
-        // Sentenced to Be a Hero / Mushoku Tensei (2026-09-24): the light-novel poster is the entry's first
+        // Condemned to Be a Hero / Rokushin Tensa (2026-09-24): the light-novel poster is the entry's first
         // ebook volume's English cover — its ISBN record's thumbnail asked at poster size — not AniList's art.
         [Test]
         public void a_light_novel_poster_is_its_first_volumes_thumbnail_not_anilist()
         {
-            var record = LnRecord("Sword Art Online, Vol. 1 (light novel)");
+            var record = LnRecord("Blade Arc Online, Vol. 1 (light novel)");
             record.CoverUrl = PublisherThumbnail;
             record.CoverSize = "thumbnail";
             GivenLightNovelVolume1(record);
-            GivenAniList(Bound(55058, "primary", "Sword Art Online"));
+            GivenAniList(Bound(55058, "primary", "Blade Arc Online"));
 
             var series = RefreshLightNovel();
 
@@ -1446,7 +1446,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_junk_audible_subtitle_is_rejected_and_flags_the_volume_as_rejected()
         {
-            GivenLightNovelVolume1(LnRecord("Early Years"), new AudibleProduct { Asin = "B0JUNK", Title = "Sword Art Online 1", Subtitle = "Light Novel, Vol. 1", Sequence = "1" });
+            GivenLightNovelVolume1(LnRecord("Early Years"), new AudibleProduct { Asin = "B0JUNK", Title = "Blade Arc Online 1", Subtitle = "Light Novel, Vol. 1", Sequence = "1" });
             GivenDebugLog();
 
             var vol = RefreshLightNovel().Volumes.Single();
@@ -1456,8 +1456,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         }
 
         [TestCase("Early Years", null, "Early Years")]
-        [TestCase("Sword Art Online 1", "Early Years", "Early Years")]
-        [TestCase("Sword Art Online 1: Early Years", null, "Early Years (light novel)")]
+        [TestCase("Blade Arc Online 1", "Early Years", "Early Years")]
+        [TestCase("Blade Arc Online 1: Early Years", null, "Early Years (light novel)")]
         public void a_title_rejected_record_is_re_admitted_when_its_title_is_the_volumes_own(string productTitle, string productSubtitle, string recordTitle)
         {
             GivenLightNovelVolume1(LnRecord(recordTitle), new AudibleProduct { Asin = "B0EARLY", Title = productTitle, Subtitle = productSubtitle, Sequence = "1" });
@@ -1482,8 +1482,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.PosterSource.Should().Be("google");
 
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.MarkIsbnRecordRejected(It.IsAny<string>()), Times.Never());
-            _log.Logs.Should().Contain(l => l.StartsWith("Debug|Volume Sword Art Online Vol. 1: isbn re-admitted: title is the volume's own '" + recordTitle + "'"));
-            _log.Logs.Should().Contain("Info|Volume metadata Sword Art Online: descriptions 1/1 (isbn 1, title 0, none 0), covers 1/1 (opentome 0, mangadex-en 0, google 1, pin 0, series 0), poster via google, audio 1/1");
+            _log.Logs.Should().Contain(l => l.StartsWith("Debug|Volume Blade Arc Online Vol. 1: isbn re-admitted: title is the volume's own '" + recordTitle + "'"));
+            _log.Logs.Should().Contain("Info|Volume metadata Blade Arc Online: descriptions 1/1 (isbn 1, title 0, none 0), covers 1/1 (opentome 0, mangadex-en 0, google 1, pin 0, series 0), poster via google, audio 1/1");
         }
 
         // Fix round 1 (review, M1): the loop's title search ran before the record could be re-admitted.
@@ -1560,7 +1560,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_pin_wins_over_a_re_admitted_record()
         {
-            GivenPins(@"{ ""Sword Art Online (light novel)"": { ""1"": { ""releaseDate"": ""2020-01-15"", ""coverUrl"": """ + PinnedCover1 + @""" } } }");
+            GivenPins(@"{ ""Blade Arc Online (light novel)"": { ""1"": { ""releaseDate"": ""2020-01-15"", ""coverUrl"": """ + PinnedCover1 + @""" } } }");
             GivenLightNovelVolume1(LnRecord("Early Years"), EarlyYears);
 
             var series = RefreshLightNovel();
@@ -1625,7 +1625,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             GivenDebugLog();
 
-            var vol = ResolveFairyTail24WithGoogleRecord(title: "Pantsu Agerune", cover: GoogleCover, description: new string('x', 200));
+            var vol = ResolveElfinTrail24WithGoogleRecord(title: "Pantsu Agerune", cover: GoogleCover, description: new string('x', 200));
 
             vol.GoogleRejected.Should().BeTrue();
             vol.CoverSource.Should().Be("series");
@@ -1639,10 +1639,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_whose_record_answered_is_not_flagged_as_missed()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, null);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Select(v => v.GoogleMissed).Should().Equal(false, true);
             series.Volumes.Select(v => v.CoverSource).Should().OnlyContain(s => s == "series");
@@ -1652,9 +1652,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_title_search_that_finds_nothing_is_not_a_miss()
         {
-            GivenFairyTail(Row(1, null), Row(2, null));
+            GivenElfinTrail(Row(1, null), Row(2, null));
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Should().OnlyContain(v => !v.GoogleMissed);
             series.PosterFellBackOnMiss.Should().BeFalse();
@@ -1664,9 +1664,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_poster_did_not_fall_back_on_a_miss_when_a_higher_tier_supplied_it()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Single().GoogleMissed.Should().BeTrue();
             series.PosterSource.Should().Be("opentome");
@@ -1677,10 +1677,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_poster_did_not_fall_back_on_a_miss_when_only_a_later_volume_missed()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"));
             GivenIsbnRecord("9780345501332", EnglishBlurb, null);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.PosterSource.Should().Be("anilist");
             series.PosterFellBackOnMiss.Should().BeFalse();
@@ -1691,7 +1691,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void three_consecutive_429s_stop_the_google_calls_for_the_rest_of_the_pass()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312"), Row(4, "9780345503329"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312"), Row(4, "9780345503329"));
             GivenIsbnQuotaExceeded("9780345501332");
             GivenTitleQuotaExceeded(1);
             GivenIsbnQuotaExceeded("9780345503305");
@@ -1699,23 +1699,23 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenIsbnRecord("9780345503312", EnglishBlurb, GoogleCover);
             GivenIsbnRecord("9780345503329", EnglishBlurb, GoogleCover);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             // vol 1: isbn 429, title 429; vol 2: isbn 429 -> the third in a row opens the breaker
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 2), Times.Never());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 2), Times.Never());
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupByIsbn("9780345503312"), Times.Never());
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupByIsbn("9780345503329"), Times.Never());
             series.Volumes.Should().OnlyContain(v => v.GoogleMissed);
             series.Volumes.Select(v => v.CoverSource).Should().OnlyContain(s => s == "series");
             series.PosterFellBackOnMiss.Should().BeTrue();
             ExceptionVerification.ExpectedWarns(1);
-            _log.Logs.Should().Contain("Warn|Google Books did not answer for 4 of 4 volumes of \"Fairy Tail\" this pass (rate limit, quota or transport); descriptions kept local, covers fell through");
+            _log.Logs.Should().Contain("Warn|Google Books did not answer for 4 of 4 volumes of \"Elfin Trail\" this pass (rate limit, quota or transport); descriptions kept local, covers fell through");
         }
 
         [Test]
         public void an_answer_between_429s_resets_the_breaker()
         {
-            GivenFairyTail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312"));
+            GivenElfinTrail(Row(1, "9780345501332"), Row(2, "9780345503305"), Row(3, "9780345503312"));
             GivenIsbnQuotaExceeded("9780345501332");
             GivenTitleHit(1, EnglishBlurb, GoogleCover);
             GivenIsbnQuotaExceeded("9780345503305");
@@ -1723,10 +1723,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             GivenIsbnQuotaExceeded("9780345503312");
             GivenTitleHit(3, EnglishBlurb, GoogleCover);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupByIsbn("9780345503312"), Times.Once());
-            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Fairy Tail", 3), Times.Once());
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolume("Elfin Trail", 3), Times.Once());
             series.Volumes.Should().OnlyContain(v => v.GoogleMissed);
             series.Volumes.Select(v => v.OverviewSource).Should().OnlyContain(s => s == "title");
             ExceptionVerification.ExpectedWarns(1);
@@ -1735,16 +1735,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_light_novel_skips_mangadex_and_takes_the_artifact_then_google()
         {
-            var line = Line(1, "Sword Art Online", 2);
+            var line = Line(1, "Blade Arc Online", 2);
             GivenCatalogueLine(RawName, LibraryType.LightNovel, line);
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetVolumes(1))
                   .Returns(new List<GcdVolume> { Row(1, "9780316371247"), Row(2, "9780316296427", OpenLibraryCover) });
             Mocker.GetMock<IAniListService>()
                   .Setup(s => s.GetById(51479))
-                  .Returns(Bound(51479, "id", "Sword Art Online", "NOVEL"));
-            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Sword Art Online 1: Aincrad (light novel)");
-            GivenIsbnRecord("9780316296427", EnglishBlurb, null, title: "Sword Art Online 2: Aincrad (light novel)");
+                  .Returns(Bound(51479, "id", "Blade Arc Online", "NOVEL"));
+            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Blade Arc Online 1: Aincrad (light novel)");
+            GivenIsbnRecord("9780316296427", EnglishBlurb, null, title: "Blade Arc Online 2: Aincrad (light novel)");
 
             var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel, anilistId: 51479);
 
@@ -1765,7 +1765,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_blank_title_isbn_record_is_taken_but_names_no_subtitle()
         {
-            GivenCatalogueLine(RawName, LibraryType.LightNovel, Line(1, "Sword Art Online", 1));
+            GivenCatalogueLine(RawName, LibraryType.LightNovel, Line(1, "Blade Arc Online", 1));
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetVolumes(1))
                   .Returns(new List<GcdVolume> { Row(1, "9780316371247") });
@@ -1784,9 +1784,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_lookup_path_does_none_of_the_volume_work_and_keeps_the_anilist_poster()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
 
-            var series = Subject.GetSeries("Fairy Tail", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 30598);
+            var series = Subject.GetSeries("Elfin Trail", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 30598);
 
             series.CoverUrl.Should().Be(AniListCover);
             series.PosterSource.Should().Be("anilist");
@@ -1801,14 +1801,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_summary_line_counts_every_source()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover), Row(2, "9780345503305"), Row(3, null));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover), Row(2, "9780345503305"), Row(3, null));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover);
             GivenIsbnRecord("9780345503305", null, GoogleCover);
             GivenTitleHit(2, EnglishBlurb, GoogleCover);
 
-            RefreshFairyTail();
+            RefreshElfinTrail();
 
-            _log.Logs.Should().Contain("Info|Volume metadata Fairy Tail: descriptions 2/3 (isbn 1, title 1, none 1), covers 2/3 (opentome 0, mangadex-en 0, google 2, pin 0, series 1), poster via google");
+            _log.Logs.Should().Contain("Info|Volume metadata Elfin Trail: descriptions 2/3 (isbn 1, title 1, none 1), covers 2/3 (opentome 0, mangadex-en 0, google 2, pin 0, series 1), poster via google");
         }
 
         // ---- Audiobook identity B1 (2026-09-17, D1-D3): Audible products mapped onto the volumes ----
@@ -1827,10 +1827,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         }
 
         // The sample's products (Files/Audible/sao-products.json), as the service hands them over.
-        private static readonly AudibleProduct SaoVol1 = new AudibleProduct { Asin = "1975337182", Title = "Sword Art Online 1: Aincrad", Sequence = "1", RuntimeMinutes = 483, ReleaseDate = new DateTime(2021, 8, 10) };
-        private static readonly AudibleProduct SaoVol6 = new AudibleProduct { Asin = "B0B29JDH9K", Title = "Sword Art Online 6", Subtitle = "Phantom Bullet", Sequence = "6", RuntimeMinutes = 635, ReleaseDate = new DateTime(2022, 8, 9) };
-        private static readonly AudibleProduct SaoVol23 = new AudibleProduct { Asin = "B0HFW954VF", Title = "Sword Art Online 23 (light novel)", Subtitle = "Unital Ring II", Sequence = "23", RuntimeMinutes = 390, ReleaseDate = new DateTime(2026, 11, 3) };
-        private static readonly AudibleProduct TbatePack = new AudibleProduct { Asin = "1774241307", Title = "The Beginning After the End: Publisher's Pack", Subtitle = "Books 1-2", Sequence = "1-2", RuntimeMinutes = 745, ReleaseDate = new DateTime(2019, 12, 3) };
+        private static readonly AudibleProduct SaoVol1 = new AudibleProduct { Asin = "1975337182", Title = "Blade Arc Online 1: Aincrad", Sequence = "1", RuntimeMinutes = 483, ReleaseDate = new DateTime(2021, 8, 10) };
+        private static readonly AudibleProduct SaoVol6 = new AudibleProduct { Asin = "B0B29JDH9K", Title = "Blade Arc Online 6", Subtitle = "Phantom Bullet", Sequence = "6", RuntimeMinutes = 635, ReleaseDate = new DateTime(2022, 8, 9) };
+        private static readonly AudibleProduct SaoVol23 = new AudibleProduct { Asin = "B0HFW954VF", Title = "Blade Arc Online 23 (light novel)", Subtitle = "Unital Ring II", Sequence = "23", RuntimeMinutes = 390, ReleaseDate = new DateTime(2026, 11, 3) };
+        private static readonly AudibleProduct TbatePack = new AudibleProduct { Asin = "1774241307", Title = "The Dawn After the Dusk: Publisher's Pack", Subtitle = "Books 1-2", Sequence = "1-2", RuntimeMinutes = 745, ReleaseDate = new DateTime(2019, 12, 3) };
 
         private void GivenDebugLog()
         {
@@ -1848,7 +1848,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             var vol1 = series.Volumes.Single(v => v.VolumeNumber == 1);
             vol1.Audio.Asin.Should().Be("1975337182");
-            vol1.Audio.Title.Should().Be("Sword Art Online 1: Aincrad");
+            vol1.Audio.Title.Should().Be("Blade Arc Online 1: Aincrad");
             vol1.Audio.Subtitle.Should().BeNull();
             vol1.Audio.RuntimeMinutes.Should().Be(483);
             vol1.Audio.ReleaseDate.Should().Be(new DateTime(2021, 8, 10));
@@ -1867,7 +1867,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             Mocker.GetMock<IAudibleCatalogService>()
                   .Verify(s => s.GetSeries(RawName, It.IsAny<IEnumerable<string>>()), Times.Once());
-            _log.Logs.Should().Contain("Info|Volume metadata Sword Art Online: descriptions 0/6 (isbn 0, title 0, none 6), covers 0/6 (opentome 0, mangadex-en 0, google 0, pin 0, series 6), poster via none, audio 2/6");
+            _log.Logs.Should().Contain("Info|Volume metadata Blade Arc Online: descriptions 0/6 (isbn 0, title 0, none 6), covers 0/6 (opentome 0, mangadex-en 0, google 0, pin 0, series 6), poster via none, audio 2/6");
         }
 
         [Test]
@@ -1879,8 +1879,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel);
 
-            _log.Logs.Should().Contain("Debug|Volume Sword Art Online Vol. 1: audio 1975337182 \"Sword Art Online 1: Aincrad\"");
-            _log.Logs.Should().Contain("Debug|Volume Sword Art Online Vol. 2: audio none");
+            _log.Logs.Should().Contain("Debug|Volume Blade Arc Online Vol. 1: audio 1975337182 \"Blade Arc Online 1: Aincrad\"");
+            _log.Logs.Should().Contain("Debug|Volume Blade Arc Online Vol. 2: audio none");
         }
 
         [Test]
@@ -1907,15 +1907,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol3.Audio.Should().BeNull();
             vol3.CoveredByVolume.Should().BeNull();
 
-            _log.Logs.Should().Contain("Debug|Volume The Beginning After the End Vol. 1: audio 1774241307 \"The Beginning After the End: Publisher's Pack\" covers 1-2");
-            _log.Logs.Should().Contain("Debug|Volume The Beginning After the End Vol. 2: audio covered by Vol. 1");
-            _log.Logs.Should().Contain("Debug|Volume The Beginning After the End Vol. 3: audio none");
+            _log.Logs.Should().Contain("Debug|Volume The Dawn After the Dusk Vol. 1: audio 1774241307 \"The Dawn After the Dusk: Publisher's Pack\" covers 1-2");
+            _log.Logs.Should().Contain("Debug|Volume The Dawn After the Dusk Vol. 2: audio covered by Vol. 1");
+            _log.Logs.Should().Contain("Debug|Volume The Dawn After the Dusk Vol. 3: audio none");
         }
 
         [Test]
         public void a_volume_with_its_own_product_keeps_it_and_is_not_covered_by_a_pack()
         {
-            var vol2Single = new AudibleProduct { Asin = "B0SINGLE02", Title = "The Beginning After the End 2", Sequence = "2" };
+            var vol2Single = new AudibleProduct { Asin = "B0SINGLE02", Title = "The Dawn After the Dusk 2", Sequence = "2" };
             GivenLightNovelLine(Tbate, 2);
             GivenAudible(Tbate, TbatePack, vol2Single);   // the pack lists first: order must not matter
 
@@ -1934,7 +1934,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_volume_covered_by_one_pack_is_not_the_carrier_of_an_overlapping_pack()
         {
-            var pack2 = new AudibleProduct { Asin = "B0PACK0203", Title = "The Beginning After the End: Publisher's Pack 2", Subtitle = "Books 2-3", Sequence = "2-3" };
+            var pack2 = new AudibleProduct { Asin = "B0PACK0203", Title = "The Dawn After the Dusk: Publisher's Pack 2", Subtitle = "Books 2-3", Sequence = "2-3" };
             GivenLightNovelLine(Tbate, 3);
             GivenAudible(Tbate, TbatePack, pack2);
             GivenDebugLog();
@@ -1957,13 +1957,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             vol3.Audio.CoversTo.Should().Be(3);
             vol3.CoveredByVolume.Should().BeNull();
 
-            _log.Logs.Should().Contain("Debug|Volume The Beginning After the End Vol. 2: already covered by Vol. 1, not carrier for pack B0PACK0203 \"The Beginning After the End: Publisher's Pack 2\" 2-3");
+            _log.Logs.Should().Contain("Debug|Volume The Dawn After the Dusk Vol. 2: already covered by Vol. 1, not carrier for pack B0PACK0203 \"The Dawn After the Dusk: Publisher's Pack 2\" 2-3");
         }
 
         [Test]
         public void a_fractional_sequence_needs_a_volume_with_that_exact_number()
         {
-            var sideStory = new AudibleProduct { Asin = "B0SIDE0035", Title = "Sword Art Online 3.5", Sequence = "3.5" };
+            var sideStory = new AudibleProduct { Asin = "B0SIDE0035", Title = "Blade Arc Online 3.5", Sequence = "3.5" };
             GivenLightNovelLine(RawName, 4);
             GivenAudible(RawName, sideStory, SaoVol1);
 
@@ -1976,13 +1976,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void audible_not_answering_is_warned_once_and_changes_nothing_else()
         {
-            var line = Line(1, "Sword Art Online", 2);
+            var line = Line(1, "Blade Arc Online", 2);
             GivenCatalogueLine(RawName, LibraryType.LightNovel, line);
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetVolumes(1))
                   .Returns(new List<GcdVolume> { Row(1, "9780316371247"), Row(2, "9780316296427", OpenLibraryCover) });
-            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Sword Art Online 1: Aincrad (light novel)");
-            GivenIsbnRecord("9780316296427", EnglishBlurb, null, title: "Sword Art Online 2: Aincrad (light novel)");
+            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Blade Arc Online 1: Aincrad (light novel)");
+            GivenIsbnRecord("9780316296427", EnglishBlurb, null, title: "Blade Arc Online 2: Aincrad (light novel)");
             GivenAudible(RawName, null);
 
             var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel);
@@ -1992,8 +1992,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.Volumes.Select(v => v.CoverSource).Should().Equal("google", "opentome");
             series.Volumes.Select(v => v.OverviewSource).Should().OnlyContain(s => s == "isbn");
             series.PosterSource.Should().Be("google");
-            _log.Logs.Count(l => l == "Warn|Audible did not answer for \"Sword Art Online\" this pass").Should().Be(1);
-            _log.Logs.Should().Contain(l => l.StartsWith("Info|Volume metadata Sword Art Online:") && l.EndsWith(", audio 0/2"));
+            _log.Logs.Count(l => l == "Warn|Audible did not answer for \"Blade Arc Online\" this pass").Should().Be(1);
+            _log.Logs.Should().Contain(l => l.StartsWith("Info|Volume metadata Blade Arc Online:") && l.EndsWith(", audio 0/2"));
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -2021,15 +2021,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_manga_never_asks_audible()
         {
-            GivenFairyTail(Row(1, "9780345501332", OpenLibraryCover));
+            GivenElfinTrail(Row(1, "9780345501332", OpenLibraryCover));
             GivenIsbnRecord("9780345501332", EnglishBlurb, GoogleCover);
 
-            var series = RefreshFairyTail();
+            var series = RefreshElfinTrail();
 
             series.Volumes.Should().OnlyContain(v => v.Audio == null && v.CoveredByVolume == null && v.Subtitle == null);
             Mocker.GetMock<IAudibleCatalogService>()
                   .Verify(s => s.GetSeries(It.IsAny<string>(), It.IsAny<IEnumerable<string>>()), Times.Never());
-            _log.Logs.Should().Contain("Info|Volume metadata Fairy Tail: descriptions 1/1 (isbn 1, title 0, none 0), covers 1/1 (opentome 0, mangadex-en 0, google 1, pin 0, series 0), poster via google");
+            _log.Logs.Should().Contain("Info|Volume metadata Elfin Trail: descriptions 1/1 (isbn 1, title 0, none 0), covers 1/1 (opentome 0, mangadex-en 0, google 1, pin 0, series 0), poster via google");
         }
 
         // Manga volume titles (2026-11-06, GitHub #3): a manga volume takes its own title the way a
@@ -2148,7 +2148,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_stalled_catalogue_line_reads_stalled()
         {
-            var line = Line(1, "Sword Art Online", 2);
+            var line = Line(1, "Blade Arc Online", 2);
             line.Status = "stalled";
             GivenCatalogueLine(RawName, LibraryType.LightNovel, line);
             Mocker.GetMock<IGcdMetadataService>()
@@ -2164,13 +2164,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void the_catalogue_volume_title_is_the_subtitle_before_the_isbn_record()
         {
-            GivenCatalogueLine(RawName, LibraryType.LightNovel, Line(1, "Sword Art Online", 1));
+            GivenCatalogueLine(RawName, LibraryType.LightNovel, Line(1, "Blade Arc Online", 1));
             var row = Row(1, "9780316371247");
             row.Title = "Aincrad";
             Mocker.GetMock<IGcdMetadataService>()
                   .Setup(s => s.GetVolumes(1))
                   .Returns(new List<GcdVolume> { row });
-            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Sword Art Online 1: Something Else (light novel)");
+            GivenIsbnRecord("9780316371247", EnglishBlurb, GoogleCover, title: "Blade Arc Online 1: Something Else (light novel)");
 
             var vol = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel).Volumes.Single();
 
@@ -2178,12 +2178,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         }
 
         [TestCase("Aincrad", "Aincrad")]
-        [TestCase("Sword Art Online 1", null)]
+        [TestCase("Blade Arc Online 1", null)]
         [TestCase("Vol. 1", null)]
         [TestCase(null, null)]
         public void a_catalogue_title_that_only_names_the_series_is_not_a_subtitle(string artifactTitle, string expected)
         {
-            MangaSeriesMetadataProvider.SubtitleOf(artifactTitle, null, null, "Sword Art Online", new List<string>(), 1).Should().Be(expected);
+            MangaSeriesMetadataProvider.SubtitleOf(artifactTitle, null, null, "Blade Arc Online", new List<string>(), 1).Should().Be(expected);
         }
 
         // Aincrad subtitle (2026-09-23, controller ruling): SAO's catalogue alias list carries
@@ -2192,7 +2192,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void an_artifact_title_that_matches_one_of_the_entrys_own_aliases_is_still_the_subtitle()
         {
-            MangaSeriesMetadataProvider.SubtitleOf("Aincrad", null, null, "Sword Art Online", new List<string> { "Aincrad" }, 1).Should().Be("Aincrad");
+            MangaSeriesMetadataProvider.SubtitleOf("Aincrad", null, null, "Blade Arc Online", new List<string> { "Aincrad" }, 1).Should().Be("Aincrad");
         }
 
         // Full-title subtitles (2026-09-24): Rascal vols 1 and 15 never stored a subtitle because
@@ -2200,24 +2200,24 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         // artifact carried both "…of Bunny Girl Senpai" and "…of a Dear Friend" as aliases), and
         // since 558 the contains-the-series-name junk rule rejected them too. With the trusted
         // artifact candidate and the full-title exception, both come through, and so does vol 16.
-        [TestCase("Rascal Does Not Dream of Bunny Girl Senpai", 1, "Rascal Does Not Dream of Bunny Girl Senpai")]
-        [TestCase("Rascal Does Not Dream of Petite Devil Kohai", 2, "Rascal Does Not Dream of Petite Devil Kohai")]
-        [TestCase("Rascal Does Not Dream of a Dear Friend", 15, "Rascal Does Not Dream of a Dear Friend")]
-        [TestCase("Rascal Does Not Dream of a Beach Queen + (light novel)", 16, "Rascal Does Not Dream of a Beach Queen +")]
+        [TestCase("Scamp Does Not Sleep of Bunny Girl Senpai", 1, "Scamp Does Not Sleep of Bunny Girl Senpai")]
+        [TestCase("Scamp Does Not Sleep of Petite Devil Kohai", 2, "Scamp Does Not Sleep of Petite Devil Kohai")]
+        [TestCase("Scamp Does Not Sleep of a Dear Friend", 15, "Scamp Does Not Sleep of a Dear Friend")]
+        [TestCase("Scamp Does Not Sleep of a Beach Queen + (light novel)", 16, "Scamp Does Not Sleep of a Beach Queen +")]
         public void a_rascal_catalogue_title_is_the_subtitle_even_when_it_is_one_of_the_lines_aliases(string artifactTitle, double volumeNumber, string expected)
         {
             var aliases = new List<string>
             {
                 "Aobuta",
                 "Bunny Girl Senpai",
-                "Rascal Does Not Dream",
-                "Rascal Does Not Dream (novel series)",
-                "Rascal Does Not Dream of Bunny Girl Senpai",
-                "Rascal Does Not Dream of a Dear Friend",
+                "Scamp Does Not Sleep",
+                "Scamp Does Not Sleep (novel series)",
+                "Scamp Does Not Sleep of Bunny Girl Senpai",
+                "Scamp Does Not Sleep of a Dear Friend",
                 "Seishun Buta Yarou"
             };
 
-            MangaSeriesMetadataProvider.SubtitleOf(artifactTitle, null, null, "Rascal Does Not Dream", aliases, volumeNumber).Should().Be(expected);
+            MangaSeriesMetadataProvider.SubtitleOf(artifactTitle, null, null, "Scamp Does Not Sleep", aliases, volumeNumber).Should().Be(expected);
         }
 
         [Test]
@@ -2225,7 +2225,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         {
             var record = new VolumeDetails { Subtitle = "Aincrad" };
 
-            MangaSeriesMetadataProvider.SubtitleOf(null, null, record, "Sword Art Online", new List<string> { "Aincrad" }, 1).Should().BeNull();
+            MangaSeriesMetadataProvider.SubtitleOf(null, null, record, "Blade Arc Online", new List<string> { "Aincrad" }, 1).Should().BeNull();
         }
 
         // HadSubtitleCandidate (fix round 3, 2026-09-24): distinguishes "no candidate text this pass"
@@ -2234,20 +2234,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void had_subtitle_candidate_is_true_for_an_artifact_title()
         {
-            MangaSeriesMetadataProvider.HadSubtitleCandidate("Sword Art Online 1", null, null).Should().BeTrue();
+            MangaSeriesMetadataProvider.HadSubtitleCandidate("Blade Arc Online 1", null, null).Should().BeTrue();
         }
 
         [Test]
         public void had_subtitle_candidate_is_true_for_an_audible_subtitle_or_title()
         {
             MangaSeriesMetadataProvider.HadSubtitleCandidate(null, new AudiobookIdentity { Subtitle = "Light Novel, Vol. 1" }, null).Should().BeTrue();
-            MangaSeriesMetadataProvider.HadSubtitleCandidate(null, new AudiobookIdentity { Title = "Sword Art Online 1" }, null).Should().BeTrue();
+            MangaSeriesMetadataProvider.HadSubtitleCandidate(null, new AudiobookIdentity { Title = "Blade Arc Online 1" }, null).Should().BeTrue();
         }
 
         [Test]
         public void had_subtitle_candidate_is_true_for_a_google_record_field()
         {
-            MangaSeriesMetadataProvider.HadSubtitleCandidate(null, null, new VolumeDetails { Title = "Sword Art Online 1" }).Should().BeTrue();
+            MangaSeriesMetadataProvider.HadSubtitleCandidate(null, null, new VolumeDetails { Title = "Blade Arc Online 1" }).Should().BeTrue();
             MangaSeriesMetadataProvider.HadSubtitleCandidate(null, null, new VolumeDetails { Subtitle = "Light Novel, Vol. 1" }).Should().BeTrue();
             MangaSeriesMetadataProvider.HadSubtitleCandidate(null, null, new VolumeDetails { SeriesBookTitle = "Light Novel, Vol. 1" }).Should().BeTrue();
         }
@@ -2569,11 +2569,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_manhwa_hint_line_expects_a_korean_origin()
         {
-            var line = Line(50, "Solo Leveling", 14);
+            var line = Line(50, "Lone Ascension", 14);
             line.Medium = "manhwa";
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, line);
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, line);
 
-            Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: false, LibraryType.Manga);
+            Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: false, LibraryType.Manga);
 
             VerifyExpectedOrigin("KR");
         }
@@ -2581,11 +2581,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_manga_hint_line_expects_no_origin()
         {
-            var line = Line(51, "Attack on Titan", 34);
+            var line = Line(51, "Charge on Giant", 34);
             line.Medium = "manga";
-            GivenCatalogueLine("Attack on Titan", LibraryType.Manga, line);
+            GivenCatalogueLine("Charge on Giant", LibraryType.Manga, line);
 
-            Subject.GetSeries("Attack on Titan", 0, resolveVolumeDetails: false, LibraryType.Manga);
+            Subject.GetSeries("Charge on Giant", 0, resolveVolumeDetails: false, LibraryType.Manga);
 
             VerifyExpectedOrigin(null);
         }
@@ -2594,14 +2594,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void a_series_bound_by_id_on_a_manhwa_line_keeps_its_entry_whatever_its_origin()
         {
             // Review Focus 5: Fix Match / a stored binding goes through GetById, which has no guard.
-            var line = Line(52, "Solo Leveling", 14);
+            var line = Line(52, "Lone Ascension", 14);
             line.Medium = "manhwa";
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, line);
-            var japanese = Bound(1, "id", "Solo Leveling");
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, line);
+            var japanese = Bound(1, "id", "Lone Ascension");
             japanese.CountryOfOrigin = "JP";
             Mocker.GetMock<IAniListService>().Setup(s => s.GetById(1)).Returns(japanese);
 
-            var series = Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1);
+            var series = Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: false, LibraryType.Manga, anilistId: 1);
 
             series.AniListId.Should().Be(1);
             VerifyNoSearch();
@@ -2611,11 +2611,11 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         [Test]
         public void a_manhwa_lines_total_ignores_the_mangadex_aggregate()
         {
-            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Solo Leveling", Status = "RELEASING", Volumes = null, CountryOfOrigin = "KR", MatchedVia = "primary" });
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, ComicLine(60, "Solo Leveling", 15, "manhwa"));
+            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Lone Ascension", Status = "RELEASING", Volumes = null, CountryOfOrigin = "KR", MatchedVia = "primary" });
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, ComicLine(60, "Lone Ascension", 15, "manhwa"));
             GivenCounts(mangaDexHighest: 120, mangaUpdatesVolumes: 0);
 
-            var series = Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: true, LibraryType.Manga);
+            var series = Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga);
 
             series.VolumeCount.Should().Be(15);
             series.OriginTotal.Should().Be(15);
@@ -2625,57 +2625,57 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
         public void a_manhwa_lines_total_takes_the_finished_print_count()
         {
             // The English line is still ongoing (a null status would read AniList's FINISHED as Ended and skip the ladder).
-            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Solo Leveling", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
-            var line = ComicLine(61, "Solo Leveling", 11, "manhwa");
+            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Lone Ascension", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
+            var line = ComicLine(61, "Lone Ascension", 11, "manhwa");
             line.Status = "ongoing";
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, line);
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, line);
             GivenCounts(mangaDexHighest: 120, mangaUpdatesVolumes: 0);
 
-            Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(14);
+            Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(14);
         }
 
         [Test]
         public void a_manhwa_lines_total_takes_mangaupdates_print_count_alone()
         {
-            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Solo Leveling", Status = "RELEASING", Volumes = null, CountryOfOrigin = "KR", MatchedVia = "primary" });
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, ComicLine(62, "Solo Leveling", 11, "manhwa"));
+            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Lone Ascension", Status = "RELEASING", Volumes = null, CountryOfOrigin = "KR", MatchedVia = "primary" });
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, ComicLine(62, "Lone Ascension", 11, "manhwa"));
             GivenCounts(mangaDexHighest: 120, mangaUpdatesVolumes: 14);
 
-            Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(14);
+            Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(14);
         }
 
         [Test]
         public void a_manhwa_line_without_an_anilist_answer_reads_its_medium()
         {
             GivenAniList(null);
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, ComicLine(63, "Solo Leveling", 10, "manhwa"));
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, ComicLine(63, "Lone Ascension", 10, "manhwa"));
             GivenCounts(mangaDexHighest: 120, mangaUpdatesVolumes: 0);
 
-            Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(10);
+            Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(10);
         }
 
         [Test]
         public void a_japanese_line_keeps_the_mangadex_aggregate()
         {
             // Today's behaviour, pinned: Japanese origin still reads MangaDex's highest volume.
-            GivenAniList(new AniListSeries { Id = 1, EnglishTitle = "Attack on Titan", Status = "RELEASING", Volumes = null, CountryOfOrigin = "JP", MatchedVia = "primary" });
-            GivenCatalogueLine("Attack on Titan", LibraryType.Manga, ComicLine(64, "Attack on Titan", 10, "manga"));
+            GivenAniList(new AniListSeries { Id = 1, EnglishTitle = "Charge on Giant", Status = "RELEASING", Volumes = null, CountryOfOrigin = "JP", MatchedVia = "primary" });
+            GivenCatalogueLine("Charge on Giant", LibraryType.Manga, ComicLine(64, "Charge on Giant", 10, "manga"));
             GivenCounts(mangaDexHighest: 30, mangaUpdatesVolumes: 0);
 
-            Subject.GetSeries("Attack on Titan", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(30);
+            Subject.GetSeries("Charge on Giant", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(30);
         }
 
         [Test]
         public void an_ended_manhwa_line_keeps_its_own_count()
         {
             // Review Focus 6: the ended / collected gate is untouched.
-            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Solo Leveling", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
-            var line = ComicLine(65, "Solo Leveling", 11, "manhwa");
+            GivenAniList(new AniListSeries { Id = 105398, EnglishTitle = "Lone Ascension", Status = "FINISHED", Volumes = 14, CountryOfOrigin = "KR", MatchedVia = "primary" });
+            var line = ComicLine(65, "Lone Ascension", 11, "manhwa");
             line.Status = "ended";
-            GivenCatalogueLine("Solo Leveling", LibraryType.Manga, line);
+            GivenCatalogueLine("Lone Ascension", LibraryType.Manga, line);
             GivenCounts(mangaDexHighest: 120, mangaUpdatesVolumes: 14);
 
-            Subject.GetSeries("Solo Leveling", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(11);
+            Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(11);
         }
     }
 }

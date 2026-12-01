@@ -23,22 +23,22 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
             };
         }
 
-        private static readonly List<GcdSeries> SwordArtOnline = new List<GcdSeries>
+        private static readonly List<GcdSeries> BladeArcOnline = new List<GcdSeries>
         {
-            Line(1, "Sword Art Online", "manga", 28),
-            Line(2, "Sword Art Online", "light_novel", 28)
+            Line(1, "Blade Arc Online", "manga", 28),
+            Line(2, "Blade Arc Online", "light_novel", 28)
         };
 
         [Test]
         public void manga_prefers_the_manga_line_of_a_shared_name()
         {
-            GcdMetadataService.Rank(SwordArtOnline, "sword art online", LibraryType.Manga).GcdSeriesId.Should().Be(1);
+            GcdMetadataService.Rank(BladeArcOnline, "blade arc online", LibraryType.Manga).GcdSeriesId.Should().Be(1);
         }
 
         [Test]
         public void light_novel_picks_the_novel_line_of_a_shared_name()
         {
-            GcdMetadataService.Rank(SwordArtOnline, "sword art online", LibraryType.LightNovel).GcdSeriesId.Should().Be(2);
+            GcdMetadataService.Rank(BladeArcOnline, "blade arc online", LibraryType.LightNovel).GcdSeriesId.Should().Be(2);
         }
 
         [Test]
@@ -52,10 +52,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void light_novel_ignores_non_english_lines()
         {
-            // Mushoku Tensei today: a JA novel line only -> catalogue miss, not a Japanese binding.
-            var onlyJapanese = new List<GcdSeries> { Line(4, "Mushoku Tensei", "light_novel", 26, "ja") };
+            // Rokushin Tensa today: a JA novel line only -> catalogue miss, not a Japanese binding.
+            var onlyJapanese = new List<GcdSeries> { Line(4, "Rokushin Tensa", "light_novel", 26, "ja") };
 
-            GcdMetadataService.Rank(onlyJapanese, "mushoku tensei", LibraryType.LightNovel).Should().BeNull();
+            GcdMetadataService.Rank(onlyJapanese, "rokushin tensa", LibraryType.LightNovel).Should().BeNull();
         }
 
         [Test]
@@ -75,25 +75,25 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
             GcdMetadataService.Rank(onlyNovel, "overlord", LibraryType.Manga).GcdSeriesId.Should().Be(2);
         }
 
-        // The Water Magician (OpenTome round C, 2026-10-02): the light novel's line is named the bare title and
+        // The Tide Sorcerer (OpenTome round C, 2026-10-02): the light novel's line is named the bare title and
         // the manga's line "(Part 1)", which carries the bare title only as an alias. A manga entry must still
         // get the manga line -- the library's own class outranks an exact name in the other class.
-        private static readonly List<GcdSeries> WaterMagician = new List<GcdSeries>
+        private static readonly List<GcdSeries> Tidesorcerer = new List<GcdSeries>
         {
-            Line(5, "The Water Magician (Part 1)", "manga", 4),
-            Line(6, "The Water Magician", "light_novel", 7)
+            Line(5, "The Tide Sorcerer (Part 1)", "manga", 4),
+            Line(6, "The Tide Sorcerer", "light_novel", 7)
         };
 
         [Test]
         public void manga_prefers_a_manga_line_over_an_exact_novel_name()
         {
-            GcdMetadataService.Rank(WaterMagician, "the water magician", LibraryType.Manga).GcdSeriesId.Should().Be(5);
+            GcdMetadataService.Rank(Tidesorcerer, "the tide sorcerer", LibraryType.Manga).GcdSeriesId.Should().Be(5);
         }
 
         [Test]
         public void light_novel_still_takes_the_exact_novel_name()
         {
-            GcdMetadataService.Rank(WaterMagician, "the water magician", LibraryType.LightNovel).GcdSeriesId.Should().Be(6);
+            GcdMetadataService.Rank(Tidesorcerer, "the tide sorcerer", LibraryType.LightNovel).GcdSeriesId.Should().Be(6);
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
         [Test]
         public void default_library_is_manga()
         {
-            GcdMetadataService.Rank(SwordArtOnline, "sword art online").GcdSeriesId.Should().Be(1);
+            GcdMetadataService.Rank(BladeArcOnline, "blade arc online").GcdSeriesId.Should().Be(1);
         }
     }
 }

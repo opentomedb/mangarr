@@ -225,7 +225,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                 reportNumber++;
 
-                // Mushoku Tensei Vol. 23 (2026-10-17): a search release Mangarr cannot map ("Unable to parse
+                // Rokushin Tensa Vol. 23 (2026-10-17): a search release Mangarr cannot map ("Unable to parse
                 // release", "Unknown Series") skips every specification, so a Japanese release for the English
                 // edition showed only the parse reason and looked worth a forced grab. The series' language rule
                 // still judges it against the searched series, and its reason comes first.

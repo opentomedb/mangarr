@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void another_language_is_rejected_with_the_reason()
         {
-            var decision = Subject.IsSatisfiedBy(Release("fr", "Attack on Titan v05 [ENG]"), null);
+            var decision = Subject.IsSatisfiedBy(Release("fr", "Charge on Giant v05 [ENG]"), null);
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be("Release is English, the series is the French edition");
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void a_light_novel_audiobook_is_english_and_passes()
         {
-            Subject.IsSatisfiedBy(Release("fr", "Sword Art Online 2 Aincrad", MediaType.Audio), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(Release("fr", "Blade Arc Online 2 Aincrad", MediaType.Audio), null).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -120,19 +120,19 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
         // 2026-09-26 (plan A2, the maintainer: "go"): an English series rejects a release that shows another language
         // and no English. Untagged is English by convention; a release that also shows English passes.
-        [TestCase(null, "Attack on Titan v05")]
-        [TestCase("en", "Attack on Titan v05 (Digital) (1r0n)")]
-        [TestCase(null, "Attack on Titan v05 [JP-ENG]")]
-        [TestCase("en", "Attack on Titan v05 [FR] [ENG]")]
+        [TestCase(null, "Charge on Giant v05")]
+        [TestCase("en", "Charge on Giant v05 (Digital) (1r0n)")]
+        [TestCase(null, "Charge on Giant v05 [JP-ENG]")]
+        [TestCase("en", "Charge on Giant v05 [FR] [ENG]")]
         public void an_english_edition_accepts_untagged_and_english_releases(string edition, string title)
         {
             Subject.IsSatisfiedBy(Release(edition, title), null).Accepted.Should().BeTrue();
         }
 
-        [TestCase(null, "Attack on Titan v05 [FR]", "French")]
+        [TestCase(null, "Charge on Giant v05 [FR]", "French")]
         [TestCase("en", "Shingeki no Kyojin v05 RAW", "Japanese")]
         [TestCase("en", "進撃の巨人 第05巻", "Japanese")]
-        [TestCase(null, "Attack on Titan Band 05 GERMAN", "German")]
+        [TestCase(null, "Charge on Giant Band 05 GERMAN", "German")]
         public void an_english_edition_rejects_another_language_with_the_reason(string edition, string title, string language)
         {
             var decision = Subject.IsSatisfiedBy(Release(edition, title), null);
@@ -144,15 +144,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void an_english_edition_reads_the_indexer_language_attribute()
         {
-            Subject.IsSatisfiedBy(Release(null, "Attack on Titan v05", MediaType.Archive, Language.Japanese), null).Accepted.Should().BeFalse();
-            Subject.IsSatisfiedBy(Release(null, "Attack on Titan v05", MediaType.Archive, Language.English), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(Release(null, "Charge on Giant v05", MediaType.Archive, Language.Japanese), null).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(Release(null, "Charge on Giant v05", MediaType.Archive, Language.English), null).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void an_english_audiobook_is_checked_too()
         {
-            Subject.IsSatisfiedBy(Release(null, "Sword Art Online 2 Aincrad by Reki Kawahara [ENG / M4B]", MediaType.Audio), null).Accepted.Should().BeTrue();
-            Subject.IsSatisfiedBy(Release(null, "Sword Art Online 2 Aincrad by Reki Kawahara [GER / MP3]", MediaType.Audio), null).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(Release(null, "Blade Arc Online 2 Aincrad by Reki Kawahara [ENG / M4B]", MediaType.Audio), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(Release(null, "Blade Arc Online 2 Aincrad by Reki Kawahara [GER / MP3]", MediaType.Audio), null).Accepted.Should().BeFalse();
         }
 
         // A series whose own name holds a language word is not evidence against itself; a real tag still is.
@@ -221,13 +221,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void a_korean_tag_passes_a_korean_edition()
         {
-            Subject.IsSatisfiedBy(Release("ko", "Solo Leveling Vol. 05 [KOR]"), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(Release("ko", "Lone Ascension Vol. 05 [KOR]"), null).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void an_untagged_release_is_rejected_for_a_korean_edition()
         {
-            var decision = Subject.IsSatisfiedBy(Release("ko", "Solo Leveling Vol. 05"), null);
+            var decision = Subject.IsSatisfiedBy(Release("ko", "Lone Ascension Vol. 05"), null);
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be("No Korean language marker on this release (the series is the Korean edition)");
@@ -238,7 +238,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void an_italian_edition_with_a_standalone_it_word_and_no_tag_is_rejected()
         {
-            var decision = Subject.IsSatisfiedBy(Release("it", "ATTACK ON TITAN VOL 05 IT SCAN"), null);
+            var decision = Subject.IsSatisfiedBy(Release("it", "CHARGE ON GIANT VOL 05 IT SCAN"), null);
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be("No Italian language marker on this release (the series is the Italian edition)");

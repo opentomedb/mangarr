@@ -10,9 +10,9 @@ using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
-    // Light novels (2026-09, incident fix B): "Sword Art Online - Progressive - Volume 02" was
+    // Light novels (2026-09, incident fix B): "Blade Arc Online - Progressive - Volume 02" was
     // grabbed and imported as main-line SAO Vol 2. The generic title parser splits it into author
-    // "Sword Art Online" + book "Progressive - Volume 02", the name lookup lands on the parent
+    // "Blade Arc Online" + book "Progressive - Volume 02", the name lookup lands on the parent
     // line, and the volume number maps it to Vol 2. Manga has a guard for exactly this shape
     // (ParsingService.GetAuthor: a release whose parsed SERIES extends the searched author is a
     // different series), but it compares against Authors.CleanName, which carries the "~ln"
@@ -64,11 +64,11 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             // Each reading of the series: the text itself and each half of a "Romaji / English"
             // dual title, with publisher/format parentheticals ("(Light Novel)") stripped first;
-            // then, as the search bridge does for publisher-led scene names ("Yen.On.Sword.Art.
-            // Online...", "Seven.Seas.Entertainment-Sword.Art.Online..."), the text with a known
+            // then, as the search bridge does for publisher-led scene names ("Yen.On.Blade.Arc.
+            // Online...", "Seven.Seas.Entertainment-Blade.Arc.Online..."), the text with a known
             // leading publisher shaved and the text after each hyphen.
-            // Generic edition words are not a line of the franchise (2026-09-21): "Rascal Does Not
-            // Dream Series v01-16 [Audiobook]" was rejected as the line 'Series'. Each reading is
+            // Generic edition words are not a line of the franchise (2026-09-21): "Scamp Does Not
+            // Sleep Series v01-16 [Audiobook]" was rejected as the line 'Series'. Each reading is
             // also tried with them removed.
             var readings = MangaVolumeParser.ExpandDualTitles(series)
                 .SelectMany(r => new[] { MangaVolumeParser.StripParentheticals(r), r })
@@ -102,7 +102,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
         }
 
         // The text after each hyphen of a series reading (Parser.ParseBookTitleWithSearchCriteria
-        // tries the same for "Seven Seas Entertainment-Mushoku Tensei...").
+        // tries the same for "Seven Seas Entertainment-Rokushin Tensa...").
         private static IEnumerable<string> AfterEachHyphen(string text)
         {
             var index = text.IndexOf('-');

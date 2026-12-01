@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Parser
     // (Digital)", "Series Ch. 74", the market's own "Chapitre 12" / "第12話" ...) into its chapter
     // range. Any volume token means it is not one (a volume, a pack, or a "c001-042 as v01-v05"
     // compilation) -- volume parsing stays exactly as it is. The series' own name and aliases are
-    // removed first, so a name's own "Chapter 4" (Re:ZERO's arcs) never counts as a chapter.
+    // removed first, so a name's own "Chapter 4" (Re:DAWN's arcs) never counts as a chapter.
     public static class ChapterReleaseParser
     {
         // Stands in for a stripped series name: not a word character, so the token regexes read it as a separator.
@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex FileExtensionRegex = new Regex(@"\.[a-z][a-z0-9]{1,3}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // A chapter release of THIS series: one of its names, then the chapter token, then only tags
-        // ("Marriagetoxin c001-073 (Digital) (empyrealarrow)"). Names are replaced first, so a name's own
+        // ("Weddingvenom c001-073 (Digital) (empyrealarrow)"). Names are replaced first, so a name's own
         // "Chapter 4" is never the token; the series is decided on the same match as the range, and any
         // other words around the token ("Series Chapter 3 Other Arc") mean it is not this series' chapters.
         public static ChapterRange ParseTitle(string title, string seriesName, IEnumerable<string> aliases, string language)
@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Parser
         }
 
         // Replace every occurrence of each name with NameMark, word by word, whatever punctuation sits
-        // between the words ("Re:ZERO -Starting Life ... Chapter 4: The Sanctuary" matches "Re ZERO Starting
+        // between the words ("Re:DAWN -Starting Life ... Chapter 4: The Sanctuary" matches "Re DAWN Starting
         // Life ... Chapter 4 The Sanctuary"). Longest names first, so an alias inside the name is not cut out of it.
         private static string MarkNames(string text, IEnumerable<string> names)
         {

@@ -90,8 +90,8 @@ namespace NzbDrone.Core.MediaFiles
             // Readarr's tags byte-identical.
             if (author.Library == LibraryType.LightNovel && edition.MediaType == MediaType.Audio)
             {
-                // Audible splits some product names into title + subtitle ("Mushoku Tensei" / "Jobless
-                // Reincarnation (Light Novel), Vol. 1"; "Sword Art Online 6" / "Phantom Bullet"); the
+                // Audible splits some product names into title + subtitle ("Rokushin Tensa" / "Jobless
+                // Reincarnation (Light Novel), Vol. 1"; "Blade Arc Online 6" / "Phantom Bullet"); the
                 // audiobook's name is both, as the product page shows it. A subtitle that only names the
                 // series or an edition label ("Light Novel") adds nothing, and one the title already
                 // carries is not repeated.

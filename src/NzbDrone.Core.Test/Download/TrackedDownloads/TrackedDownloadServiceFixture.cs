@@ -355,9 +355,9 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             return new Author
             {
                 Id = 1,
-                CleanName = "swordartonline~ln",
+                CleanName = "bladearconline~ln",
                 AuthorMetadataId = 1,
-                Metadata = new AuthorMetadata { Name = "Sword Art Online", ForeignAuthorId = "local-sword-art-online~ln", Aliases = new List<string> { "SAO" } }
+                Metadata = new AuthorMetadata { Name = "Blade Arc Online", ForeignAuthorId = "local-blade-arc-online~ln", Aliases = new List<string> { "SAO" } }
             };
         }
 
@@ -366,8 +366,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             var book = new Book
             {
                 Id = (int)number,
-                Title = $"Sword Art Online Vol. {number}",
-                ForeignBookId = $"local-sword-art-online~ln-v{number}",
+                Title = $"Blade Arc Online Vol. {number}",
+                ForeignBookId = $"local-blade-arc-online~ln-v{number}",
                 VolumeNumber = number,
                 Subtitle = subtitle,
                 AuthorMetadataId = 1
@@ -386,9 +386,9 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [TestCase("ebook", false)]
         public void should_bridge_an_audible_named_history_title_for_an_audio_grab_only(string grabbedMediaType, bool bridged)
         {
-            const string title = "Sword Art Online: Sword Art Online 21: Unital Ring I [M4B]";
+            const string title = "Blade Arc Online: Blade Arc Online 21: Unital Ring I [M4B]";
             var sao = LightNovelSeries();
-            var vol21 = LightNovelVolume(21, "Unital Ring I", "Sword Art Online 21: Unital Ring I");
+            var vol21 = LightNovelVolume(21, "Unital Ring I", "Blade Arc Online 21: Unital Ring I");
 
             Mocker.GetMock<IHistoryService>()
                 .Setup(s => s.FindByDownloadId("35238"))
@@ -409,8 +409,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
 
             // Only the bridge parses this title to this shape; nothing else reaches Map.
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.Is<ParsedBookInfo>(i => i.AuthorName == "Sword Art Online" && i.VolumeNumber == 21 && i.ReleaseTitle == title), sao.Id, It.IsAny<IEnumerable<int>>()))
-                  .Returns(new RemoteBook { Author = sao, Books = new List<Book> { vol21 }, ParsedBookInfo = new ParsedBookInfo { AuthorName = "Sword Art Online", VolumeNumber = 21 } });
+                  .Setup(s => s.Map(It.Is<ParsedBookInfo>(i => i.AuthorName == "Blade Arc Online" && i.VolumeNumber == 21 && i.ReleaseTitle == title), sao.Id, It.IsAny<IEnumerable<int>>()))
+                  .Returns(new RemoteBook { Author = sao, Books = new List<Book> { vol21 }, ParsedBookInfo = new ParsedBookInfo { AuthorName = "Blade Arc Online", VolumeNumber = 21 } });
 
             var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
             var trackedDownload = Subject.TrackDownload(client, LightNovelItem(title));
@@ -430,11 +430,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         }
 
         // Grab-trusted mapping (2026-09-20): the client's title alone is ambiguous between
-        // look-alike series -- "Sword Art Online Progressive - Canon of the Golden Rule v01 [2024]"
-        // parses as Sword Art Online Progressive v1 -- so a grabbed download is mapped from its
+        // look-alike series -- "Blade Arc Online Progressive - Canon of the Golden Rule v01 [2024]"
+        // parses as Blade Arc Online Progressive v1 -- so a grabbed download is mapped from its
         // own grab row. The first two cases are the proof as a pair: the SAME download title maps
         // to the look-alike when there is no grab, and to the grabbed series when there is one.
-        private const string LookAlikeTitle = "Sword Art Online Progressive - Canon of the Golden Rule v01 [2024]";
+        private const string LookAlikeTitle = "Blade Arc Online Progressive - Canon of the Golden Rule v01 [2024]";
 
         private static RemoteBook LookAlikeRemoteBook()
         {
@@ -442,7 +442,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             {
                 Author = new Author { Id = 24 },
                 Books = new List<Book> { new Book { Id = 100 } },
-                ParsedBookInfo = new ParsedBookInfo { BookTitle = "Sword Art Online Progressive" }
+                ParsedBookInfo = new ParsedBookInfo { BookTitle = "Blade Arc Online Progressive" }
             };
         }
 
@@ -623,9 +623,9 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void should_rebuild_the_pack_files_of_a_pack_download_from_its_grab_rows()
         {
-            GivenPackGrabs(PackGrab(1, 11, "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4),
-                           PackGrab(2, 21, "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz", 9),
-                           PackGrab(1, 12, "Kaiju No. 8 v15 (2026) (Digital) (Rillant).cbz", 5));
+            GivenPackGrabs(PackGrab(1, 11, "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4),
+                           PackGrab(2, 21, "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz", 9),
+                           PackGrab(1, 12, "Golem No. 8 v15 (2026) (Digital) (Rillant).cbz", 5));
 
             var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
             var trackedDownload = Subject.TrackDownload(client, PackItem());
@@ -633,9 +633,9 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteBook.Books.Select(b => b.Id).Should().BeEquivalentTo(new[] { 11, 12, 21 });
             trackedDownload.RemoteBook.PackFiles.Should().BeEquivalentTo(new Dictionary<int, TorrentFileEntry>
             {
-                { 11, new TorrentFileEntry(4, "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 0) },
-                { 12, new TorrentFileEntry(5, "Kaiju No. 8 v15 (2026) (Digital) (Rillant).cbz", 0) },
-                { 21, new TorrentFileEntry(9, "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz", 0) }
+                { 11, new TorrentFileEntry(4, "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 0) },
+                { 12, new TorrentFileEntry(5, "Golem No. 8 v15 (2026) (Digital) (Rillant).cbz", 0) },
+                { 21, new TorrentFileEntry(9, "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz", 0) }
             });
         }
 
@@ -660,7 +660,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void should_track_an_imported_pack_again_when_another_of_its_volumes_is_grabbed()
         {
-            var history = GivenPackGrabs(PackGrab(1, 11, "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4));
+            var history = GivenPackGrabs(PackGrab(1, 11, "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4));
 
             Mocker.GetMock<IDownloadHistoryService>()
                 .Setup(s => s.GetLatestDownloadHistoryItem("PACKHASH"))
@@ -670,7 +670,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Subject.TrackDownload(client, PackItem()).State.Should().Be(TrackedDownloadState.Imported);
 
             // Another volume's file in the same, already-loaded torrent is selected (a later pack grab).
-            history.Insert(0, PackGrab(2, 21, "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz", 9));
+            history.Insert(0, PackGrab(2, 21, "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz", 9));
 
             Mocker.GetMock<IDownloadHistoryService>()
                 .Setup(s => s.GetLatestDownloadHistoryItem("PACKHASH"))
@@ -679,7 +679,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             var grab = new RemoteBook
             {
                 Books = new List<Book> { new Book { Id = 21 } },
-                PackFiles = new Dictionary<int, TorrentFileEntry> { { 21, new TorrentFileEntry(9, "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz", 1000) } }
+                PackFiles = new Dictionary<int, TorrentFileEntry> { { 21, new TorrentFileEntry(9, "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz", 1000) } }
             };
 
             Subject.Handle(new BookGrabbedEvent(grab) { DownloadId = "PACKHASH" });
@@ -718,8 +718,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void a_pack_with_a_deleted_volume_still_tracks_and_imports_the_others()
         {
-            const string kaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
-            const string jujutsuFile = "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz";
+            const string kaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+            const string jujutsuFile = "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
             GivenPackGrabs(PackGrab(2, 21, jujutsuFile, 9), PackGrab(1, 11, kaijuFile, 4));
 
             // Book 21 was deleted (its series remains): loading it with the others throws, as BasicRepository.Get does.
@@ -752,8 +752,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void a_pack_leaves_its_already_imported_volumes_out_of_the_mapping()
         {
-            var history = GivenPackGrabs(PackGrab(2, 21, "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz", 9),
-                                         PackGrab(1, 11, "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4));
+            var history = GivenPackGrabs(PackGrab(2, 21, "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz", 9),
+                                         PackGrab(1, 11, "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz", 4));
             history.Add(new EntityHistory { DownloadId = "PACKHASH", BookId = 11, AuthorId = 1, EventType = EntityHistoryEventType.BookFileImported });
 
             var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
@@ -766,7 +766,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void a_pack_with_every_volume_imported_settles_without_a_folder_import()
         {
-            const string kaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+            const string kaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
             var history = GivenPackGrabs(PackGrab(1, 11, kaijuFile, 4));
             history.Add(new EntityHistory { DownloadId = "PACKHASH", BookId = 11, AuthorId = 1, EventType = EntityHistoryEventType.BookFileImported });
 
@@ -822,8 +822,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void a_pack_with_a_volume_removed_by_a_refresh_is_retracked_from_its_grab_rows()
         {
-            const string kaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
-            const string jujutsuFile = "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz";
+            const string kaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+            const string jujutsuFile = "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
             var history = GivenPackGrabs(PackGrab(2, 21, jujutsuFile, 9), PackGrab(1, 11, kaijuFile, 4));
             var item = CompletedPackItem();
             GivenImportPendingPack(history, item);
@@ -838,8 +838,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void a_pack_whose_series_is_deleted_is_retracked_from_its_grab_rows()
         {
-            const string kaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
-            const string jujutsuFile = "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz";
+            const string kaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+            const string jujutsuFile = "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
             var history = GivenPackGrabs(PackGrab(2, 21, jujutsuFile, 9), PackGrab(1, 11, kaijuFile, 4));
             var item = CompletedPackItem();
             var trackedDownload = GivenImportPendingPack(history, item);
@@ -856,8 +856,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         public void a_volume_grabbed_later_from_an_imported_pack_is_tracked_again_and_imported()
         {
             // End to end over tracking and import: the pack imported Kaiju; a later pack grab selected Jujutsu.
-            const string kaijuFile = "Kaiju No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
-            const string jujutsuFile = "Jujutsu Kaisen v28 (2026) (Digital) (Rillant).cbz";
+            const string kaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+            const string jujutsuFile = "Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
             var history = GivenPackGrabs(PackGrab(1, 11, kaijuFile, 4));
             history.Insert(0, new EntityHistory { DownloadId = "PACKHASH", BookId = 11, AuthorId = 1, EventType = EntityHistoryEventType.BookFileImported });
 

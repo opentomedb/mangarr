@@ -18,14 +18,14 @@ using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.BookTests
 {
-    // Line safety (2026-09-28): Switch Line. The Trapped in a Dating Sim spin-off entry (107) holding the main
+    // Line safety (2026-09-28): Switch Line. The Stuck in a Romance Sim spin-off entry (107) holding the main
     // series' files is switched to the main line: every file stays on the volume with its number, the name
     // becomes the main line's, the refresh re-mints the volumes. Nothing on disk moves, nothing is retagged
     // until the user says yes.
     [TestFixture]
     public class LineSwitchServiceFixture : CoreTest<LineSwitchService>
     {
-        private const string SpinOffEntryName = "Trapped in a Dating Sim: Otome Games Are Tough For Us, Too!";
+        private const string SpinOffEntryName = "Stuck in a Romance Sim: Otome Games Are Tough For Us, Too!";
 
         private Author _author;
         private List<Book> _books;
@@ -254,22 +254,22 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_manga_series_switches_and_is_never_offered_the_calibre_update()
         {
-            var main = new GcdSeries { GcdSeriesId = 1, Name = "Kaiju No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju", AnilistId = 1001 };
-            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Kaiju No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju", AnilistId = 1002 };
+            var main = new GcdSeries { GcdSeriesId = 1, Name = "Golem No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju", AnilistId = 1001 };
+            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Golem No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju", AnilistId = 1002 };
             var gcd = Mocker.GetMock<IGcdMetadataService>();
             gcd.Setup(s => s.FindSeriesByTomeId("rl_kaiju")).Returns(main);
             gcd.Setup(s => s.FindSeriesByTomeId("rl_relax")).Returns(relax);
             gcd.Setup(s => s.GetWorkLines("w_kaiju")).Returns(new List<GcdSeries> { main, relax });
             gcd.Setup(s => s.GetVolumes(1)).Returns(Volumes(Enumerable.Range(1, 12)));
-            gcd.Setup(s => s.FindSeriesByTitle("Kaiju No. 8", LibraryType.Manga)).Returns(main);
-            GivenEntry("rl_relax", "Kaiju No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
+            gcd.Setup(s => s.FindSeriesByTitle("Golem No. 8", LibraryType.Manga)).Returns(main);
+            GivenEntry("rl_relax", "Golem No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
 
             var command = Switch("rl_kaiju");
 
             command.Switched.Should().BeTrue();
             command.MovedBookFileIds.Should().BeEquivalentTo(new[] { 1001, 1002 });
             command.OfferExternalSync.Should().BeFalse();
-            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Kaiju No. 8" && m.TomeLineId == "rl_kaiju" && m.AniListId == 1001)), Times.Once());
+            Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => m.Name == "Golem No. 8" && m.TomeLineId == "rl_kaiju" && m.AniListId == 1001)), Times.Once());
             VerifyNoExternalWrite();
         }
 
@@ -277,13 +277,13 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_manga_line_without_an_anilist_id_is_flagged_not_blocked()
         {
-            var main = new GcdSeries { GcdSeriesId = 1, Name = "Kaiju No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju" };
-            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Kaiju No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju", AnilistId = 1002 };
+            var main = new GcdSeries { GcdSeriesId = 1, Name = "Golem No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju" };
+            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Golem No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju", AnilistId = 1002 };
             var gcd = Mocker.GetMock<IGcdMetadataService>();
             gcd.Setup(s => s.FindSeriesByTomeId("rl_relax")).Returns(relax);
             gcd.Setup(s => s.GetWorkLines("w_kaiju")).Returns(new List<GcdSeries> { main, relax });
-            gcd.Setup(s => s.FindSeriesByTitle("Kaiju No. 8", LibraryType.Manga)).Returns(main);
-            GivenEntry("rl_relax", "Kaiju No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
+            gcd.Setup(s => s.FindSeriesByTitle("Golem No. 8", LibraryType.Manga)).Returns(main);
+            GivenEntry("rl_relax", "Golem No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
 
             var option = Subject.Choices(_author).Options.Single();
 
@@ -421,8 +421,8 @@ namespace NzbDrone.Core.Test.BookTests
         // sibling Korean line keeps an English/Latin name by the fallback rule -- never the line's local (Hangul) name.
         private void GivenKoreanFallbackEntry()
         {
-            var koMain = new GcdSeries { GcdSeriesId = 7001, Name = "Solo Leveling", LocalName = "나 혼자만 레벨업", Language = "ko", Medium = "manhwa", VolumeCount = 10, IsMain = true, TomeId = "rl_ko_main", TomeWorkId = "w_sl", AnilistId = 401 };
-            var koSide = new GcdSeries { GcdSeriesId = 7002, Name = "Solo Leveling: Ragnarok", LocalName = "나 혼자만 레벨업: 라그나로크", Language = "ko", Medium = "manhwa", VolumeCount = 3, IsMain = false, TomeId = "rl_ko_side", TomeWorkId = "w_sl", AnilistId = 402 };
+            var koMain = new GcdSeries { GcdSeriesId = 7001, Name = "Lone Ascension", LocalName = "나 혼자만 레벨업", Language = "ko", Medium = "manhwa", VolumeCount = 10, IsMain = true, TomeId = "rl_ko_main", TomeWorkId = "w_sl", AnilistId = 401 };
+            var koSide = new GcdSeries { GcdSeriesId = 7002, Name = "Lone Ascension: Ragnarok", LocalName = "나 혼자만 레벨업: 라그나로크", Language = "ko", Medium = "manhwa", VolumeCount = 3, IsMain = false, TomeId = "rl_ko_side", TomeWorkId = "w_sl", AnilistId = 402 };
 
             var gcd = Mocker.GetMock<IGcdMetadataService>();
             gcd.Setup(s => s.FindSeriesByTomeId("rl_ko_main")).Returns(koMain);
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.Test.BookTests
             gcd.Setup(s => s.GetVolumes(7001)).Returns(Volumes(Enumerable.Range(1, 10)));
             gcd.Setup(s => s.GetVolumes(7002)).Returns(Volumes(Enumerable.Range(1, 3)));
 
-            GivenEntry("rl_ko_side", "Solo Leveling: Ragnarok", Enumerable.Range(1, 3), LibraryType.Manga);
+            GivenEntry("rl_ko_side", "Lone Ascension: Ragnarok", Enumerable.Range(1, 3), LibraryType.Manga);
             _author.Metadata.Value.EditionLanguage = "ko";
             _author.Metadata.Value.EditionFallback = true;
         }
@@ -440,14 +440,14 @@ namespace NzbDrone.Core.Test.BookTests
         public void a_fallback_series_switched_to_a_sibling_korean_line_takes_the_english_title()
         {
             GivenKoreanFallbackEntry();
-            Mocker.GetMock<IAniListService>().Setup(s => s.GetById(401)).Returns(new AniListSeries { EnglishTitle = "Solo Leveling (Webtoon)", RomajiTitle = "Na Honjaman Level Up" });
+            Mocker.GetMock<IAniListService>().Setup(s => s.GetById(401)).Returns(new AniListSeries { EnglishTitle = "Lone Ascension (Webtoon)", RomajiTitle = "Na Honjaman Level Up" });
 
-            Subject.Choices(_author).Options.Single().Name.Should().Be("Solo Leveling (Webtoon)");
+            Subject.Choices(_author).Options.Single().Name.Should().Be("Lone Ascension (Webtoon)");
 
             Switch("rl_ko_main").Switched.Should().BeTrue();
 
             Mocker.GetMock<IAuthorMetadataService>().Verify(s => s.Upsert(It.Is<AuthorMetadata>(m =>
-                m.TomeLineId == "rl_ko_main" && m.Name == "Solo Leveling (Webtoon)")),
+                m.TomeLineId == "rl_ko_main" && m.Name == "Lone Ascension (Webtoon)")),
                 Times.Once());
         }
 
@@ -456,7 +456,7 @@ namespace NzbDrone.Core.Test.BookTests
         {
             GivenKoreanFallbackEntry();
 
-            Subject.Choices(_author).Options.Single().Name.Should().Be("Solo Leveling");
+            Subject.Choices(_author).Options.Single().Name.Should().Be("Lone Ascension");
         }
 
         // Another series already named like the line (the incident's repair added the main series as its own
@@ -524,13 +524,13 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_collected_manga_line_with_files_attached_is_blocked()
         {
-            var main = new GcdSeries { GcdSeriesId = 1, Name = "Kaiju No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju" };
-            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Kaiju No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju" };
+            var main = new GcdSeries { GcdSeriesId = 1, Name = "Golem No. 8", Language = "en", Medium = "manga", VolumeCount = 12, IsMain = true, TomeId = "rl_kaiju", TomeWorkId = "w_kaiju" };
+            var relax = new GcdSeries { GcdSeriesId = 2, Name = "Golem No. 8: Relax", Language = "en", Medium = "manga", VolumeCount = 2, TomeId = "rl_relax", TomeWorkId = "w_kaiju" };
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_relax")).Returns(relax);
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.GetWorkLines("w_kaiju")).Returns(new List<GcdSeries> { main, relax });
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Kaiju No. 8", LibraryType.Manga)).Returns(main);
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Golem No. 8", LibraryType.Manga)).Returns(main);
             Mocker.GetMock<IEditionResolver>().Setup(r => r.IsCollected(It.Is<GcdSeries>(l => l.TomeId == "rl_kaiju"))).Returns(true);
-            GivenEntry("rl_relax", "Kaiju No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
+            GivenEntry("rl_relax", "Golem No. 8: Relax", new[] { 1, 2 }, LibraryType.Manga);
 
             Subject.Choices(_author).Options.Single().BlockedReason.Should().Be("Volume numbering differs between the two lines and 2 file(s) are attached");
         }

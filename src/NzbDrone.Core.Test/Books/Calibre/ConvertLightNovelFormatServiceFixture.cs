@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
 
         private static Author GivenAuthor(int id, LibraryType library)
         {
-            var foreignId = library == LibraryType.LightNovel ? "local-konosuba~ln" : "local-konosuba";
+            var foreignId = library == LibraryType.LightNovel ? "local-sorakiba~ln" : "local-sorakiba";
 
             return new Author
             {
@@ -116,7 +116,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var file = GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7);
+            var file = GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { file });
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var file = GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7);
+            var file = GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { file });
@@ -162,7 +162,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var file = GivenEbookFile(1, "/books/Konosuba/Vol 1.pdf", 7);
+            var file = GivenEbookFile(1, "/books/SoraKiba/Vol 1.pdf", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { file });
@@ -185,8 +185,8 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var firstFile = GivenEbookFile(1, "/books/Konosuba/Vol 1a.epub", 7);
-            var secondFile = GivenEbookFile(2, "/books/Konosuba/Vol 1b.epub", 7);
+            var firstFile = GivenEbookFile(1, "/books/SoraKiba/Vol 1a.epub", 7);
+            var secondFile = GivenEbookFile(2, "/books/SoraKiba/Vol 1b.epub", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { firstFile, secondFile });
@@ -210,8 +210,8 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             var lightNovelAuthor = GivenAuthor(5, LibraryType.LightNovel);
             var mangaAuthor = GivenAuthor(6, LibraryType.Manga);
 
-            var ebookFile = GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7);
-            var audioFile = GivenAudioFile(2, "/srv/audiobooks/Konosuba/Vol 1.m4b");
+            var ebookFile = GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7);
+            var audioFile = GivenAudioFile(2, "/srv/audiobooks/SoraKiba/Vol 1.m4b");
             var mangaFile = GivenEbookFile(3, "/manga/Overlord/Vol 1.cbz", 9);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { lightNovelAuthor, mangaAuthor });
@@ -238,8 +238,8 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var failingFile = GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7);
-            var okFile = GivenEbookFile(2, "/books/Konosuba/Vol 2.epub", 8);
+            var failingFile = GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7);
+            var okFile = GivenEbookFile(2, "/books/SoraKiba/Vol 2.epub", 8);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { failingFile, okFile });
@@ -270,9 +270,9 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             var author = GivenAuthor(5, LibraryType.LightNovel);
             var files = new List<BookFile>
             {
-                GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7),
-                GivenEbookFile(2, "/books/Konosuba/Vol 2.azw3", 8),
-                GivenEbookFile(3, "/books/Konosuba/Vol 3.epub", 9)
+                GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7),
+                GivenEbookFile(2, "/books/SoraKiba/Vol 2.azw3", 8),
+                GivenEbookFile(3, "/books/SoraKiba/Vol 3.epub", 9)
             };
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
@@ -310,8 +310,8 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var slowFile = GivenEbookFile(1, "/books/Konosuba/Vol 1.epub", 7);
-            var okFile = GivenEbookFile(2, "/books/Konosuba/Vol 2.epub", 8);
+            var slowFile = GivenEbookFile(1, "/books/SoraKiba/Vol 1.epub", 7);
+            var okFile = GivenEbookFile(2, "/books/SoraKiba/Vol 2.epub", 8);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { slowFile, okFile });
@@ -353,7 +353,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var file = GivenEbookFile(1, "/books/Konosuba/Vol 1.pdf", 7);
+            var file = GivenEbookFile(1, "/books/SoraKiba/Vol 1.pdf", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { file });
@@ -377,7 +377,7 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             GivenPreferredFormat("azw3");
 
             var author = GivenAuthor(5, LibraryType.LightNovel);
-            var file = GivenEbookFile(1, "/books/Konosuba/Vol 1.mobi", 7);
+            var file = GivenEbookFile(1, "/books/SoraKiba/Vol 1.mobi", 7);
 
             Mocker.GetMock<IAuthorService>().Setup(a => a.GetAllAuthors()).Returns(new List<Author> { author });
             Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesByAuthor(5)).Returns(new List<BookFile> { file });

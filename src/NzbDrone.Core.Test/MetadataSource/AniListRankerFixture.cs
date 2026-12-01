@@ -42,32 +42,32 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_one_shot_is_rejected_even_with_primary_title_equality()
         {
-            // Black Clover: the 2014 Jump NEXT!! pilot (ONE_SHOT, romaji "Black Clover") is rank 0.
+            // Black Thistle: the 2014 Jump NEXT!! pilot (ONE_SHOT, romaji "Black Thistle") is rank 0.
             var page = new List<AniListCandidate>
             {
-                C(114652, "Black Clover", "Black Clover", OneShot, Finished, 1, 3982),
-                C(86123, "Black Clover", "Black Clover", Manga, Releasing, null, 107312)
+                C(114652, "Black Thistle", "Black Thistle", OneShot, Finished, 1, 3982),
+                C(86123, "Black Thistle", "Black Thistle", Manga, Releasing, null, 107312)
             };
 
-            var result = AniListRanker.Pick(page, "Black Clover", 37);
+            var result = AniListRanker.Pick(page, "Black Thistle", 37);
 
             result.Pick.Id.Should().Be(86123);
             result.Via.Should().Be("primary");
-            result.Rejections.Should().ContainSingle(r => r == "114652 \"Black Clover\": ONE_SHOT");
+            result.Rejections.Should().ContainSingle(r => r == "114652 \"Black Thistle\": ONE_SHOT");
         }
 
         [Test]
         public void primary_title_equality_beats_a_more_popular_synonym_hit()
         {
-            // Fairy Tail's shape with the volume rule out of play (no catalogue count): the
-            // anthology carries "Fairy Tail" only as a synonym and must lose to the serial.
+            // Elfin Trail's shape with the volume rule out of play (no catalogue count): the
+            // anthology carries "Elfin Trail" only as a synonym and must lose to the serial.
             var page = new List<AniListCandidate>
             {
-                C(128087, "Pantsu Agerune", null, Manga, Finished, 1, 999999, "Fairy Tail", "Kenkyuu tte Muzukashii"),
-                C(30598, "FAIRY TAIL", "Fairy Tail", Manga, Finished, 63, 57000)
+                C(128087, "Pantsu Agerune", null, Manga, Finished, 1, 999999, "Elfin Trail", "Kenkyuu tte Muzukashii"),
+                C(30598, "ELFIN TRAIL", "Elfin Trail", Manga, Finished, 63, 57000)
             };
 
-            var result = AniListRanker.Pick(page, "Fairy Tail", null);
+            var result = AniListRanker.Pick(page, "Elfin Trail", null);
 
             result.Pick.Id.Should().Be(30598);
             result.Via.Should().Be("primary");
@@ -78,10 +78,10 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             var page = new List<AniListCandidate>
             {
-                C(1, "Hayaku Shitai Futari", null, Manga, Releasing, null, 6000, "Let's Do It Already!")
+                C(1, "Hayaku Shitai Futari", null, Manga, Releasing, null, 6000, "Let's Try It Already!")
             };
 
-            var result = AniListRanker.Pick(page, "Let's Do It Already!", 9);
+            var result = AniListRanker.Pick(page, "Let's Try It Already!", 9);
 
             result.Pick.Id.Should().Be(1);
             result.Via.Should().Be("synonym");
@@ -152,12 +152,12 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             var page = new List<AniListCandidate>
             {
-                C(1, "Berserk", "Berserk", Manga, Finished, null, 100),
-                C(2, "Berserk", "Berserk", Manga, Finished, null, 244979),
-                C(3, "Berserk", "Berserk", Manga, Finished, null, 244979)
+                C(1, "Furor", "Furor", Manga, Finished, null, 100),
+                C(2, "Furor", "Furor", Manga, Finished, null, 244979),
+                C(3, "Furor", "Furor", Manga, Finished, null, 244979)
             };
 
-            var result = AniListRanker.Pick(page, "Berserk", null);
+            var result = AniListRanker.Pick(page, "Furor", null);
 
             result.Pick.Id.Should().Be(2);
         }
@@ -165,25 +165,25 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_candidate_far_smaller_than_the_catalogue_line_is_rejected()
         {
-            // Pantsu Agerune: 1 volume against OpenTome's 63-volume Fairy Tail line.
+            // Pantsu Agerune: 1 volume against OpenTome's 63-volume Elfin Trail line.
             var page = new List<AniListCandidate>
             {
-                C(128087, "Fairy Tail", "Fairy Tail", Manga, Finished, 1, 39)
+                C(128087, "Elfin Trail", "Elfin Trail", Manga, Finished, 1, 39)
             };
 
-            var result = AniListRanker.Pick(page, "Fairy Tail", 63);
+            var result = AniListRanker.Pick(page, "Elfin Trail", 63);
 
             result.Pick.Should().BeNull();
-            result.Rejections.Should().Equal("128087 \"Fairy Tail\": 1 vols vs catalogue 63");
+            result.Rejections.Should().Equal("128087 \"Elfin Trail\": 1 vols vs catalogue 63");
         }
 
         // D9: OpenTome counts English collected editions, AniList counts Japanese tankoubon, so a
         // larger AniList count is the normal case for a 2-in-1 line and must never reject.
-        [TestCase(29, 15)]   // Vinland Saga: 15 deluxe 2-in-1 books vs 29 JP volumes
-        [TestCase(9, 5)]     // Erased: 5 EN 2-in-1 books vs 9 JP
-        [TestCase(34, 34)]   // Attack on Titan: equal
-        [TestCase(16, 14)]   // [Oshi no Ko]
-        [TestCase(14, 15)]   // Solo Leveling
+        [TestCase(29, 15)]   // Fenland Saga: 15 deluxe 2-in-1 books vs 29 JP volumes
+        [TestCase(9, 5)]     // Undone: 5 EN 2-in-1 books vs 9 JP
+        [TestCase(34, 34)]   // Charge on Giant: equal
+        [TestCase(16, 14)]   // [Hoshi no Uta]
+        [TestCase(14, 15)]   // Lone Ascension
         [TestCase(12, 3)]    // exactly the 4x ceiling
         public void a_collected_edition_line_keeps_the_larger_japanese_count(int anilistVolumes, int catalogueVolumes)
         {
@@ -210,20 +210,20 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         // R3 (OpenTome's live run, 2026-09-15): the lifted ceiling is for the line's OWN name; an
-        // alias retry always keeps it. "Attack on Titan: Harsh Mistress of the City" (2 volumes)
-        // bound to 53390 "Attack on Titan" (34) through the bare franchise alias "Shingeki no Kyojin".
+        // alias retry always keeps it. "Charge on Giant: Harsh Mistress of the City" (2 volumes)
+        // bound to 53390 "Charge on Giant" (34) through the bare franchise alias "Shingeki no Kyojin".
         [Test]
         public void an_alias_retry_keeps_the_ceiling_for_a_tiny_line()
         {
             var page = new List<AniListCandidate>
             {
-                C(53390, "Shingeki no Kyojin", "Attack on Titan", Manga, Finished, 34, 226876)
+                C(53390, "Shingeki no Kyojin", "Charge on Giant", Manga, Finished, 34, 226876)
             };
 
             var byAlias = AniListRanker.Pick(page, "Shingeki no Kyojin", 2, ownName: false);
 
             byAlias.Pick.Should().BeNull();
-            byAlias.Rejections.Should().Equal("53390 \"Attack on Titan\": 34 vols vs catalogue 2");
+            byAlias.Rejections.Should().Equal("53390 \"Charge on Giant\": 34 vols vs catalogue 2");
 
             var byName = AniListRanker.Pick(page, "Shingeki no Kyojin", 2);
 
@@ -270,19 +270,19 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             var page = new List<AniListCandidate>
             {
-                C(1, "Mushoku Tensei: Isekai Ittara Honki Dasu", "Mushoku Tensei: Jobless Reincarnation", Manga, Releasing, null, 60000),
-                C(2, "Mushoku Tensei: Roxy datte Honki desu", "Mushoku Tensei: Roxy Gets Serious", Manga, Finished, 11, 4007),
-                C(3, "Mushoku Tensei", null, OneShot, Finished, 1, 10)
+                C(1, "Rokushin Tensa: Isekai Ittara Honki Dasu", "Rokushin Tensa: Jobless Reincarnation", Manga, Releasing, null, 60000),
+                C(2, "Rokushin Tensa: Roxy datte Honki desu", "Rokushin Tensa: Roxy Gets Serious", Manga, Finished, 11, 4007),
+                C(3, "Rokushin Tensa", null, OneShot, Finished, 1, 10)
             };
 
-            var result = AniListRanker.Pick(page, "Mushoku Tensei", 24);
+            var result = AniListRanker.Pick(page, "Rokushin Tensa", 24);
 
             result.Pick.Should().BeNull();
             result.Via.Should().BeNull();
             result.Rejections.Should().Equal(
-                "1 \"Mushoku Tensei: Jobless Reincarnation\": no title equality",
-                "2 \"Mushoku Tensei: Roxy Gets Serious\": 11 vols vs catalogue 24",
-                "3 \"Mushoku Tensei\": ONE_SHOT");
+                "1 \"Rokushin Tensa: Jobless Reincarnation\": no title equality",
+                "2 \"Rokushin Tensa: Roxy Gets Serious\": 11 vols vs catalogue 24",
+                "3 \"Rokushin Tensa\": ONE_SHOT");
         }
 
         [Test]
@@ -713,7 +713,7 @@ namespace NzbDrone.Core.Test.MetadataSource
             AniListRanker.EditionStripped(name).Should().Be(stripped);
         }
 
-        [TestCase("Re:Zero (Truth of Zero)")]
+        [TestCase("Re:Dawn (Truth of Zero)")]
         [TestCase("The Wallflower (Chapter and volume list)")]
         [TestCase("Foo (Manga series (2010 edition))")]
         [TestCase("Restaurant to Another World (First series)")]
@@ -744,15 +744,15 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             var page = new List<AniListCandidate>
             {
-                From("JP", C(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000)),
-                From("KR", C(105398, "Na Honjaman Level Up", "Solo Leveling", Manga, Finished, null, 150000))
+                From("JP", C(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000)),
+                From("KR", C(105398, "Na Honjaman Level Up", "Lone Ascension", Manga, Finished, null, 150000))
             };
 
-            var result = AniListRanker.Pick(page, "Solo Leveling", null, expectedOrigin: "KR");
+            var result = AniListRanker.Pick(page, "Lone Ascension", null, expectedOrigin: "KR");
 
             result.Pick.Id.Should().Be(105398);
             result.Via.Should().Be("primary");
-            result.Rejections.Should().ContainSingle(r => r == "1 \"Solo Leveling\": origin JP (line expects KR)");
+            result.Rejections.Should().ContainSingle(r => r == "1 \"Lone Ascension\": origin JP (line expects KR)");
         }
 
         [Test]
@@ -783,29 +783,29 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void no_expected_origin_keeps_every_entry()
         {
-            var page = new List<AniListCandidate> { From("JP", C(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000)) };
+            var page = new List<AniListCandidate> { From("JP", C(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000)) };
 
-            AniListRanker.Pick(page, "Solo Leveling", null).Pick.Id.Should().Be(1);
-            AniListRanker.Pick(page, "Solo Leveling", null, expectedOrigin: null).Pick.Id.Should().Be(1);
+            AniListRanker.Pick(page, "Lone Ascension", null).Pick.Id.Should().Be(1);
+            AniListRanker.Pick(page, "Lone Ascension", null, expectedOrigin: null).Pick.Id.Should().Be(1);
         }
 
         [Test]
         public void an_entry_without_an_origin_is_never_dropped()
         {
-            var page = new List<AniListCandidate> { C(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000) };
+            var page = new List<AniListCandidate> { C(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000) };
 
-            AniListRanker.Pick(page, "Solo Leveling", null, expectedOrigin: "KR").Pick.Id.Should().Be(1);
+            AniListRanker.Pick(page, "Lone Ascension", null, expectedOrigin: "KR").Pick.Id.Should().Be(1);
         }
 
         [Test]
         public void only_a_wrong_origin_entry_on_the_page_binds_nothing()
         {
-            var page = new List<AniListCandidate> { From("JP", C(1, "Solo Leveling", "Solo Leveling", Manga, Releasing, null, 900000)) };
+            var page = new List<AniListCandidate> { From("JP", C(1, "Lone Ascension", "Lone Ascension", Manga, Releasing, null, 900000)) };
 
-            var result = AniListRanker.Pick(page, "Solo Leveling", null, expectedOrigin: "KR");
+            var result = AniListRanker.Pick(page, "Lone Ascension", null, expectedOrigin: "KR");
 
             result.Pick.Should().BeNull();
-            result.Rejections.Should().ContainSingle(r => r == "1 \"Solo Leveling\": origin JP (line expects KR)");
+            result.Rejections.Should().ContainSingle(r => r == "1 \"Lone Ascension\": origin JP (line expects KR)");
         }
     }
 }

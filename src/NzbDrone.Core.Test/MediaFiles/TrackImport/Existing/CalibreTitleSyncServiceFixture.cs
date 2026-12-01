@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [SetUp]
         public void Setup()
         {
-            _author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Mushoku Tensei", ForeignAuthorId = "local-mushoku-tensei~ln" } };
+            _author = new Author { Id = 3, Metadata = new AuthorMetadata { Name = "Rokushin Tensa", ForeignAuthorId = "local-rokushin-tensa~ln" } };
             _settings = new CalibreSettings { Host = "calibre.test", Port = 8081, Library = "books" };
 
             Mocker.GetMock<ICalibreProxy>()
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             var book = new Book { Id = calibreId * 10, VolumeNumber = volumeNumber, Subtitle = subtitle, Author = _author };
             var edition = book.WithEdition(MediaType.Ebook, id: (calibreId * 100) + 1);
 
-            return new BookFile { Id = calibreId, CalibreId = calibreId, Path = $"/lightnovels/Mushoku Tensei/Vol {volumeNumber}.epub", Edition = edition, Author = _author };
+            return new BookFile { Id = calibreId, CalibreId = calibreId, Path = $"/lightnovels/Rokushin Tensa/Vol {volumeNumber}.epub", Edition = edition, Author = _author };
         }
 
         private void GivenCalibreBooks(params CalibreBook[] books)
@@ -60,13 +60,13 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         public void a_row_whose_calibre_title_differs_is_set_title()
         {
             var row = GivenRow(20, 1);
-            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Mushoku Tensei Vol 1", Sort = "Mushoku Tensei 0001" });
+            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Rokushin Tensa Vol 1", Sort = "Rokushin Tensa 0001" });
 
             var aligned = Subject.Sync(_author, new List<BookFile> { row }, _settings, out var failure);
 
             aligned.Should().BeTrue();
             failure.Should().BeNull();
-            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Mushoku Tensei (Vol. 1)", "Mushoku Tensei 0001", _settings), Times.Once());
+            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Rokushin Tensa (Vol. 1)", "Rokushin Tensa 0001", _settings), Times.Once());
         }
 
         // I1: the title already matches, but the sort does not (e.g. a pre-fix-round-1 build wrote
@@ -75,18 +75,18 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         public void a_row_whose_calibre_sort_differs_from_a_matching_title_is_still_set_title()
         {
             var row = GivenRow(20, 1);
-            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Mushoku Tensei (Vol. 1)", Sort = "wrong sort" });
+            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Rokushin Tensa (Vol. 1)", Sort = "wrong sort" });
 
             Subject.Sync(_author, new List<BookFile> { row }, _settings, out _);
 
-            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Mushoku Tensei (Vol. 1)", "Mushoku Tensei 0001", _settings), Times.Once());
+            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Rokushin Tensa (Vol. 1)", "Rokushin Tensa 0001", _settings), Times.Once());
         }
 
         [Test]
         public void a_row_whose_title_and_sort_already_match_is_left_alone()
         {
             var row = GivenRow(20, 1);
-            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Mushoku Tensei (Vol. 1)", Sort = "Mushoku Tensei 0001" });
+            GivenCalibreBooks(new CalibreBook { Id = 20, Title = "Rokushin Tensa (Vol. 1)", Sort = "Rokushin Tensa 0001" });
 
             var aligned = Subject.Sync(_author, new List<BookFile> { row }, _settings, out var failure);
 
@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
 
             aligned.Should().BeFalse();
             failure.Should().Be("1 title(s) failed");
-            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row2, "Mushoku Tensei (Vol. 2)", "Mushoku Tensei 0002", _settings), Times.Once());
+            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row2, "Rokushin Tensa (Vol. 2)", "Rokushin Tensa 0002", _settings), Times.Once());
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -190,7 +190,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
 
             Subject.Sync(_author, new List<BookFile> { row }, _settings, out _);
 
-            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Mushoku Tensei: Aincrad (Vol. 1)", "Mushoku Tensei 0001", _settings), Times.Once());
+            Mocker.GetMock<ICalibreProxy>().Verify(v => v.SetTitle(row, "Rokushin Tensa: Aincrad (Vol. 1)", "Rokushin Tensa 0001", _settings), Times.Once());
         }
 
         // I1-bis, fix round 2 (2026-09-23): end to end, through the REAL CalibreProxy (mocked
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
                 .Setup(c => c.Get<Dictionary<int, CalibreBook>>(It.IsAny<HttpRequest>()))
                 .Returns<HttpRequest>(r => new HttpResponse<Dictionary<int, CalibreBook>>(new HttpResponse(r,
                     new HttpHeader(),
-                    "{\"20\": {\"application_id\": 20, \"title\": \"Mushoku Tensei (Vol. 1)\", \"title_sort\": \"Mushoku Tensei 0001\", \"format_metadata\": {}}}")));
+                    "{\"20\": {\"application_id\": 20, \"title\": \"Rokushin Tensa (Vol. 1)\", \"title_sort\": \"Rokushin Tensa 0001\", \"format_metadata\": {}}}")));
 
             var aligned = Subject.Sync(_author, new List<BookFile> { row }, _settings, out var failure);
 

@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var author = Builder<Author>.CreateNew().With(a => a.QualityProfile = profile).Build();
 
-            var volume = new Book { Id = 7, Title = "Your Lie in April Vol. 7", VolumeNumber = 7 };
+            var volume = new Book { Id = 7, Title = "Your Fib in March Vol. 7", VolumeNumber = 7 };
             volume.WithEdition(MediaType.Archive, new List<BookFile> { new BookFile { Id = 3, EditionId = 71, Quality = new QualityModel(onDisk), DateAdded = DateTime.UtcNow } });
 
             return new RemoteBook

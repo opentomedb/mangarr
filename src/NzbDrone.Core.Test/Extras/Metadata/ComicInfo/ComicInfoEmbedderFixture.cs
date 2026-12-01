@@ -72,14 +72,14 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
 
         private ComicInfoFields Fields() => new ComicInfoFields
         {
-            Series = "Chainsaw Man", Title = "Chainsaw Man Vol. 16", Number = "16",
+            Series = "Sawblade Man", Title = "Sawblade Man Vol. 16", Number = "16",
             Summary = "Denji vs the future.", Year = 2024, Month = 5, Day = 7, PageCount = 192, LanguageIso = "en"
         };
 
         [Test]
         public void should_preserve_every_image_byte_for_byte()
         {
-            var path = MakeCbz("Chainsaw Man - Vol 016.cbz");
+            var path = MakeCbz("Sawblade Man - Vol 016.cbz");
             var xml = ComicInfoBuilder.Merge(null, Fields());
 
             var result = Subject.Embed(path, xml);
@@ -101,7 +101,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
         [Test]
         public void should_write_entries_that_unzip_as_readable_files()
         {
-            var path = MakeCbz("Chainsaw Man - Vol 016.cbz");
+            var path = MakeCbz("Sawblade Man - Vol 016.cbz");
 
             Subject.Embed(path, ComicInfoBuilder.Merge(null, Fields())).Status.Should().Be(ComicInfoEmbedStatus.Written);
 
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
                .Should().Be(1);
             var read = Subject.ReadExisting(path);
             read.Should().Contain("YesAndRightToLeft");        // preserved
-            read.Should().Contain("Chainsaw Man Vol. 16");     // updated
+            read.Should().Contain("Sawblade Man Vol. 16");     // updated
         }
 
         [Test]

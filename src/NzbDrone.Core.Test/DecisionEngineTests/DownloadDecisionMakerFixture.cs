@@ -176,15 +176,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             GivenSpecifications(_pass1);
             _pass1.Setup(c => c.IsSatisfiedBy(It.IsAny<RemoteBook>(), It.IsAny<SearchCriteriaBase>())).Returns(Decision.Accept);
 
-            var author = new Author { Id = 1, Name = "Sword Art Online", CleanName = "swordartonline~ln", Metadata = new AuthorMetadata { Name = "Sword Art Online", ForeignAuthorId = "local-sword-art-online~ln", Aliases = new List<string>() } };
-            var vol21 = new Book { Id = 21, Title = "Sword Art Online Vol. 21", VolumeNumber = 21, Subtitle = "Unital Ring I", AuthorMetadataId = 1 };
+            var author = new Author { Id = 1, Name = "Blade Arc Online", CleanName = "bladearconline~ln", Metadata = new AuthorMetadata { Name = "Blade Arc Online", ForeignAuthorId = "local-blade-arc-online~ln", Aliases = new List<string>() } };
+            var vol21 = new Book { Id = 21, Title = "Blade Arc Online Vol. 21", VolumeNumber = 21, Subtitle = "Unital Ring I", AuthorMetadataId = 1 };
             vol21.Editions = new List<Edition>
             {
                 new Edition { BookId = 21, MediaType = MediaType.Ebook, Title = vol21.Title, Monitored = true },
                 new Edition { BookId = 21, MediaType = MediaType.Audio, Title = vol21.Title, AudiobookTitle = "Unital Ring I", Monitored = true }
             };
 
-            var title = "Sword Art Online - Unital Ring I [M4B]";
+            var title = "Blade Arc Online - Unital Ring I [M4B]";
             var criteria = new BookSearchCriteria { Author = author, Books = new List<Book> { vol21 }, MediaType = mediaType };
 
             _remoteBook.Author = author;
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.GetSearchDecision(new List<ReleaseInfo> { new ReleaseInfo { Title = title } }, criteria).ToList();
 
             Mocker.GetMock<IParsingService>()
-                  .Verify(c => c.Map(It.Is<ParsedBookInfo>(p => p.ReleaseTitle == title && p.VolumeNumber == 21 && p.AuthorName == "Sword Art Online"), criteria), bridged ? Times.Once() : Times.Never());
+                  .Verify(c => c.Map(It.Is<ParsedBookInfo>(p => p.ReleaseTitle == title && p.VolumeNumber == 21 && p.AuthorName == "Blade Arc Online"), criteria), bridged ? Times.Once() : Times.Never());
         }
 
         [Test]
@@ -303,17 +303,17 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _pass3.Verify(c => c.IsSatisfiedBy(It.IsAny<RemoteBook>(), null), Times.Never());
         }
 
-        // Mushoku Tensei Vol. 23 (2026-10-17): a Japanese release the parser cannot read skipped every
+        // Rokushin Tensa Vol. 23 (2026-10-17): a Japanese release the parser cannot read skipped every
         // specification, so Interactive Search showed only "Unable to parse release" and it was force-grabbed
         // for the English edition. The series' language rule still judges it, and its reason comes first.
         [Test]
         public void an_unparsable_search_release_in_another_language_shows_the_language_rejection()
         {
             GivenSpecifications(_pass1);
-            _reports[0].Title = "(一般小説) [フジカワユカ] 無職転生 ～異世界行ったら本気だす～ 第23巻 [Mushoku Tensei Isekai Ittara Honki dasu vol 23]";
+            _reports[0].Title = "(一般小説) [フジカワユカ] 無職転生 ～異世界行ったら本気だす～ 第23巻 [Rokushin Tensa Isekai Ittara Honki dasu vol 23]";
 
-            var author = new Author { Name = "Mushoku Tensei", Metadata = new AuthorMetadata { Name = "Mushoku Tensei" } };
-            var books = new List<Book> { new Book { Title = "Mushoku Tensei Vol. 23", Editions = new List<Edition> { new Edition { Title = "Mushoku Tensei Vol. 23" } } } };
+            var author = new Author { Name = "Rokushin Tensa", Metadata = new AuthorMetadata { Name = "Rokushin Tensa" } };
+            var books = new List<Book> { new Book { Title = "Rokushin Tensa Vol. 23", Editions = new List<Edition> { new Edition { Title = "Rokushin Tensa Vol. 23" } } } };
 
             var result = Subject.GetSearchDecision(_reports, new BookSearchCriteria { Author = author, Books = books }).Single();
 

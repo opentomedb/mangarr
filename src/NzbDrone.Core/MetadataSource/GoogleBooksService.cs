@@ -33,7 +33,7 @@ namespace NzbDrone.Core.MetadataSource
         public string CoverSize { get; set; }   // the imageLinks key CoverUrl came from (large | medium | small | thumbnail | smallThumbnail); null when absent
         public string Description { get; set; } // the record's own blurb (GET /volumes/{id}); null when absent. The caller validates it (D2)
         public string Language { get; set; }    // volumeInfo.language ("en", "ja", ...); null when the record carries none
-        public string Title { get; set; }           // volumeInfo.title, as Google spells it ("Sword Art Online 2: Aincrad (light novel)")
+        public string Title { get; set; }           // volumeInfo.title, as Google spells it ("Blade Arc Online 2: Aincrad (light novel)")
         public string Subtitle { get; set; }        // volumeInfo.subtitle when Google splits it out ("Unital Ring I"); null otherwise
         public string SeriesBookTitle { get; set; } // volumeInfo.seriesInfo.shortSeriesBookTitle when present; null otherwise
     }
@@ -401,7 +401,7 @@ namespace NzbDrone.Core.MetadataSource
                 }
 
                 // Some publishers don't use the "<Series>, Vol. N" title form on Google Books (e.g.
-                // "Witch Hat Atelier 10", "<Series>, Volume 10"), so the strict exact phrase finds
+                // "Sorcerer Cap Workshop 10", "<Series>, Volume 10"), so the strict exact phrase finds
                 // nothing. Drop the rigid suffix: search the series title plus the bare volume number and
                 // let IsRightVolume validate the result back to volume N (it accepts Vol./Volume/#/
                 // trailing "0N"). A wider result pool helps the right volume surface for long series.
@@ -422,7 +422,7 @@ namespace NzbDrone.Core.MetadataSource
                     }
                 }
 
-                // Subtitle-heavy arc titles ("Re:ZERO ..., Chapter 1: A Day in the Capital") exceed
+                // Subtitle-heavy arc titles ("Re:DAWN ..., Chapter 1: A Day in the Capital") exceed
                 // Google Books' exact-phrase matching — both full-title queries return nothing even
                 // though the volumes exist. Split the query: anchor intitle on the first token, add
                 // the distinctive final subtitle as a phrase, and let IsRightVolume validate the
@@ -490,7 +490,7 @@ namespace NzbDrone.Core.MetadataSource
                 }
 
                 // The list projection's description is another edition's abridged text as often as the
-                // record's own (Fairy Tail Vol. 1: 210 chars in the list, 600 by id) and its imageLinks
+                // record's own (Elfin Trail Vol. 1: 210 chars in the list, 600 by id) and its imageLinks
                 // stop at the 128 px thumbnail; the record itself carries both in full (2026-09-16).
                 var details = DetailsFrom(FetchVolumeById((string)match["id"]) ?? match, null);
 
@@ -1058,7 +1058,7 @@ namespace NzbDrone.Core.MetadataSource
         }
 
         // The plain-words fallback's series check: the title, letters and digits only, contains the
-        // series name the same way ("Marriage Toxin, Vol. 2" names "Marriagetoxin").
+        // series name the same way ("Wedding Venom, Vol. 2" names "Weddingvenom").
         private static bool NamesSeries(string title, string seriesTitle)
         {
             var series = LettersAndDigits(seriesTitle);
@@ -1091,7 +1091,7 @@ namespace NzbDrone.Core.MetadataSource
             }
 
             // Positively identify volume N in a recognized form (avoid "Vol. 11" matching "Vol. 1"):
-            // "Vol. N" / "vol N", "Volume N", "#N", or a trailing "01"/"12" (e.g. "Fire Force 01").
+            // "Vol. N" / "vol N", "Volume N", "#N", or a trailing "01"/"12" (e.g. "Flame Brigade 01").
             // A result whose title carries no volume marker (a bare series title) is rejected: trusting
             // search ranking there would risk attaching the wrong volume's page/date.
             var n = volumeNumber;

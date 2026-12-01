@@ -32,8 +32,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void alias_queries_should_skip_foreign_language_aliases()
         {
             var criteria = CriteriaWithAliases(
-                "Mushoku Tensei: In dieser Welt mach ich alles anders",
-                "Mushoku Tensei: Isekai Ittara Honki Dasu");
+                "Rokushin Tensa: In dieser Welt mach ich alles anders",
+                "Rokushin Tensa: Isekai Ittara Honki Dasu");
 
             criteria.AliasQueries.Should().HaveCount(1);
             criteria.AliasQueries[0].Should().Contain("Isekai");
@@ -95,11 +95,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void subtitle_queries_are_series_number_subtitle_then_audiobook_title()
         {
-            // SAO 21: the Audible title equals the bare form ("Sword Art Online 21") -> not repeated.
-            var criteria = VolumeCriteria(MediaType.Audio, "Sword Art Online", 21, "Unital Ring I", "Sword Art Online 21");
+            // SAO 21: the Audible title equals the bare form ("Blade Arc Online 21") -> not repeated.
+            var criteria = VolumeCriteria(MediaType.Audio, "Blade Arc Online", 21, "Unital Ring I", "Blade Arc Online 21");
 
-            criteria.SubtitleQueries.Should().Equal(SearchCriteriaBase.GetQueryTitle("Sword Art Online 21: Unital Ring I"));
-            criteria.SubtitleQueries[0].Should().Be("Sword+Art+Online+21+Unital+Ring+I");
+            criteria.SubtitleQueries.Should().Equal(SearchCriteriaBase.GetQueryTitle("Blade Arc Online 21: Unital Ring I"));
+            criteria.SubtitleQueries[0].Should().Be("Blade+Arc+Online+21+Unital+Ring+I");
             criteria.SubtitleQueries[0].Should().NotBe(criteria.BookQueryBare);
         }
 
@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void audiobook_title_that_differs_is_a_second_query()
         {
             // TBATE Vol 1: no subtitle, Audible calls the product "Early Years".
-            var criteria = VolumeCriteria(MediaType.Audio, "The Beginning After the End", 1, null, "Early Years");
+            var criteria = VolumeCriteria(MediaType.Audio, "The Dawn After the Dusk", 1, null, "Early Years");
 
             criteria.SubtitleQueries.Should().Equal("Early+Years");
         }
@@ -115,42 +115,42 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void audiobook_title_equal_to_the_subtitle_query_is_not_repeated()
         {
-            // SAO 1: Audible's "Sword Art Online 1: Aincrad" IS the subtitle query once cleaned.
-            var criteria = VolumeCriteria(MediaType.Audio, "Sword Art Online", 1, "Aincrad", "Sword Art Online 1: Aincrad");
+            // SAO 1: Audible's "Blade Arc Online 1: Aincrad" IS the subtitle query once cleaned.
+            var criteria = VolumeCriteria(MediaType.Audio, "Blade Arc Online", 1, "Aincrad", "Blade Arc Online 1: Aincrad");
 
-            criteria.SubtitleQueries.Should().Equal("Sword+Art+Online+1+Aincrad");
+            criteria.SubtitleQueries.Should().Equal("Blade+Arc+Online+1+Aincrad");
         }
 
         [Test]
         public void a_subtitle_that_names_the_series_is_not_a_query()
         {
-            var criteria = VolumeCriteria(MediaType.Audio, "Sword Art Online", 1, "Aincrad", null, "Aincrad");
+            var criteria = VolumeCriteria(MediaType.Audio, "Blade Arc Online", 1, "Aincrad", null, "Aincrad");
 
             criteria.SubtitleQueries.Should().BeEmpty();
         }
 
         // Full-title subtitles (2026-09-24): Rascal vol 2's subtitle IS the volume's whole title.
-        // Before: ["Rascal+Does+Not+Dream+2+Rascal+Does+Not+Dream+of+Petite+Devil+Kohai",
-        // "Rascal+Does+Not+Dream+of+Petite+Devil+Kohai"] -- two queries, the first naming no release.
+        // Before: ["Scamp+Does+Not+Sleep+2+Scamp+Does+Not+Sleep+of+Petite+Devil+Kohai",
+        // "Scamp+Does+Not+Sleep+of+Petite+Devil+Kohai"] -- two queries, the first naming no release.
         // After: the full title once.
         [Test]
         public void a_full_title_subtitle_is_the_query_itself_and_the_same_audible_title_is_not_repeated()
         {
-            var criteria = VolumeCriteria(MediaType.Audio, "Rascal Does Not Dream", 2, "Rascal Does Not Dream of Petite Devil Kohai", "Rascal Does Not Dream of Petite Devil Kohai");
+            var criteria = VolumeCriteria(MediaType.Audio, "Scamp Does Not Sleep", 2, "Scamp Does Not Sleep of Petite Devil Kohai", "Scamp Does Not Sleep of Petite Devil Kohai");
 
-            criteria.SubtitleQueries.Should().Equal("Rascal+Does+Not+Dream+of+Petite+Devil+Kohai");
-            criteria.SubtitleQueries.Should().NotContain("Rascal+Does+Not+Dream+2+Rascal+Does+Not+Dream+of+Petite+Devil+Kohai");
+            criteria.SubtitleQueries.Should().Equal("Scamp+Does+Not+Sleep+of+Petite+Devil+Kohai");
+            criteria.SubtitleQueries.Should().NotContain("Scamp+Does+Not+Sleep+2+Scamp+Does+Not+Sleep+of+Petite+Devil+Kohai");
             criteria.SubtitleQueries.Should().OnlyHaveUniqueItems();
         }
 
-        // Audible's vol 16 product is "Rascal Does Not Dream of a Beach Queen + (light novel)": with
+        // Audible's vol 16 product is "Scamp Does Not Sleep of a Beach Queen + (light novel)": with
         // the edition tag cut it is the full-title query, so it is not a second query.
         [Test]
         public void an_audible_title_that_is_the_full_title_plus_an_edition_tag_is_not_a_second_query()
         {
-            var criteria = VolumeCriteria(MediaType.Audio, "Rascal Does Not Dream", 16, "Rascal Does Not Dream of a Beach Queen +", "Rascal Does Not Dream of a Beach Queen + (light novel)");
+            var criteria = VolumeCriteria(MediaType.Audio, "Scamp Does Not Sleep", 16, "Scamp Does Not Sleep of a Beach Queen +", "Scamp Does Not Sleep of a Beach Queen + (light novel)");
 
-            criteria.SubtitleQueries.Should().Equal("Rascal+Does+Not+Dream+of+a+Beach+Queen");
+            criteria.SubtitleQueries.Should().Equal("Scamp+Does+Not+Sleep+of+a+Beach+Queen");
         }
 
         // Audible titles some volumes "<Series>: <Subtitle>! (Light Novel) Vol. 11" (2026-11-30): the tag
@@ -167,8 +167,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void manga_and_epub_have_no_subtitle_queries()
         {
-            VolumeCriteria(MediaType.Archive, "Sword Art Online", 21, "Unital Ring I", "Sword Art Online 21").SubtitleQueries.Should().BeEmpty();
-            VolumeCriteria(MediaType.Ebook, "Sword Art Online", 21, "Unital Ring I", "Early Years").SubtitleQueries.Should().BeEmpty();
+            VolumeCriteria(MediaType.Archive, "Blade Arc Online", 21, "Unital Ring I", "Blade Arc Online 21").SubtitleQueries.Should().BeEmpty();
+            VolumeCriteria(MediaType.Ebook, "Blade Arc Online", 21, "Unital Ring I", "Early Years").SubtitleQueries.Should().BeEmpty();
         }
     }
 }

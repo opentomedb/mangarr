@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             for (var i = 1; i <= 6; i++)
             {
-                var volume = new Book { Id = i, Title = $"The Eminence in Shadow Vol. {i}", VolumeNumber = i };
+                var volume = new Book { Id = i, Title = $"The Eminence in Twilight Vol. {i}", VolumeNumber = i };
                 volume.WithEdition(MediaType.Ebook);
                 volume.WithEdition(MediaType.Audio, new List<BookFile> { new BookFile { Id = 100 + i, EditionId = (i * 10) + (int)MediaType.Audio + 1, Quality = new QualityModel(Quality.M4B), DateAdded = DateTime.UtcNow } });
                 volumes.Add(volume);
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                         .With(a => a.AudioQualityProfile = null)
                                         .Build();
 
-            var volume = new Book { Id = 7, Title = "Your Lie in April Vol. 7", VolumeNumber = 7 };
+            var volume = new Book { Id = 7, Title = "Your Fib in March Vol. 7", VolumeNumber = 7 };
             volume.WithEdition(MediaType.Archive, new List<BookFile> { new BookFile { Id = 3, EditionId = 71, Quality = new QualityModel(Quality.CBZ), DateAdded = DateTime.UtcNow } });
 
             return new RemoteBook

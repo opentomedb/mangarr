@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Books
         // A collected edition (D9: volume N is not volume N of a single-volume line). For manga,
         // EditionResolver.IsCollected: the omnibus flag, per-volume composition, or a median page count of
         // 320+. A light novel is judged by the flag and composition only: its single volumes run 250-450
-        // pages (the Trapped in a Dating Sim main line reads as "collected" by page count on the 2026-09-28
+        // pages (the Stuck in a Romance Sim main line reads as "collected" by page count on the 2026-09-28
         // catalogue). Review fixes (2026-09-28, M2): Change Edition and Switch Line both read this.
         public static bool IsCollected(GcdSeries line, LibraryType library, IEditionResolver resolver, IGcdMetadataService gcd, List<GcdVolume> volumes = null)
         {

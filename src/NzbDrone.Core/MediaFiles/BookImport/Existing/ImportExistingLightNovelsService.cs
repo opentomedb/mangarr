@@ -47,7 +47,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
         private static readonly Regex SeriesSequenceRegex = new Regex(@"^(?<name>.+?)\s*#(?<seq>\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?)\s*$", RegexOptions.Compiled);
         private static readonly Regex TitleVolumeRegex = new Regex(@"^(?<name>.+?)[,:\-]?\s+(?:Vol\.?|Volume|Book)\s*(?<seq>\d+(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        // "The Beginning After the End, Books 3-4", "Overlord, Vol. 1-2" -> (name, "3-4"): a pack (2026-09-17, D4).
+        // "The Dawn After the Dusk, Books 3-4", "Overlord, Vol. 1-2" -> (name, "3-4"): a pack (2026-09-17, D4).
         // The name is the segment before the token: ABS titles a pack "<pack title>: <series>, Books 3-4".
         // Pack numbers are whole and at most three digits (MangaVolumeParser's rule): "Vol. 5 - 2019" is no pack.
         private static readonly Regex TitleRangeRegex = new Regex(@"(?<name>[^:]+?)[,:\-]?\s+(?:Vol(?:ume)?s?\.?|Books?)\s*(?<seq>\d{1,3}\s*[-–—]\s*\d{1,3})\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -522,7 +522,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
             var candidate = candidates.FirstOrDefault(c => IsOurs(names, c.Name));
             var range = candidate.Range;
 
-            // Publisher's packs (2026-09-17, D4): "The Beginning After the End: Publisher's Pack" carries no
+            // Publisher's packs (2026-09-17, D4): "The Dawn After the Dusk: Publisher's Pack" carries no
             // number anywhere -- Audible's cached product of that title does ("1-2"), and the products
             // answer the entry's own name, so a title match is ours. Asked only when the title parses to
             // nothing at all, or to ours without a number: a stranger that parses is left alone.
@@ -746,8 +746,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
         }
 
         // The holding folder for a copy-in era copy: <root>/.adopted-holding/<entry folder>/<copy path
-        // relative to the entry>, e.g. /lightnovels/.adopted-holding/Mushoku Tensei/Mushoku Tensei -
-        // Vol. 1/Mushoku Tensei - Vol 001.m4b. Inside the root on purpose (the same filesystem: a
+        // relative to the entry>, e.g. /lightnovels/.adopted-holding/Rokushin Tensa/Rokushin Tensa -
+        // Vol. 1/Rokushin Tensa - Vol 001.m4b. Inside the root on purpose (the same filesystem: a
         // rename, never a copy), and safe there: DiskScanService.ExcludedSubFoldersRegex
         // ((?:\\|\/|^)(?:extras|@eadir|extrafanart|plex versions|\.[^\\/]+)(?:\\|\/)) drops every
         // dot-folder from the walk, so nothing under it ever reaches the decision maker or the
@@ -778,8 +778,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
             }
         }
 
-        // The cached Audible pack whose title the item's title is, or begins with ("The Beginning After
-        // the End: Publisher's Pack 2: <subtitle>"), and its range ("3-4"). The longest title wins:
+        // The cached Audible pack whose title the item's title is, or begins with ("The Dawn After
+        // the Dusk: Publisher's Pack 2: <subtitle>"), and its range ("3-4"). The longest title wins:
         // "Publisher's Pack 2" begins with "Publisher's Pack" too. No products (Audible did not answer,
         // or has no packs) = no match.
         private static (double From, double To)? AudiblePackRange(List<AudibleProduct> products, string title)
@@ -800,7 +800,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                 .FirstOrDefault();
         }
 
-        // Copy-in (2026-09-16): ABS series fields are free text ("Solo Leveling Series #2") -- when the series name is not ours, the item's own title ("Solo Leveling, Vol. 2") still can be. Candidates in order: series field, then title with a Vol. token, then title with a bare number ("Sword Art Online 1: Aincrad").
+        // Copy-in (2026-09-16): ABS series fields are free text ("Lone Ascension Series #2") -- when the series name is not ours, the item's own title ("Lone Ascension, Vol. 2") still can be. Candidates in order: series field, then title with a Vol. token, then title with a bare number ("Blade Arc Online 1: Aincrad").
         // A sequence is a range (From < To) for a pack, From == To for a single (2026-09-17, D4).
         private static List<(string Name, (double From, double To)? Range)> ParseSeriesAndSequenceCandidates(AudiobookshelfItem item)
         {
@@ -835,7 +835,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                 candidates.Add((title.Groups["name"].Value, titleSequence));
             }
 
-            // "Sword Art Online 1: Aincrad" -> (Sword Art Online, 1): last, so a Vol. token or the series field always wins
+            // "Blade Arc Online 1: Aincrad" -> (Blade Arc Online, 1): last, so a Vol. token or the series field always wins
             var bare = TitleBareNumberRegex.Match(strippedTitle);
 
             if (bare.Success)

@@ -198,7 +198,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             // Light novels (2026-09-22): several volumes of ONE series in one command (Wanted →
             // Search Selected, a failed batch) searched volume by volume put a multi-variant query
-            // on every indexer per volume -- six Classroom of the Elite volumes exhausted a private tracker.
+            // on every indexer per volume -- six Academy of the Chosen volumes exhausted a private tracker.
             // Each (series, media type) with two or more of the command's volumes monitored in that
             // class is one series search instead; the rest keep the per-volume search.
             var covered = SearchLightNovelSeries(message, manual);

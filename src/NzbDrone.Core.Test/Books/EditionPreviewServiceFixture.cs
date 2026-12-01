@@ -19,20 +19,20 @@ namespace NzbDrone.Core.Test.BookTests
     [TestFixture]
     public class EditionPreviewServiceFixture : CoreTest<EditionPreviewService>
     {
-        private static readonly GcdSeries English = new GcdSeries { GcdSeriesId = 1001, Name = "Attack on Titan", Language = "en", VolumeCount = 34, TomeId = "rl_en" };
-        private static readonly GcdSeries French = new GcdSeries { GcdSeriesId = 1004, Name = "Attack on Titan", Language = "fr", VolumeCount = 34, TomeId = "rl_fr", LocalName = "L'Attaque des Titans" };
+        private static readonly GcdSeries English = new GcdSeries { GcdSeriesId = 1001, Name = "Charge on Giant", Language = "en", VolumeCount = 34, TomeId = "rl_en" };
+        private static readonly GcdSeries French = new GcdSeries { GcdSeriesId = 1004, Name = "Charge on Giant", Language = "fr", VolumeCount = 34, TomeId = "rl_fr", LocalName = "L'Attaque des Titans" };
 
         private Author _author;
 
         [SetUp]
         public void Setup()
         {
-            _author = new Author { Id = 7, Metadata = new AuthorMetadata { Name = "Attack on Titan", TomeLineId = "rl_en" } };
+            _author = new Author { Id = 7, Metadata = new AuthorMetadata { Name = "Charge on Giant", TomeLineId = "rl_en" } };
 
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Attack on Titan", LibraryType.Manga)).Returns(English);
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Charge on Giant", LibraryType.Manga)).Returns(English);
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_en")).Returns(English);
             Mocker.GetMock<IEditionResolver>()
-                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.Manga, "Attack on Titan"))
+                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.Manga, "Charge on Giant"))
                   .Returns(new EditionResolution { Line = French, Language = "fr" });
             GivenFiles(3);
         }
@@ -67,9 +67,9 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_preview_to_korean_names_by_the_romaji_title()
         {
-            var korean = new GcdSeries { GcdSeriesId = 1007, Name = "Attack on Titan", Language = "ko", VolumeCount = 34, TomeId = "rl_ko", LocalName = "진격의 거인" };
+            var korean = new GcdSeries { GcdSeriesId = 1007, Name = "Charge on Giant", Language = "ko", VolumeCount = 34, TomeId = "rl_ko", LocalName = "진격의 거인" };
             Mocker.GetMock<IEditionResolver>()
-                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "ko"), LibraryType.Manga, "Attack on Titan"))
+                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "ko"), LibraryType.Manga, "Charge on Giant"))
                   .Returns(new EditionResolution { Line = korean, Language = "ko" });
             _author.Metadata.Value.AniListId = 53390;
             Mocker.GetMock<IAniListService>().Setup(s => s.GetById(53390)).Returns(new AniListSeries { RomajiTitle = "Shingeki no Kyojin" });
@@ -95,10 +95,10 @@ namespace NzbDrone.Core.Test.BookTests
         // its single volumes run past the manga page-count tell (EditionResolver.IsCollected's median >= 320).
         private void GivenLightNovel()
         {
-            _author.Metadata.Value.ForeignAuthorId = "local-attack-on-titan~ln";
-            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Attack on Titan", LibraryType.LightNovel)).Returns(English);
+            _author.Metadata.Value.ForeignAuthorId = "local-charge-on-giant~ln";
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTitle("Charge on Giant", LibraryType.LightNovel)).Returns(English);
             Mocker.GetMock<IEditionResolver>()
-                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.LightNovel, "Attack on Titan"))
+                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.LightNovel, "Charge on Giant"))
                   .Returns(new EditionResolution { Line = French, Language = "fr" });
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.GetVolumes(It.IsAny<int>()))
                   .Returns(Enumerable.Range(1, 34).Select(n => new GcdVolume { VolumeNumber = n, PageCount = 420 }).ToList());
@@ -120,9 +120,9 @@ namespace NzbDrone.Core.Test.BookTests
         public void a_light_novel_omnibus_line_with_files_is_blocked()
         {
             GivenLightNovel();
-            var omnibus = new GcdSeries { GcdSeriesId = 1005, Name = "Attack on Titan", Language = "fr", VolumeCount = 17, TomeId = "rl_fr_omni", IsOmnibus = true };
+            var omnibus = new GcdSeries { GcdSeriesId = 1005, Name = "Charge on Giant", Language = "fr", VolumeCount = 17, TomeId = "rl_fr_omni", IsOmnibus = true };
             Mocker.GetMock<IEditionResolver>()
-                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.LightNovel, "Attack on Titan"))
+                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.LightNovel, "Charge on Giant"))
                   .Returns(new EditionResolution { Line = omnibus, Language = "fr" });
 
             var p = Subject.Preview(_author, "fr");
@@ -172,8 +172,8 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_series_bound_through_its_arc_title_previews_its_french_line()
         {
-            var arc = new GcdSeries { GcdSeriesId = 1101, Name = "Attack on Titan: Before the Fall", Language = "en", VolumeCount = 17, TomeId = "rl_btf_en" };
-            var frenchArc = new GcdSeries { GcdSeriesId = 1104, Name = "Attack on Titan: Before the Fall", Language = "fr", VolumeCount = 17, TomeId = "rl_btf_fr" };
+            var arc = new GcdSeries { GcdSeriesId = 1101, Name = "Charge on Giant: Before the Fall", Language = "en", VolumeCount = 17, TomeId = "rl_btf_en" };
+            var frenchArc = new GcdSeries { GcdSeriesId = 1104, Name = "Charge on Giant: Before the Fall", Language = "fr", VolumeCount = 17, TomeId = "rl_btf_fr" };
             _author.Metadata.Value.Name = "Before the Fall";
             _author.Metadata.Value.TomeLineId = "rl_btf_en";
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_btf_en")).Returns(arc);
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void an_english_series_bound_to_another_line_than_its_name_is_already_english()
         {
-            var other = new GcdSeries { GcdSeriesId = 1002, Name = "Attack on Titan", Language = "en", VolumeCount = 12, TomeId = "rl_en_other" };
+            var other = new GcdSeries { GcdSeriesId = 1002, Name = "Charge on Giant", Language = "en", VolumeCount = 12, TomeId = "rl_en_other" };
             _author.Metadata.Value.TomeLineId = "rl_en_other";
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_en_other")).Returns(other);
 
@@ -237,9 +237,9 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_line_without_a_local_title_offers_no_new_name()
         {
-            var untitled = new GcdSeries { GcdSeriesId = 1005, Name = "Attack on Titan", Language = "fr", VolumeCount = 34, TomeId = "rl_fr" };
+            var untitled = new GcdSeries { GcdSeriesId = 1005, Name = "Charge on Giant", Language = "fr", VolumeCount = 34, TomeId = "rl_fr" };
             Mocker.GetMock<IEditionResolver>()
-                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.Manga, "Attack on Titan"))
+                  .Setup(r => r.Resolve(English, It.Is<EditionRequest>(q => q.Language == "fr"), LibraryType.Manga, "Charge on Giant"))
                   .Returns(new EditionResolution { Line = untitled, Language = "fr" });
 
             var p = Subject.Preview(_author, "fr");
@@ -253,7 +253,7 @@ namespace NzbDrone.Core.Test.BookTests
         public void back_to_english_offers_the_anchor_name()
         {
             _author.Metadata.Value.Name = "L'Attaque des Titans";
-            _author.Metadata.Value.AnchorName = "Attack on Titan";
+            _author.Metadata.Value.AnchorName = "Charge on Giant";
             _author.Metadata.Value.EditionLanguage = "fr";
             _author.Metadata.Value.TomeLineId = "rl_fr";
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(French);
@@ -263,7 +263,7 @@ namespace NzbDrone.Core.Test.BookTests
             p.BlockedReason.Should().BeNull();
             p.FromLanguage.Should().Be("fr");
             p.ToTomeLineId.Should().Be("rl_en");
-            p.NewName.Should().Be("Attack on Titan");
+            p.NewName.Should().Be("Charge on Giant");
         }
 
         // i18n leftovers (2026-09-28): the from=fr/to=fr no-op (EditionPreviewService.cs:243, the same-name
@@ -274,7 +274,7 @@ namespace NzbDrone.Core.Test.BookTests
         public void already_on_the_requested_non_english_edition_is_blocked_with_its_carrier()
         {
             _author.Metadata.Value.Name = "L'Attaque des Titans";
-            _author.Metadata.Value.AnchorName = "Attack on Titan";
+            _author.Metadata.Value.AnchorName = "Charge on Giant";
             _author.Metadata.Value.EditionLanguage = "fr";
             _author.Metadata.Value.TomeLineId = "rl_fr";
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(French);
@@ -312,7 +312,7 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void a_rename_onto_an_existing_folder_is_blocked_but_the_change_is_not()
         {
-            _author.Path = "/manga/Attack on Titan";
+            _author.Path = "/manga/Charge on Giant";
             Mocker.GetMock<IBuildFileNames>().Setup(s => s.GetAuthorFolder(It.IsAny<Author>(), null)).Returns((Author a, NamingConfig c) => a.Name);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/manga/L'Attaque des Titans")).Returns(true);
 
@@ -347,13 +347,13 @@ namespace NzbDrone.Core.Test.BookTests
         public void the_same_edition_under_another_name_is_a_rename_only_change()
         {
             _author.Metadata.Value.Name = "L'Attaque des Titans";
-            _author.Metadata.Value.AnchorName = "Attack on Titan";
+            _author.Metadata.Value.AnchorName = "Charge on Giant";
 
             var p = Subject.Preview(_author, "en");
 
             p.BlockedReason.Should().BeNull();
             p.RenameOnly.Should().BeTrue();
-            p.NewName.Should().Be("Attack on Titan");
+            p.NewName.Should().Be("Charge on Giant");
         }
 
         // Polish: a rename-only change stays on its line, so a collected edition with files attached does not
@@ -362,7 +362,7 @@ namespace NzbDrone.Core.Test.BookTests
         public void a_rename_only_change_on_a_collected_line_with_files_is_not_blocked()
         {
             _author.Metadata.Value.Name = "L'Attaque des Titans";
-            _author.Metadata.Value.AnchorName = "Attack on Titan";
+            _author.Metadata.Value.AnchorName = "Charge on Giant";
             GivenCollected(English);
 
             var p = Subject.Preview(_author, "en");
@@ -495,14 +495,14 @@ namespace NzbDrone.Core.Test.BookTests
         public void an_anchored_series_moved_to_english_carries_no_anchor_override()
         {
             _author.Metadata.Value.Name = "L'Attaque des Titans";
-            _author.Metadata.Value.AnchorName = "Attack on Titan";
+            _author.Metadata.Value.AnchorName = "Charge on Giant";
             _author.Metadata.Value.EditionLanguage = "fr";
             _author.Metadata.Value.TomeLineId = "rl_fr";
             Mocker.GetMock<IGcdMetadataService>().Setup(s => s.FindSeriesByTomeId("rl_fr")).Returns(French);
 
             var p = Subject.Preview(_author, "en");
 
-            p.NewName.Should().Be("Attack on Titan");
+            p.NewName.Should().Be("Charge on Giant");
             p.ToAnchorName.Should().BeNull();
         }
     }

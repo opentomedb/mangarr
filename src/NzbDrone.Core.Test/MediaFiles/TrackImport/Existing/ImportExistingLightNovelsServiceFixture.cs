@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         private const string Held6 = "/lightnovels/.adopted-holding/Overlord/Overlord - Vol. 6/Overlord - Vol 006.epub";
 
         // Covered volumes (2026-09-17, D4): the Audiobookshelf pack items GivenTbate sets up.
-        private const string TbatePack1 = "The Beginning After the End: Publisher's Pack";
-        private const string TbatePack2 = "The Beginning After the End: Publisher's Pack 2: The Beginning After the End, Books 3-4";
+        private const string TbatePack1 = "The Dawn After the Dusk: Publisher's Pack";
+        private const string TbatePack2 = "The Dawn After the Dusk: Publisher's Pack 2: The Dawn After the Dusk, Books 3-4";
 
         private static readonly string[] Abs1Files =
         {
@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
 
             GivenAudiobookshelfItems(
                 AbsItem("abs-1", "/audiobooks/Overlord/Overlord Vol 5", "Overlord, Vol. 5 (Light Novel)", "Overlord #5"),
-                AbsItem("abs-2", "/audiobooks/KonoSuba/KonoSuba Vol 1", "KonoSuba, Vol. 1", "KonoSuba #1"),
+                AbsItem("abs-2", "/audiobooks/SoraKiba/SoraKiba Vol 1", "SoraKiba, Vol. 1", "SoraKiba #1"),
                 AbsItem("abs-3", "/audiobooks/Overlord/Overlord Vol 9", "Overlord, Vol. 9 (Light Novel)", "Overlord #9"));
 
             // three parts, listed out of order, plus the cover ABS keeps beside them
@@ -224,14 +224,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             _author = new Author
             {
                 Id = 7,
-                Name = "The Beginning After the End",
-                Path = "/lightnovels/The Beginning After the End",
+                Name = "The Dawn After the Dusk",
+                Path = "/lightnovels/The Dawn After the Dusk",
                 Monitored = true,
                 QualityProfileId = 1,
                 Metadata = new AuthorMetadata
                 {
-                    Name = "The Beginning After the End",
-                    ForeignAuthorId = "local-the-beginning-after-the-end~ln",
+                    Name = "The Dawn After the Dusk",
+                    ForeignAuthorId = "local-the-dawn-after-the-dusk~ln",
                     Aliases = new List<string>()
                 }
             };
@@ -255,14 +255,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             var products = new List<AudibleProduct>
             {
-                new AudibleProduct { Asin = "1774241307", Title = "The Beginning After the End: Publisher's Pack", Sequence = "1-2" },
-                new AudibleProduct { Asin = "1774242036", Title = "The Beginning After the End: Publisher's Pack 2", Sequence = "3-4" }
+                new AudibleProduct { Asin = "1774241307", Title = "The Dawn After the Dusk: Publisher's Pack", Sequence = "1-2" },
+                new AudibleProduct { Asin = "1774242036", Title = "The Dawn After the Dusk: Publisher's Pack 2", Sequence = "3-4" }
             };
 
-            products.AddRange(Enumerable.Range(1, 11).Select(n => new AudibleProduct { Asin = $"single-{n}", Title = $"The Beginning After the End, Book {n}", Sequence = n.ToString() }));
+            products.AddRange(Enumerable.Range(1, 11).Select(n => new AudibleProduct { Asin = $"single-{n}", Title = $"The Dawn After the Dusk, Book {n}", Sequence = n.ToString() }));
 
             Mocker.GetMock<IAudibleCatalogService>()
-                .Setup(s => s.GetSeries("The Beginning After the End", It.IsAny<IEnumerable<string>>()))
+                .Setup(s => s.GetSeries("The Dawn After the Dusk", It.IsAny<IEnumerable<string>>()))
                 .Returns(products);
         }
 
@@ -698,7 +698,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             var report = Subject.ImportAuthor(_author);
 
             report.Unmatched.Should().Contain(s => s.Contains("Overlord, Vol. 9") && s.Contains("no volume 9"));
-            report.Unmatched.Should().NotContain(s => s.Contains("KonoSuba"));
+            report.Unmatched.Should().NotContain(s => s.Contains("SoraKiba"));
         }
 
         // Final review I2: an unmonitored edition is the add-time "Audiobook" / "EPUB" checkbox left
@@ -752,7 +752,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void execute_without_an_author_covers_every_light_novel_and_no_manga()
         {
-            var manga = new Author { Id = 4, Name = "Dandadan", Path = "/manga/Dandadan", Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+            var manga = new Author { Id = 4, Name = "Zanzazan", Path = "/manga/Zanzazan", Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
 
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author> { manga, _author });
 
@@ -768,7 +768,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void a_task_created_run_covers_every_light_novel_and_queues_no_search()
         {
-            var manga = new Author { Id = 4, Name = "Dandadan", Path = "/manga/Dandadan", Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+            var manga = new Author { Id = 4, Name = "Zanzazan", Path = "/manga/Zanzazan", Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
 
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author> { manga, _author });
 
@@ -782,7 +782,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         [Test]
         public void execute_with_a_manga_author_id_touches_nothing()
         {
-            var manga = new Author { Id = 4, Name = "Dandadan", Path = "/manga/Dandadan", Metadata = new AuthorMetadata { Name = "Dandadan", ForeignAuthorId = "local-dandadan" } };
+            var manga = new Author { Id = 4, Name = "Zanzazan", Path = "/manga/Zanzazan", Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
 
             Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(4)).Returns(manga);
 
@@ -1103,7 +1103,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             report.Skipped.Should().Contain(s => s.Contains("duplicate Audiobookshelf item abs-4") && s.Contains("first item abs-1 kept"));
         }
 
-        // Copy-in (2026-09-16): ABS series fields are free text ("Solo Leveling Series #2"); when
+        // Copy-in (2026-09-16): ABS series fields are free text ("Lone Ascension Series #2"); when
         // the series name is not ours the item's own title still can be, and a trailing " Series"
         // word on the series name does not count. Another series entirely stays silent.
         [Test]
@@ -1136,18 +1136,18 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         public void abs_item_of_another_series_is_still_ignored()
         {
             GivenAudiobookshelfItems(
-                AbsItem("abs-8", "/audiobooks/Konosuba/Konosuba Vol 5.m4b", "Konosuba, Vol. 5", "Konosuba #5", isFile: true));
+                AbsItem("abs-8", "/audiobooks/SoraKiba/SoraKiba Vol 5.m4b", "SoraKiba, Vol. 5", "SoraKiba #5", isFile: true));
 
             var report = Subject.ImportAuthor(_author);
 
             VerifyNothingAdoptedFrom("/srv/audiobooks/");
 
             report.Adopted.Should().NotContain(s => s.StartsWith("abs"));
-            report.Unmatched.Should().NotContain(s => s.Contains("Konosuba"));
+            report.Unmatched.Should().NotContain(s => s.Contains("SoraKiba"));
         }
 
         // Addendum: ABS also titles items "<Series> <N>: <Subtitle>" with no series field at all
-        // (Sword Art Online's Vol 1 is "Sword Art Online 1: Aincrad"); the bare number is the last candidate.
+        // (Blade Arc Online's Vol 1 is "Blade Arc Online 1: Aincrad"); the bare number is the last candidate.
         [Test]
         public void abs_item_titled_series_number_subtitle_matches_on_the_bare_number()
         {
@@ -1169,20 +1169,20 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             var volumes = GivenTbate();
             GivenMarksAreWritten();
-            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Beginning After the End/Publisher's Pack 2", TbatePack2, ""));
+            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", TbatePack2, ""));
 
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2", true))
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", true))
                 .Returns(new[]
                 {
-                    "/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2 - 01.mp3",
-                    "/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2 - 02.mp3"
+                    "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2 - 01.mp3",
+                    "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2 - 02.mp3"
                 });
 
             var report = Subject.ImportAuthor(_author);
 
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2 - 01.mp3", 32, FileHome.Audiobooks, 1, 2);
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2 - 02.mp3", 32, FileHome.Audiobooks, 2, 2);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2 - 01.mp3", 32, FileHome.Audiobooks, 1, 2);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2 - 02.mp3", 32, FileHome.Audiobooks, 2, 2);
 
             VerifyMarked(volumes[2], volumes[3], $"abs '{TbatePack2}'", Times.Once());
             report.Covered.Should().ContainSingle(c => c == $"{TbatePack2} → Vol. 4 by Vol. 3");
@@ -1198,11 +1198,11 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             var volumes = GivenTbate();
             GivenMarksAreWritten();
-            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Beginning After the End/Publisher's Pack 2", TbatePack2, ""));
+            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", TbatePack2, ""));
 
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2.m4b" });
 
             Mocker.GetMock<IImportApprovedBooks>()
                 .Setup(s => s.Import(It.IsAny<List<ImportDecision<LocalBook>>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), It.IsAny<ImportMode>()))
@@ -1224,21 +1224,21 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             var volumes = GivenTbate();
             GivenMarksAreWritten();
             GivenAudiblePacks();
-            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Beginning After the End/Publisher's Pack", TbatePack1, ""));
+            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Dawn After the Dusk/Publisher's Pack", TbatePack1, ""));
 
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack/Publisher's Pack.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack/Publisher's Pack.m4b" });
 
             var report = Subject.ImportAuthor(_author);
 
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Publisher's Pack/Publisher's Pack.m4b", 12, FileHome.Audiobooks, 1, 1);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack/Publisher's Pack.m4b", 12, FileHome.Audiobooks, 1, 1);
 
             VerifyMarked(volumes[0], volumes[1], $"abs '{TbatePack1}'", Times.Once());
             report.Covered.Should().ContainSingle(c => c == $"{TbatePack1} → Vol. 2 by Vol. 1");
             report.Unmatched.Should().BeEmpty();
 
-            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Beginning After the End", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Dawn After the Dusk", It.IsAny<IEnumerable<string>>()), Times.Once());
         }
 
         // Preferred Edition (2026-09-24, D8; M14 fix round 1): a French entry asks Audible by its English
@@ -1247,17 +1247,17 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             var volumes = GivenTbate();
             _author.Metadata.Value.Name = "Le Commencement après la fin";
-            _author.Metadata.Value.AnchorName = "The Beginning After the End";
+            _author.Metadata.Value.AnchorName = "The Dawn After the Dusk";
             _author.Metadata.Value.EditionLanguage = "fr";
-            _author.Metadata.Value.Aliases = new List<string> { "The Beginning After the End" };
+            _author.Metadata.Value.Aliases = new List<string> { "The Dawn After the Dusk" };
             volumes.ForEach(v => v.EditionOf(MediaType.Audio).Monitored = audioMonitored);
 
             GivenMarksAreWritten();
             GivenAudiblePacks();
-            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Beginning After the End/Publisher's Pack", TbatePack1, ""));
+            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Dawn After the Dusk/Publisher's Pack", TbatePack1, ""));
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack/Publisher's Pack.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack/Publisher's Pack.m4b" });
 
             return volumes;
         }
@@ -1269,7 +1269,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
 
             Subject.ImportAuthor(_author);
 
-            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Beginning After the End", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Dawn After the Dusk", It.IsAny<IEnumerable<string>>()), Times.Once());
             Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("Le Commencement après la fin", It.IsAny<IEnumerable<string>>()), Times.Never());
         }
 
@@ -1291,14 +1291,14 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             volumes.ForEach(v => v.EditionOf(MediaType.Audio).Monitored = false);
             GivenMarksAreWritten();
             GivenAudiblePacks();
-            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Beginning After the End/Publisher's Pack", TbatePack1, ""));
+            GivenAudiobookshelfItems(AbsItem("abs-p1", "/audiobooks/The Dawn After the Dusk/Publisher's Pack", TbatePack1, ""));
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack/Publisher's Pack.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack/Publisher's Pack.m4b" });
 
             Subject.ImportAuthor(_author);
 
-            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Beginning After the End", It.IsAny<IEnumerable<string>>()), Times.Once());
+            Mocker.GetMock<IAudibleCatalogService>().Verify(v => v.GetSeries("The Dawn After the Dusk", It.IsAny<IEnumerable<string>>()), Times.Once());
         }
 
         [Test]
@@ -1306,11 +1306,11 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             var volumes = GivenTbate();
             GivenMarksAreWritten();
-            GivenAudiobookshelfItems(AbsItem("abs-s", "/audiobooks/The Beginning After the End/Pack.m4b", "Publisher's Pack", "The Beginning After the End #1-2", isFile: true));
+            GivenAudiobookshelfItems(AbsItem("abs-s", "/audiobooks/The Dawn After the Dusk/Pack.m4b", "Publisher's Pack", "The Dawn After the Dusk #1-2", isFile: true));
 
             var report = Subject.ImportAuthor(_author);
 
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Pack.m4b", 12, FileHome.Audiobooks, 1, 1);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Pack.m4b", 12, FileHome.Audiobooks, 1, 1);
 
             VerifyMarked(volumes[0], volumes[1], "abs 'Publisher's Pack'", Times.Once());
             report.Covered.Should().ContainSingle(c => c == "Publisher's Pack → Vol. 2 by Vol. 1");
@@ -1335,7 +1335,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         {
             GivenTbate();
             GivenAudiblePacks();
-            GivenAudiobookshelfItems(AbsItem("abs-k", "/audiobooks/KonoSuba/KonoSuba Pack", "KonoSuba: Publisher's Pack: KonoSuba, Books 1-2", ""));
+            GivenAudiobookshelfItems(AbsItem("abs-k", "/audiobooks/SoraKiba/SoraKiba Pack", "SoraKiba: Publisher's Pack: SoraKiba, Books 1-2", ""));
 
             var report = Subject.ImportAuthor(_author);
 
@@ -1398,15 +1398,15 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             var volumes = GivenTbate();
             volumes[2].EditionOf(MediaType.Audio).Asin = "1774242036";
             GivenMarksAreWritten();
-            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Beginning After the End/Publisher's Pack 2", TbatePack2, "", asin: "1774242036"));
+            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", TbatePack2, "", asin: "1774242036"));
 
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2.m4b" });
 
             var report = Subject.ImportAuthor(_author);
 
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2.m4b", 32, FileHome.Audiobooks, 1, 1);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2.m4b", 32, FileHome.Audiobooks, 1, 1);
 
             VerifyMarked(volumes[2], volumes[3], $"abs '{TbatePack2}'", Times.Once());
             report.Covered.Should().ContainSingle(c => c == $"{TbatePack2} → Vol. 4 by Vol. 3");
@@ -1419,15 +1419,15 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             var volumes = GivenTbate();
             volumes[3].EditionOf(MediaType.Audio).Asin = "1774242036";
             GivenMarksAreWritten();
-            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Beginning After the End/Publisher's Pack 2", TbatePack2, "", asin: "1774242036"));
+            GivenAudiobookshelfItems(AbsItem("abs-p2", "/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", TbatePack2, "", asin: "1774242036"));
 
             Mocker.GetMock<IDiskProvider>()
-                .Setup(s => s.GetFiles("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2", true))
-                .Returns(new[] { "/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2.m4b" });
+                .Setup(s => s.GetFiles("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2", true))
+                .Returns(new[] { "/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2.m4b" });
 
             var report = Subject.ImportAuthor(_author);
 
-            VerifyAdopted("/srv/audiobooks/The Beginning After the End/Publisher's Pack 2/Publisher's Pack 2.m4b", 42, FileHome.Audiobooks, 1, 1);
+            VerifyAdopted("/srv/audiobooks/The Dawn After the Dusk/Publisher's Pack 2/Publisher's Pack 2.m4b", 42, FileHome.Audiobooks, 1, 1);
 
             VerifyNothingMarked();
             report.Covered.Should().BeEmpty();

@@ -9,42 +9,42 @@ namespace NzbDrone.Core.Test.BookTests
     [TestFixture]
     public class LightNovelTitlesFixture
     {
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 14, null, "Mushoku Tensei: Jobless Reincarnation (Vol. 14)")]
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 14, "", "Mushoku Tensei: Jobless Reincarnation (Vol. 14)")]
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 14, "   ", "Mushoku Tensei: Jobless Reincarnation (Vol. 14)")]
-        [TestCase("Sword Art Online", 1, "Aincrad", "Sword Art Online: Aincrad (Vol. 1)")]
-        [TestCase("Classroom of the Elite", 11.5, null, "Classroom of the Elite (Vol. 11.5)")]
-        [TestCase("Sword Art Online", 1, "  Aincrad  ", "Sword Art Online: Aincrad (Vol. 1)")]
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 14, "Boy Meets Girl, Compulsively", "Mushoku Tensei: Jobless Reincarnation: Boy Meets Girl, Compulsively (Vol. 14)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 14, null, "Rokushin Tensa: Jobless Reincarnation (Vol. 14)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 14, "", "Rokushin Tensa: Jobless Reincarnation (Vol. 14)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 14, "   ", "Rokushin Tensa: Jobless Reincarnation (Vol. 14)")]
+        [TestCase("Blade Arc Online", 1, "Aincrad", "Blade Arc Online: Aincrad (Vol. 1)")]
+        [TestCase("Academy of the Chosen", 11.5, null, "Academy of the Chosen (Vol. 11.5)")]
+        [TestCase("Blade Arc Online", 1, "  Aincrad  ", "Blade Arc Online: Aincrad (Vol. 1)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 14, "Boy Meets Girl, Compulsively", "Rokushin Tensa: Jobless Reincarnation: Boy Meets Girl, Compulsively (Vol. 14)")]
 
         // Defence in depth (fix round 3, 2026-09-24): a Book.Subtitle stored before Subtitles.IsJunk
         // existed must not reach the display title even if a refresh hasn't cleared it yet -- the
         // three live-finding examples that reached calibre/ABS as junk before this fix.
-        [TestCase("Mushoku Tensei: Jobless Reincarnation", 1, "Jobless Reincarnation (Light Novel), Vol. 1", "Mushoku Tensei: Jobless Reincarnation (Vol. 1)")]
-        [TestCase("Classroom of the Elite", 5, "Light Novel, Vol. 5", "Classroom of the Elite (Vol. 5)")]
-        [TestCase("Classroom of the Elite", 10, "Light Novel (Classroom of the Elite, Book 26)", "Classroom of the Elite (Vol. 10)")]
+        [TestCase("Rokushin Tensa: Jobless Reincarnation", 1, "Jobless Reincarnation (Light Novel), Vol. 1", "Rokushin Tensa: Jobless Reincarnation (Vol. 1)")]
+        [TestCase("Academy of the Chosen", 5, "Light Novel, Vol. 5", "Academy of the Chosen (Vol. 5)")]
+        [TestCase("Academy of the Chosen", 10, "Light Novel (Academy of the Chosen, Book 26)", "Academy of the Chosen (Vol. 10)")]
 
         // Full-title subtitles (2026-09-24): a subtitle that is the volume's whole title, opening with
         // the series name, renders as that title -- never "<series>: <series> of ...".
-        [TestCase("Rascal Does Not Dream", 1, "Rascal Does Not Dream of Bunny Girl Senpai", "Rascal Does Not Dream of Bunny Girl Senpai (Vol. 1)")]
-        [TestCase("Rascal Does Not Dream", 2, "Rascal Does Not Dream of Petite Devil Kohai", "Rascal Does Not Dream of Petite Devil Kohai (Vol. 2)")]
-        [TestCase("Rascal Does Not Dream", 15, "Rascal Does Not Dream of a Dear Friend", "Rascal Does Not Dream of a Dear Friend (Vol. 15)")]
-        [TestCase("Rascal Does Not Dream", 16, "Rascal Does Not Dream of a Beach Queen +", "Rascal Does Not Dream of a Beach Queen + (Vol. 16)")]
+        [TestCase("Scamp Does Not Sleep", 1, "Scamp Does Not Sleep of Bunny Girl Senpai", "Scamp Does Not Sleep of Bunny Girl Senpai (Vol. 1)")]
+        [TestCase("Scamp Does Not Sleep", 2, "Scamp Does Not Sleep of Petite Devil Kohai", "Scamp Does Not Sleep of Petite Devil Kohai (Vol. 2)")]
+        [TestCase("Scamp Does Not Sleep", 15, "Scamp Does Not Sleep of a Dear Friend", "Scamp Does Not Sleep of a Dear Friend (Vol. 15)")]
+        [TestCase("Scamp Does Not Sleep", 16, "Scamp Does Not Sleep of a Beach Queen +", "Scamp Does Not Sleep of a Beach Queen + (Vol. 16)")]
         [TestCase("Fullmetal Alchemist", 1, "Fullmetal Alchemist: The Land of Sand", "Fullmetal Alchemist: The Land of Sand (Vol. 1)")]
-        [TestCase("Rascal Does Not Dream", 2, "Rascal Does Not Dream 2", "Rascal Does Not Dream (Vol. 2)")]
+        [TestCase("Scamp Does Not Sleep", 2, "Scamp Does Not Sleep 2", "Scamp Does Not Sleep (Vol. 2)")]
 
-        // "<series>: X" subtitles (2026-09-24): Derive stores "Days"; a stored "Tokyo Ghoul: Days" shows the same.
-        [TestCase("Tokyo Ghoul", 1, "Days", "Tokyo Ghoul: Days (Vol. 1)")]
-        [TestCase("Tokyo Ghoul", 1, "Tokyo Ghoul: Days", "Tokyo Ghoul: Days (Vol. 1)")]
+        // "<series>: X" subtitles (2026-09-24): Derive stores "Days"; a stored "Kyoto Wraith: Days" shows the same.
+        [TestCase("Kyoto Wraith", 1, "Days", "Kyoto Wraith: Days (Vol. 1)")]
+        [TestCase("Kyoto Wraith", 1, "Kyoto Wraith: Days", "Kyoto Wraith: Days (Vol. 1)")]
         [TestCase("Magical Girl Raising Project", 13, "Black", "Magical Girl Raising Project: Black (Vol. 13)")]
         public void display_formats_series_subtitle_and_volume(string series, double volumeNumber, string subtitle, string expected)
         {
             LightNovelTitles.Display(series, volumeNumber, subtitle).Should().Be(expected);
         }
 
-        [TestCase("Sword Art Online", 1, "Sword Art Online 0001")]
-        [TestCase("Rascal Does Not Dream", 2, "Rascal Does Not Dream 0002")]
-        [TestCase("Classroom of the Elite", 11.5, "Classroom of the Elite 0011.5")]
+        [TestCase("Blade Arc Online", 1, "Blade Arc Online 0001")]
+        [TestCase("Scamp Does Not Sleep", 2, "Scamp Does Not Sleep 0002")]
+        [TestCase("Academy of the Chosen", 11.5, "Academy of the Chosen 0011.5")]
         [TestCase("Overlord", 100, "Overlord 0100")]
         [TestCase("Overlord", 10000, "Overlord 10000")]
         public void sort_title_pads_the_integer_part_to_four_digits_and_keeps_any_fraction(string series, double volumeNumber, string expected)
@@ -55,9 +55,9 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void series_of_is_the_entrys_own_name()
         {
-            var author = new Author { Name = "Mushoku Tensei: Jobless Reincarnation" };
+            var author = new Author { Name = "Rokushin Tensa: Jobless Reincarnation" };
 
-            LightNovelTitles.SeriesOf(author).Should().Be("Mushoku Tensei: Jobless Reincarnation");
+            LightNovelTitles.SeriesOf(author).Should().Be("Rokushin Tensa: Jobless Reincarnation");
         }
 
         // UI pass (2026-09-24, V1): the volume page shows the same display title calibre and
@@ -67,10 +67,10 @@ namespace NzbDrone.Core.Test.BookTests
         {
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "Sword Art Online", ForeignAuthorId = "local-sword-art-online~ln" }
+                Metadata = new AuthorMetadata { Name = "Blade Arc Online", ForeignAuthorId = "local-blade-arc-online~ln" }
             };
 
-            LightNovelTitles.DisplayOf(author, new Book { VolumeNumber = 1, Subtitle = "Aincrad" }).Should().Be("Sword Art Online: Aincrad (Vol. 1)");
+            LightNovelTitles.DisplayOf(author, new Book { VolumeNumber = 1, Subtitle = "Aincrad" }).Should().Be("Blade Arc Online: Aincrad (Vol. 1)");
         }
 
         // Full-title subtitles (2026-09-24): the API's displaySubtitle -- the subtitle the display
@@ -80,11 +80,11 @@ namespace NzbDrone.Core.Test.BookTests
         {
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "Rascal Does Not Dream", ForeignAuthorId = "local-rascal-does-not-dream~ln" }
+                Metadata = new AuthorMetadata { Name = "Scamp Does Not Sleep", ForeignAuthorId = "local-scamp-does-not-sleep~ln" }
             };
 
-            LightNovelTitles.DisplaySubtitleOf(author, new Book { VolumeNumber = 2, Subtitle = " Rascal Does Not Dream of Petite Devil Kohai " })
-                .Should().Be("Rascal Does Not Dream of Petite Devil Kohai");
+            LightNovelTitles.DisplaySubtitleOf(author, new Book { VolumeNumber = 2, Subtitle = " Scamp Does Not Sleep of Petite Devil Kohai " })
+                .Should().Be("Scamp Does Not Sleep of Petite Devil Kohai");
         }
 
         // Review fix (2026-09-24): BookResource.DisplaySubtitle carries this value verbatim. A light-
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.BookTests
         {
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "Rascal Does Not Dream", ForeignAuthorId = "local-rascal-does-not-dream~ln" }
+                Metadata = new AuthorMetadata { Name = "Scamp Does Not Sleep", ForeignAuthorId = "local-scamp-does-not-sleep~ln" }
             };
 
             LightNovelTitles.DisplaySubtitleOf(author, new Book { VolumeNumber = 1, Subtitle = "Light Novel, Vol. 1" }).Should().Be(string.Empty);
@@ -108,10 +108,10 @@ namespace NzbDrone.Core.Test.BookTests
         {
             var author = new Author
             {
-                Metadata = new AuthorMetadata { Name = "Tokyo Ghoul", ForeignAuthorId = "local-tokyo-ghoul~ln" }
+                Metadata = new AuthorMetadata { Name = "Kyoto Wraith", ForeignAuthorId = "local-kyoto-wraith~ln" }
             };
 
-            LightNovelTitles.DisplaySubtitleOf(author, new Book { VolumeNumber = 1, Subtitle = "Tokyo Ghoul: Days" }).Should().Be("Days");
+            LightNovelTitles.DisplaySubtitleOf(author, new Book { VolumeNumber = 1, Subtitle = "Kyoto Wraith: Days" }).Should().Be("Days");
         }
 
         // Manga volume titles (2026-11-06, GitHub #3): a manga volume with a title of its own shows it

@@ -187,7 +187,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         // One copy each (2026-09-20): a light-novel EPUB is handed to calibre's content server, its
         // audio is moved into Audiobookshelf's tree, and an adopted original is never replaced.
         // Placement keys on the destination; removal of each old file keys on that file's home.
-        private string _lnPath = @"C:\Test\LightNovels\KonoSuba".AsOsAgnostic();
+        private string _lnPath = @"C:\Test\LightNovels\SoraKiba".AsOsAgnostic();
         private CalibreSettings _lnCalibre;
 
         private void GivenLightNovel(MediaType editionType, params BookFile[] existing)
@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             _localTrack.Author = new Author
             {
                 Path = _lnPath,
-                Metadata = new AuthorMetadata { Name = "KonoSuba", ForeignAuthorId = "local-konosuba~ln" }
+                Metadata = new AuthorMetadata { Name = "SoraKiba", ForeignAuthorId = "local-sorakiba~ln" }
             };
 
             _localTrack.Book = Builder<Book>.CreateNew()
@@ -285,7 +285,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             // Without the mount, CreateFolder would happily build /srv/audiobooks inside the container
             // and the "moved" file would die with it: the import must fail and keep the download --
             // and the old file, since a refused import must not touch it either.
-            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/KonoSuba - Vol. 1/KonoSuba - Vol 001.m4b", Home = FileHome.Audiobooks };
+            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/SoraKiba - Vol. 1/SoraKiba - Vol 001.m4b", Home = FileHome.Audiobooks };
             GivenLightNovel(MediaType.Audio, old);
 
             Mocker.GetMock<IDiskProvider>()
@@ -305,7 +305,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void light_novel_audio_import_fails_when_audiobookshelfs_folder_is_unknown()
         {
-            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/KonoSuba - Vol. 1/KonoSuba - Vol 001.m4b", Home = FileHome.Audiobooks };
+            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/SoraKiba - Vol. 1/SoraKiba - Vol 001.m4b", Home = FileHome.Audiobooks };
             GivenLightNovel(MediaType.Audio, old);
             Mocker.GetMock<ILightNovelStorage>().Setup(s => s.AudiobookshelfRoot()).Returns((string)null);
 
@@ -322,7 +322,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void light_novel_audio_import_is_refused_when_rename_books_is_off()
         {
-            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/KonoSuba - Vol. 1/KonoSuba - Vol 001.m4b", Home = FileHome.Audiobooks };
+            var old = new BookFile { Id = 3, EditionId = 12, Path = "/srv/audiobooks/SoraKiba - Vol. 1/SoraKiba - Vol 001.m4b", Home = FileHome.Audiobooks };
             GivenLightNovel(MediaType.Audio, old);
 
             Mocker.GetMock<INamingConfigService>()
@@ -362,7 +362,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Id = 3,
                 EditionId = 12,
-                Path = "/books/Rifujin na Magonote/KonoSuba Vol 1 (42)/KonoSuba Vol 1 - Rifujin na Magonote.epub",
+                Path = "/books/Rifujin na Magonote/SoraKiba Vol 1 (42)/SoraKiba Vol 1 - Rifujin na Magonote.epub",
                 Home = FileHome.Calibre,
                 CalibreId = 42
             };
@@ -422,7 +422,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Id = 3,
                 EditionId = 12,
-                Path = "/srv/audiobooks/KonoSuba - Vol. 1/KonoSuba - Vol 001.m4b",
+                Path = "/srv/audiobooks/SoraKiba - Vol. 1/SoraKiba - Vol 001.m4b",
                 Home = FileHome.Audiobooks
             };
             GivenLightNovel(MediaType.Audio, old);
@@ -443,7 +443,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Id = 3,
                 EditionId = 12,
-                Path = "/srv/audiobooks/KonoSuba - Vol. 1/KonoSuba - Vol 001.m4b",
+                Path = "/srv/audiobooks/SoraKiba - Vol. 1/SoraKiba - Vol 001.m4b",
                 Home = FileHome.Audiobooks,
                 Adopted = true
             };
@@ -465,7 +465,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Id = 3,
                 EditionId = 12,
-                Path = Path.Combine(_lnPath, "KonoSuba - Vol. 1", "KonoSuba - Vol 001.epub"),
+                Path = Path.Combine(_lnPath, "SoraKiba - Vol. 1", "SoraKiba - Vol 001.epub"),
                 Home = FileHome.Entry,
                 CalibreId = 0
             };
@@ -473,7 +473,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             var result = Subject.UpgradeBookFile(_trackFile, _localTrack);
 
-            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(old.Path, Path.Combine("KonoSuba", "KonoSuba - Vol. 1")), Times.Once());
+            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(old.Path, Path.Combine("SoraKiba", "SoraKiba - Vol. 1")), Times.Once());
             Mocker.GetMock<ICalibreProxy>().Verify(v => v.GetBook(It.IsAny<int>(), It.IsAny<CalibreSettings>()), Times.Never());
             Mocker.GetMock<ICalibreProxy>().Verify(v => v.RemoveFormats(It.IsAny<int>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CalibreSettings>()), Times.Never());
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(old, DeleteMediaFileReason.Upgrade), Times.Once());
@@ -491,7 +491,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Id = 3,
                 EditionId = 12,
-                Path = "/books/Rifujin na Magonote/KonoSuba Vol 1 (42)/KonoSuba Vol 1 - Rifujin na Magonote.epub",
+                Path = "/books/Rifujin na Magonote/SoraKiba Vol 1 (42)/SoraKiba Vol 1 - Rifujin na Magonote.epub",
                 Home = FileHome.Calibre,
                 CalibreId = 42
             };
@@ -547,7 +547,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void an_entry_home_epub_over_a_calibre_homed_one_removes_the_old_through_calibre()
         {
-            var old = new BookFile { Id = 3, EditionId = 12, Path = "/books/KonoSuba/KonoSuba 1 (7)/KonoSuba 1.epub", Home = FileHome.Calibre, CalibreId = 7 };
+            var old = new BookFile { Id = 3, EditionId = 12, Path = "/books/SoraKiba/SoraKiba 1 (7)/SoraKiba 1.epub", Home = FileHome.Calibre, CalibreId = 7 };
             GivenLightNovel(MediaType.Ebook, old);
             Mocker.GetMock<ILightNovelStorage>().SetupGet(s => s.EbookHome).Returns(LightNovelHome.Entry);
 
@@ -565,7 +565,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         // was, in calibre, not lost in between.
         private BookFile GivenCalibreHomedOldOverEntryHome()
         {
-            var old = new BookFile { Id = 3, EditionId = 12, Path = "/books/KonoSuba/KonoSuba 1 (7)/KonoSuba 1.epub", Home = FileHome.Calibre, CalibreId = 7 };
+            var old = new BookFile { Id = 3, EditionId = 12, Path = "/books/SoraKiba/SoraKiba 1 (7)/SoraKiba 1.epub", Home = FileHome.Calibre, CalibreId = 7 };
             GivenLightNovel(MediaType.Ebook, old);
             Mocker.GetMock<ILightNovelStorage>().SetupGet(s => s.EbookHome).Returns(LightNovelHome.Entry);
 

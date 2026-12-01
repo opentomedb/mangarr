@@ -52,8 +52,8 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         [Test]
         public void a_french_search_costs_what_an_english_one_costs()
         {
-            var english = Shape("Attack on Titan", null, null, 5, "Shingeki no Kyojin", "AoT Tales");
-            var french = Shape("L'Attaque des Titans", "fr", "Attack on Titan", 5, "Shingeki no Kyojin");
+            var english = Shape("Charge on Giant", null, null, 5, "Shingeki no Kyojin", "AoT Tales");
+            var french = Shape("L'Attaque des Titans", "fr", "Charge on Giant", 5, "Shingeki no Kyojin");
 
             french.Should().Equal(english);
         }
@@ -61,34 +61,34 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         [Test]
         public void a_zero_alias_edition_search_never_exceeds_the_cap()
         {
-            var english = Shape("Attack on Titan", null, null, 5);
+            var english = Shape("Charge on Giant", null, null, 5);
             english.Should().Equal(2, 1);
 
-            var french = Shape("L'Attaque des Titans", "fr", "Attack on Titan", 5);
+            var french = Shape("L'Attaque des Titans", "fr", "Charge on Giant", 5);
             NeverExceedsTheCap(french);
         }
 
         [Test]
         public void a_two_alias_edition_search_never_exceeds_the_cap()
         {
-            var english = Shape("Attack on Titan", null, null, 5, "Shingeki no Kyojin", "AoT Encyclopedia");
+            var english = Shape("Charge on Giant", null, null, 5, "Shingeki no Kyojin", "AoT Encyclopedia");
             english.Should().Equal(2, 3);
 
             // Same alias pair as the french_tokens fixture: at HEAD, "L'Attaque des Titans" is rejected
             // outright by the English-only filter (recall tier 2); today it's accepted for French but
             // still loses slot 1 to "Shingeki no Kyojin" -- the growth to 3 comes from the always-on
             // anchor slot, and 3 is exactly the cap.
-            var french = Shape("L'Attaque des Titans", "fr", "Attack on Titan", 5, "Shingeki no Kyojin", "L'Attaque des Titans");
+            var french = Shape("L'Attaque des Titans", "fr", "Charge on Giant", 5, "Shingeki no Kyojin", "L'Attaque des Titans");
             NeverExceedsTheCap(french);
         }
 
         [Test]
         public void a_double_digit_volume_edition_search_never_exceeds_the_cap()
         {
-            var english = Shape("Attack on Titan", null, null, 12);
+            var english = Shape("Charge on Giant", null, null, 12);
             english.Should().Equal(1, 1);
 
-            var german = Shape("Angriff auf Titan", "de", "Attack on Titan", 12);
+            var german = Shape("Angriff auf Titan", "de", "Charge on Giant", 12);
             NeverExceedsTheCap(german);
         }
     }

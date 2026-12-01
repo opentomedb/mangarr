@@ -108,11 +108,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void accepts_a_manga_release()
         {
-            var manga = new Book { Id = 7, Title = "Berserk Vol. 7" };
+            var manga = new Book { Id = 7, Title = "Furor Vol. 7" };
             manga.WithEdition(MediaType.Archive);
 
             _remoteBook.MediaType = MediaType.Archive;
-            _remoteBook.Release.Title = "Berserk Vol. 7 [CBZ]";
+            _remoteBook.Release.Title = "Furor Vol. 7 [CBZ]";
             _remoteBook.Books = new List<Book> { manga };
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeTrue();

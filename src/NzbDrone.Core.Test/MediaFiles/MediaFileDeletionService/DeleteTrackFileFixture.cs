@@ -83,8 +83,8 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
             {
                 Id = 42,
                 Path = path ?? (home == FileHome.Calibre
-                    ? "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub"
-                    : "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3/Sword Art Online - Vol 003.m4b"),
+                    ? "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub"
+                    : "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3/Blade Arc Online - Vol 003.m4b"),
                 Home = home,
                 Adopted = adopted,
                 CalibreId = home == FileHome.Calibre ? calibreId : 0
@@ -278,7 +278,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void audiobook_homed_file_is_recycled_and_its_emptied_folder_removed()
         {
             var file = GivenOffEntryFile(FileHome.Audiobooks, adopted: false);
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.GetFiles(folder, true))
@@ -297,11 +297,11 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void audiobook_folder_is_kept_while_other_files_remain_in_it()
         {
             var file = GivenOffEntryFile(FileHome.Audiobooks, adopted: false);
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(s => s.GetFiles(folder, true))
-                  .Returns(new List<string> { Path.Combine(folder, "Sword Art Online - Vol 003 (part 2).m4b") });
+                  .Returns(new List<string> { Path.Combine(folder, "Blade Arc Online - Vol 003 (part 2).m4b") });
 
             Subject.DeleteTrackFile(_author, file);
 
@@ -381,8 +381,8 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_removes_its_calibre_rows_through_calibre()
         {
             GivenNonCalibreRootFolder();
-            var grabbed = new BookFile { Id = 10, Home = FileHome.Calibre, CalibreId = 12, Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub" };
-            var adopted = new BookFile { Id = 11, Home = FileHome.Calibre, CalibreId = 13, Adopted = true, Path = "/books/Reki Kawahara/Sword Art Online 1 (13)/Sword Art Online 1 - Reki Kawahara.epub" };
+            var grabbed = new BookFile { Id = 10, Home = FileHome.Calibre, CalibreId = 12, Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub" };
+            var adopted = new BookFile { Id = 11, Home = FileHome.Calibre, CalibreId = 13, Adopted = true, Path = "/books/Reki Kawahara/Blade Arc Online 1 (13)/Blade Arc Online 1 - Reki Kawahara.epub" };
             GivenEntryFiles(grabbed, adopted);
 
             Subject.Handle(new AuthorDeletedEvent(_author, true, false));
@@ -399,11 +399,11 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_recycles_each_grabbed_audiobook_file_and_removes_the_emptied_folder()
         {
             GivenNonCalibreRootFolder();
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
-            var part1 = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003 (part 1).m4b" };
-            var part2 = new BookFile { Id = 11, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003 (part 2).m4b" };
-            var adoptedFolder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 1";
-            var adopted = new BookFile { Id = 12, Home = FileHome.Audiobooks, Adopted = true, Path = adoptedFolder + "/Sword Art Online - Vol 001.m4b" };
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
+            var part1 = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003 (part 1).m4b" };
+            var part2 = new BookFile { Id = 11, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003 (part 2).m4b" };
+            var adoptedFolder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 1";
+            var adopted = new BookFile { Id = 12, Home = FileHome.Audiobooks, Adopted = true, Path = adoptedFolder + "/Blade Arc Online - Vol 001.m4b" };
             GivenEntryFiles(part1, part2, adopted);
             GivenFolderHolds(folder);
 
@@ -423,8 +423,8 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_keeps_a_folder_that_still_holds_a_foreign_file()
         {
             GivenNonCalibreRootFolder();
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
-            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003.m4b" };
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
+            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003.m4b" };
             GivenEntryFiles(grabbed);
             GivenFolderHolds(folder, folder + "/cover.jpg");
 
@@ -439,9 +439,9 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_never_touches_an_adopted_original_sharing_a_grabbed_files_folder()
         {
             GivenNonCalibreRootFolder();
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
-            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003 (part 1).m4b" };
-            var adopted = new BookFile { Id = 11, Home = FileHome.Audiobooks, Adopted = true, Path = folder + "/Sword Art Online - Vol 003 (part 2).m4b" };
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
+            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003 (part 1).m4b" };
+            var adopted = new BookFile { Id = 11, Home = FileHome.Audiobooks, Adopted = true, Path = folder + "/Blade Arc Online - Vol 003 (part 2).m4b" };
             GivenEntryFiles(grabbed, adopted);
             GivenFolderHolds(folder, adopted.Path);
 
@@ -458,8 +458,8 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_skips_a_grabbed_audiobook_file_that_is_already_gone()
         {
             GivenNonCalibreRootFolder();
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
-            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003.m4b" };
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
+            var grabbed = new BookFile { Id = 10, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003.m4b" };
             GivenEntryFiles(grabbed);
             GivenFolderHolds(folder);
 
@@ -479,9 +479,9 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         public void deleting_an_entry_with_files_still_recycles_its_audiobooks_when_calibre_throws()
         {
             GivenNonCalibreRootFolder();
-            var folder = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3";
-            var epub = new BookFile { Id = 10, Home = FileHome.Calibre, CalibreId = 12, Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub" };
-            var audio = new BookFile { Id = 11, Home = FileHome.Audiobooks, Path = folder + "/Sword Art Online - Vol 003.m4b" };
+            var folder = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3";
+            var epub = new BookFile { Id = 10, Home = FileHome.Calibre, CalibreId = 12, Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub" };
+            var audio = new BookFile { Id = 11, Home = FileHome.Audiobooks, Path = folder + "/Blade Arc Online - Vol 003.m4b" };
             GivenEntryFiles(epub, audio);
             GivenFolderHolds(folder);
 

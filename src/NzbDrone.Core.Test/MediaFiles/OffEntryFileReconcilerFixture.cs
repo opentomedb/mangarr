@@ -29,14 +29,14 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             LightNovelStorageMock.Setup(Mocker.GetMock<ILightNovelStorage>());
 
-            _author = new Author { Id = 7, Name = "Sword Art Online", Path = "/lightnovels/Sword Art Online" };
+            _author = new Author { Id = 7, Name = "Blade Arc Online", Path = "/lightnovels/Blade Arc Online" };
             _config = new CalibreSettings { Host = "calibre.test", Port = 8081, Library = "books" };
 
             // an entry row with a calibre id (a stock calibre root's shape) proves the id filter
             _entry = new BookFile
             {
                 Id = 1,
-                Path = "/lightnovels/Sword Art Online/Sword Art Online - Vol. 1/Sword Art Online - Vol 001.epub",
+                Path = "/lightnovels/Blade Arc Online/Blade Arc Online - Vol. 1/Blade Arc Online - Vol 001.epub",
                 Home = FileHome.Entry,
                 CalibreId = 5,
                 Size = 100
@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             _calibre = new BookFile
             {
                 Id = 2,
-                Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.epub",
+                Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.epub",
                 Home = FileHome.Calibre,
                 CalibreId = 12,
                 Size = 2000,
@@ -55,7 +55,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             _audio = new BookFile
             {
                 Id = 3,
-                Path = "/srv/audiobooks/Sword Art Online/Sword Art Online - Vol. 3/Sword Art Online - Vol 003.m4b",
+                Path = "/srv/audiobooks/Blade Arc Online/Blade Arc Online - Vol. 3/Blade Arc Online - Vol 003.m4b",
                 Home = FileHome.Audiobooks,
                 Size = 3000
             };
@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void a_calibre_rename_updates_the_path_and_size()
         {
-            var moved = "/books/Reki Kawahara/Sword Art Online 2 - Aincrad (12)/Sword Art Online 2 - Aincrad - Reki Kawahara.epub";
+            var moved = "/books/Reki Kawahara/Blade Arc Online 2 - Aincrad (12)/Blade Arc Online 2 - Aincrad - Reki Kawahara.epub";
             var modified = new DateTime(2026, 9, 19, 0, 0, 0, DateTimeKind.Utc);
             GivenCalibreBook(moved, 2048, modified);
 
@@ -162,7 +162,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var gone = new BookFile
             {
                 Id = 4,
-                Path = "/books/Reki Kawahara/Sword Art Online 3 (13)/Sword Art Online 3 - Reki Kawahara.epub",
+                Path = "/books/Reki Kawahara/Blade Arc Online 3 (13)/Blade Arc Online 3 - Reki Kawahara.epub",
                 Home = FileHome.Calibre,
                 CalibreId = 13,
                 Size = 1300
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void an_azw3_only_calibre_book_keeps_its_row()
         {
-            _calibre.Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.azw3";
+            _calibre.Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.azw3";
             GivenCalibreBook(_calibre.Path, _calibre.Size, _calibre.Modified, formatKey: "azw3");
 
             Subject.Reconcile(_author);
@@ -219,8 +219,8 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void an_azw3_only_calibre_rename_updates_the_path()
         {
-            _calibre.Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.azw3";
-            var moved = "/books/Reki Kawahara/Sword Art Online 2 - Aincrad (12)/Sword Art Online 2 - Aincrad - Reki Kawahara.azw3";
+            _calibre.Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.azw3";
+            var moved = "/books/Reki Kawahara/Blade Arc Online 2 - Aincrad (12)/Blade Arc Online 2 - Aincrad - Reki Kawahara.azw3";
             GivenCalibreBook(moved, 2048, _calibre.Modified, formatKey: "azw3");
 
             Subject.Reconcile(_author);
@@ -236,7 +236,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void a_pdf_only_calibre_book_keeps_its_row()
         {
-            _calibre.Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.pdf";
+            _calibre.Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.pdf";
             GivenCalibreBook(_calibre.Path, _calibre.Size, _calibre.Modified, formatKey: "pdf");
 
             Subject.Reconcile(_author);
@@ -248,8 +248,8 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void a_pdf_only_calibre_rename_updates_the_path()
         {
-            _calibre.Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.pdf";
-            var moved = "/books/Reki Kawahara/Sword Art Online 2 - Aincrad (12)/Sword Art Online 2 - Aincrad - Reki Kawahara.pdf";
+            _calibre.Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.pdf";
+            var moved = "/books/Reki Kawahara/Blade Arc Online 2 - Aincrad (12)/Blade Arc Online 2 - Aincrad - Reki Kawahara.pdf";
             GivenCalibreBook(moved, 2048, _calibre.Modified, formatKey: "pdf");
 
             Subject.Reconcile(_author);
@@ -268,7 +268,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Id = _calibre.CalibreId,
                 Formats = new Dictionary<string, CalibreBookFormat>
                 {
-                    { "azw3", new CalibreBookFormat { Path = "/books/Reki Kawahara/Sword Art Online 2 (12)/Sword Art Online 2 - Reki Kawahara.azw3", Size = 5, LastModified = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc) } },
+                    { "azw3", new CalibreBookFormat { Path = "/books/Reki Kawahara/Blade Arc Online 2 (12)/Blade Arc Online 2 - Reki Kawahara.azw3", Size = 5, LastModified = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc) } },
                     { "epub", new CalibreBookFormat { Path = _calibre.Path, Size = _calibre.Size, LastModified = _calibre.Modified } }
                 }
             });

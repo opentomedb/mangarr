@@ -20,8 +20,8 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             {
                 c.Insert.IntoTable("Authors").Row(new
                 {
-                    CleanName = "chainsawman",
-                    Path = "/manga/Chainsaw Man",
+                    CleanName = "sawblademan",
+                    Path = "/manga/Sawblade Man",
                     Monitored = true,
                     MonitorNewItems = 0,
                     QualityProfileId = 1,
@@ -32,9 +32,9 @@ namespace NzbDrone.Core.Test.Datastore.Migration
                 c.Insert.IntoTable("Editions").Row(new
                 {
                     BookId = 1,
-                    ForeignEditionId = "local-chainsaw-man-v1-ed",
-                    TitleSlug = "local-chainsaw-man-v1-ed",
-                    Title = "Chainsaw Man Vol. 1",
+                    ForeignEditionId = "local-sawblade-man-v1-ed",
+                    TitleSlug = "local-sawblade-man-v1-ed",
+                    Title = "Sawblade Man Vol. 1",
                     Images = "[]",
                     Monitored = true,
                     ManualAdd = true

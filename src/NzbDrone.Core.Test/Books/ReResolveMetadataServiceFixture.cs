@@ -24,32 +24,32 @@ namespace NzbDrone.Core.Test.BookTests
     [TestFixture]
     public class ReResolveMetadataServiceFixture : CoreTest<ReResolveMetadataService>
     {
-        private Author _fairyTail;      // 128087 (wrong) -> 30598
-        private Author _attackOnTitan;  // 53390 -> 53390 (unchanged)
+        private Author _elfinTrail;      // 128087 (wrong) -> 30598
+        private Author _chargeOnGiant;  // 53390 -> 53390 (unchanged)
         private Author _letsDoIt;       // null -> 120768
-        private Author _frieren;        // 118586 -> unresolved this pass (kept)
+        private Author _fjorda;        // 118586 -> unresolved this pass (kept)
         private MemoryTarget _log;
 
         [SetUp]
         public void Setup()
         {
-            _fairyTail = AuthorWith(1, "local-fairy-tail", "Fairy Tail", 128087);
-            _attackOnTitan = AuthorWith(2, "local-attack-on-titan", "Attack on Titan", 53390);
-            _letsDoIt = AuthorWith(3, "local-let-s-do-it-already", "Let’s Do It Already!", null);
-            _frieren = AuthorWith(4, "local-frieren-beyond-journey-s-end", "Frieren: Beyond Journey’s End", 118586);
+            _elfinTrail = AuthorWith(1, "local-elfin-trail", "Elfin Trail", 128087);
+            _chargeOnGiant = AuthorWith(2, "local-charge-on-giant", "Charge on Giant", 53390);
+            _letsDoIt = AuthorWith(3, "local-let-s-try-it-already", "Let’s Try It Already!", null);
+            _fjorda = AuthorWith(4, "local-fjorda-beyond-journey-s-end", "Fjorda: Beyond Journey’s End", 118586);
 
             Mocker.GetMock<IAuthorService>()
                   .Setup(s => s.GetAllAuthors())
-                  .Returns(new List<Author> { _frieren, _fairyTail, _letsDoIt, _attackOnTitan });
+                  .Returns(new List<Author> { _fjorda, _elfinTrail, _letsDoIt, _chargeOnGiant });
 
             Mocker.GetMock<IAuthorService>()
                   .Setup(s => s.GetAuthor(1))
-                  .Returns(_fairyTail);
+                  .Returns(_elfinTrail);
 
-            GivenPick("Fairy Tail", 30598, "primary");
-            GivenPick("Attack on Titan", 53390, "primary");
-            GivenPick("Let’s Do It Already!", 120768, "primary");
-            GivenPick("Frieren: Beyond Journey’s End", null, null);
+            GivenPick("Elfin Trail", 30598, "primary");
+            GivenPick("Charge on Giant", 53390, "primary");
+            GivenPick("Let’s Try It Already!", 120768, "primary");
+            GivenPick("Fjorda: Beyond Journey’s End", null, null);
 
             _log = new MemoryTarget("rebind") { Layout = "${level}|${message}" };
             LogManager.Configuration.AddTarget(_log.Name, _log);
@@ -102,8 +102,8 @@ namespace NzbDrone.Core.Test.BookTests
         {
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
-            VerifyWritten("local-fairy-tail", 30598, Times.Once());
-            VerifyWritten("local-let-s-do-it-already", 120768, Times.Once());
+            VerifyWritten("local-elfin-trail", 30598, Times.Once());
+            VerifyWritten("local-let-s-try-it-already", 120768, Times.Once());
             Mocker.GetMock<IAuthorMetadataService>()
                   .Verify(s => s.Upsert(It.IsAny<AuthorMetadata>()), Times.Exactly(2));
 
@@ -112,28 +112,28 @@ namespace NzbDrone.Core.Test.BookTests
             Mocker.GetMock<IManageCommandQueue>()
                   .Verify(q => q.Push(It.IsAny<RefreshAuthorCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Exactly(2));
 
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Fairy Tail"), Times.Once());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Let’s Do It Already!"), Times.Once());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Attack on Titan"), Times.Never());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Elfin Trail"), Times.Once());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Let’s Try It Already!"), Times.Once());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Charge on Giant"), Times.Never());
 
-            _attackOnTitan.Metadata.Value.AniListId.Should().Be(53390);
-            _frieren.Metadata.Value.AniListId.Should().Be(118586);
+            _chargeOnGiant.Metadata.Value.AniListId.Should().Be(53390);
+            _fjorda.Metadata.Value.AniListId.Should().Be(118586);
         }
 
         [Test]
         public void rebind_passes_the_de_slugged_id_and_the_library_to_the_resolver()
         {
-            var lightNovel = AuthorWith(9, "local-sword-art-online~ln", "Sword Art Online", null);
+            var lightNovel = AuthorWith(9, "local-blade-arc-online~ln", "Blade Arc Online", null);
             Mocker.GetMock<IAuthorService>()
                   .Setup(s => s.GetAllAuthors())
                   .Returns(new List<Author> { lightNovel });
-            GivenPick("Sword Art Online", 51479, "primary");
+            GivenPick("Blade Arc Online", 51479, "primary");
 
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(p => p.ResolveAniList("Sword Art Online", LibraryType.LightNovel, "Sword Art Online"), Times.Once());
-            VerifyWritten("local-sword-art-online~ln", 51479, Times.Once());
+                  .Verify(p => p.ResolveAniList("Blade Arc Online", LibraryType.LightNovel, "Blade Arc Online"), Times.Once());
+            VerifyWritten("local-blade-arc-online~ln", 51479, Times.Once());
         }
 
         // Final fix round Minor 4 (2026-09-24): a series named in its edition's language is asked about by its
@@ -141,25 +141,25 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void rebind_asks_a_localized_series_by_its_anchor_name()
         {
-            var french = AuthorWith(9, "local-attack-on-titan", "L'Attaque des Titans", 1);
+            var french = AuthorWith(9, "local-charge-on-giant", "L'Attaque des Titans", 1);
             french.Metadata.Value.EditionLanguage = "fr";
-            french.Metadata.Value.AnchorName = "Attack on Titan";
+            french.Metadata.Value.AnchorName = "Charge on Giant";
             Mocker.GetMock<IAuthorService>()
                   .Setup(s => s.GetAllAuthors())
-                  .Returns(new List<Author> { french, _fairyTail });
+                  .Returns(new List<Author> { french, _elfinTrail });
 
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(p => p.ResolveAniList("Attack on Titan", LibraryType.Manga, "Attack On Titan"), Times.Once());
+                  .Verify(p => p.ResolveAniList("Charge on Giant", LibraryType.Manga, "Charge On Giant"), Times.Once());
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
                   .Verify(p => p.ResolveAniList("L'Attaque des Titans", It.IsAny<LibraryType>(), It.IsAny<string>()), Times.Never());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Attack on Titan"), Times.Once());
-            VerifyWritten("local-attack-on-titan", 53390, Times.Once());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Charge on Giant"), Times.Once());
+            VerifyWritten("local-charge-on-giant", 53390, Times.Once());
 
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Verify(p => p.ResolveAniList("Fairy Tail", LibraryType.Manga, It.IsAny<string>()), Times.Once());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Fairy Tail"), Times.Once());
+                  .Verify(p => p.ResolveAniList("Elfin Trail", LibraryType.Manga, It.IsAny<string>()), Times.Once());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Elfin Trail"), Times.Once());
         }
 
         [Test]
@@ -168,7 +168,7 @@ namespace NzbDrone.Core.Test.BookTests
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true, AuthorId = 1 });
 
             Mocker.GetMock<IAuthorService>().Verify(s => s.GetAllAuthors(), Times.Never());
-            VerifyWritten("local-fairy-tail", 30598, Times.Once());
+            VerifyWritten("local-elfin-trail", 30598, Times.Once());
             Mocker.GetMock<IAuthorMetadataService>()
                   .Verify(s => s.Upsert(It.IsAny<AuthorMetadata>()), Times.Once());
             VerifyRefreshed(1, Times.Once());
@@ -179,10 +179,10 @@ namespace NzbDrone.Core.Test.BookTests
         {
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
-            _log.Logs.Should().Contain("Info|Rebind Fairy Tail: 128087 -> 30598 via primary");
-            _log.Logs.Should().Contain("Info|Rebind Attack on Titan: 53390 unchanged via primary");
-            _log.Logs.Should().Contain("Info|Rebind Let’s Do It Already!: null -> 120768 via primary");
-            _log.Logs.Should().Contain("Info|Rebind Frieren: Beyond Journey’s End: 118586 -> unresolved, keeping 118586");
+            _log.Logs.Should().Contain("Info|Rebind Elfin Trail: 128087 -> 30598 via primary");
+            _log.Logs.Should().Contain("Info|Rebind Charge on Giant: 53390 unchanged via primary");
+            _log.Logs.Should().Contain("Info|Rebind Let’s Try It Already!: null -> 120768 via primary");
+            _log.Logs.Should().Contain("Info|Rebind Fjorda: Beyond Journey’s End: 118586 -> unresolved, keeping 118586");
             _log.Logs.Should().Contain("Info|Rebind pass: 2 changed, 1 unchanged, 1 unresolved, 0 failed of 4");
         }
 
@@ -190,19 +190,19 @@ namespace NzbDrone.Core.Test.BookTests
         public void rebind_isolates_a_throwing_author_and_keeps_going()
         {
             Mocker.GetMock<IMangaSeriesMetadataProvider>()
-                  .Setup(p => p.ResolveAniList("Frieren: Beyond Journey’s End", It.IsAny<LibraryType>(), It.IsAny<string>()))
+                  .Setup(p => p.ResolveAniList("Fjorda: Beyond Journey’s End", It.IsAny<LibraryType>(), It.IsAny<string>()))
                   .Throws(new InvalidOperationException("database is locked"));
 
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
-            // Frieren is third in name order; Let's Do It Already! after it is still processed.
-            VerifyWritten("local-fairy-tail", 30598, Times.Once());
-            VerifyWritten("local-let-s-do-it-already", 120768, Times.Once());
+            // Fjorda is third in name order; Let's Try It Already! after it is still processed.
+            VerifyWritten("local-elfin-trail", 30598, Times.Once());
+            VerifyWritten("local-let-s-try-it-already", 120768, Times.Once());
             Mocker.GetMock<IAuthorMetadataService>()
                   .Verify(s => s.Upsert(It.IsAny<AuthorMetadata>()), Times.Exactly(2));
-            _frieren.Metadata.Value.AniListId.Should().Be(118586);
+            _fjorda.Metadata.Value.AniListId.Should().Be(118586);
 
-            _log.Logs.Should().Contain("Warn|Rebind Frieren: Beyond Journey’s End: failed — database is locked");
+            _log.Logs.Should().Contain("Warn|Rebind Fjorda: Beyond Journey’s End: failed — database is locked");
             _log.Logs.Should().Contain("Info|Rebind pass: 2 changed, 1 unchanged, 0 unresolved, 1 failed of 4");
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -210,10 +210,10 @@ namespace NzbDrone.Core.Test.BookTests
         [Test]
         public void rebind_leaves_the_cached_metadata_alone_when_the_write_fails_so_a_retry_writes_it()
         {
-            var cached = _fairyTail.Metadata.Value;
+            var cached = _elfinTrail.Metadata.Value;
             Mocker.GetMock<IAuthorService>()
                   .Setup(s => s.GetAllAuthors())
-                  .Returns(new List<Author> { _fairyTail });
+                  .Returns(new List<Author> { _elfinTrail });
             Mocker.GetMock<IAuthorMetadataService>()
                   .Setup(s => s.Upsert(It.IsAny<AuthorMetadata>()))
                   .Throws(new InvalidOperationException("database is locked"));
@@ -222,11 +222,11 @@ namespace NzbDrone.Core.Test.BookTests
 
             // The write was attempted with the new id on a copy, never on the cached instance.
             Mocker.GetMock<IAuthorMetadataService>()
-                  .Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => !ReferenceEquals(m, cached) && m.ForeignAuthorId == "local-fairy-tail" && m.AniListId == 30598)), Times.Once());
+                  .Verify(s => s.Upsert(It.Is<AuthorMetadata>(m => !ReferenceEquals(m, cached) && m.ForeignAuthorId == "local-elfin-trail" && m.AniListId == 30598)), Times.Once());
             cached.AniListId.Should().Be(128087);
             VerifyRefreshed(1, Times.Never());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Fairy Tail"), Times.Never());
-            _log.Logs.Should().Contain("Warn|Rebind Fairy Tail: failed — database is locked");
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Elfin Trail"), Times.Never());
+            _log.Logs.Should().Contain("Warn|Rebind Elfin Trail: failed — database is locked");
             _log.Logs.Should().Contain("Info|Rebind pass: 0 changed, 0 unchanged, 0 unresolved, 1 failed of 1");
 
             // Same cached list, working repository: the retry still sees a mover and writes it.
@@ -236,10 +236,10 @@ namespace NzbDrone.Core.Test.BookTests
 
             Subject.Execute(new ReResolveMetadataCommand { Rebind = true });
 
-            VerifyWritten("local-fairy-tail", 30598, Times.Exactly(2));
+            VerifyWritten("local-elfin-trail", 30598, Times.Exactly(2));
             cached.AniListId.Should().Be(30598);
             VerifyRefreshed(1, Times.Once());
-            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Fairy Tail"), Times.Once());
+            Mocker.GetMock<IMangaSeriesMetadataProvider>().Verify(p => p.ForgetLookup("Elfin Trail"), Times.Once());
             _log.Logs.Should().Contain("Info|Rebind pass: 1 changed, 0 unchanged, 0 unresolved, 0 failed of 1");
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -251,7 +251,7 @@ namespace NzbDrone.Core.Test.BookTests
 
             _log.Logs.Where(l => l.StartsWith("Info|Rebind ") && !l.StartsWith("Info|Rebind pass"))
                 .Select(l => l.Substring("Info|Rebind ".Length).Split(':')[0])
-                .Should().Equal("Attack on Titan", "Fairy Tail", "Frieren", "Let’s Do It Already!");
+                .Should().Equal("Charge on Giant", "Elfin Trail", "Fjorda", "Let’s Try It Already!");
         }
 
         [Test]

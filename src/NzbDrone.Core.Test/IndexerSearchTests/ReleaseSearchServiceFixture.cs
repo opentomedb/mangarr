@@ -415,14 +415,14 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             var (_, audio) = GivenLightNovelVolume();
             _firstBook.Subtitle = "Aincrad";
-            audio.AudiobookTitle = "Sword Art Online 1: Aincrad";
+            audio.AudiobookTitle = "Blade Arc Online 1: Aincrad";
             var allCriteria = WatchForSearchCriteria();
 
             await Subject.BookSearch(_firstBook, MediaType.Audio, false, true, false);
 
             var criteria = allCriteria.OfType<BookSearchCriteria>().Single();
             criteria.Subtitle.Should().Be("Aincrad");
-            criteria.AudiobookTitle.Should().Be("Sword Art Online 1: Aincrad");
+            criteria.AudiobookTitle.Should().Be("Blade Arc Online 1: Aincrad");
         }
 
         [Test]
@@ -430,7 +430,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             var (_, audio) = GivenLightNovelVolume();
             _firstBook.Subtitle = "Aincrad";
-            audio.AudiobookTitle = "Sword Art Online 1: Aincrad";
+            audio.AudiobookTitle = "Blade Arc Online 1: Aincrad";
             var allCriteria = WatchForSearchCriteria();
 
             await Subject.BookSearch(_firstBook, MediaType.Ebook, false, true, false);
@@ -481,8 +481,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         // approves nothing and the feature is on, one extra query by the series name alone runs.
         private void GivenChapterVolumes(bool global = true, bool perSeries = true)
         {
-            _author.Name = "Marriagetoxin";
-            _author.ForeignAuthorId = "local-marriagetoxin";
+            _author.Name = "Weddingvenom";
+            _author.ForeignAuthorId = "local-weddingvenom";
             _author.BuildFromChapters = perSeries;
             _firstBook.Editions.Value[0].MediaType = MediaType.Archive;
             _firstBook.Editions.Value[0].Chapters = new List<double> { 72, 73, 74 };
@@ -528,7 +528,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             seriesCriteria.Should().HaveCount(1);
 
             var criteria = (AuthorSearchCriteria)seriesCriteria[0];
-            criteria.AuthorQuery.Should().Be("Marriagetoxin");
+            criteria.AuthorQuery.Should().Be("Weddingvenom");
             criteria.Books.Should().ContainSingle().Which.Should().BeSameAs(_firstBook);
             criteria.MediaType.Should().Be(MediaType.Archive);
         }
@@ -651,7 +651,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             seriesCriteria.Should().HaveCount(1);
             var criteria = (AuthorSearchCriteria)seriesCriteria[0];
-            criteria.AuthorQuery.Should().Be("Marriagetoxin");
+            criteria.AuthorQuery.Should().Be("Weddingvenom");
             criteria.Books.Should().Equal(_firstBook, second);
             criteria.MediaType.Should().Be(MediaType.Archive);
         }

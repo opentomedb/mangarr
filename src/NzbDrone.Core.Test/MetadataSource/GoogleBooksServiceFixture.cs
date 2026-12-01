@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.MetadataSource
     [TestFixture]
     public class GoogleBooksServiceFixture : CoreTest<GoogleBooksService>
     {
-        private const string Blurb = "Created by manga-ka Hiro Mashima of Rave Master fame, FAIRY TAIL takes place in a unique magical world. Seventeen-year-old Lucy, mage-in-training, seeks to join a magicians guild.";
+        private const string Blurb = "Created by manga-ka Hiro Mashima of Rave Master fame, ELFIN TRAIL takes place in a unique magical world. Seventeen-year-old Lucy, mage-in-training, seeks to join a magicians guild.";
         private const string Abridged = "Lucy seeks to join a magicians guild and finds herself teaming up with Natsu, a crazy fire wizard.";
         private const string ListPath = "/books/v1/volumes";
         private const string RecordPath = "/books/v1/volumes/";
@@ -193,8 +193,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [TestCase("The three notebooks in Eren's basement hold the truth about the Titans and the world beyond the walls.", "ja", false, "language ja")]
         [TestCase("TV・CMなどで活躍中の人気アイドル木村好珠ちゃんと木嶋ゆりちゃんとのコラボ写真集。", "en", false, "cjk")]
         [TestCase("**************Note: This is Notebook Not Story or Manga Volume. Lined pages for your own ideas.", "en", false, "product note 'Note: This is'")]
-        [TestCase("Fire Force Notebook Cover Arts: 120 lined pages, 6 x 9 inches, matte softcover finish.", "en", false, "product note 'Notebook'")]
-        [TestCase("Black Clover Coloring Book: relax with 50 original illustrations of Asta and the Black Bulls.", "en", false, "product note 'Coloring Book'")]
+        [TestCase("Flame Brigade Notebook Cover Arts: 120 lined pages, 6 x 9 inches, matte softcover finish.", "en", false, "product note 'Notebook'")]
+        [TestCase("Black Thistle Coloring Book: relax with 50 original illustrations of Asta and the Black Bulls.", "en", false, "product note 'Coloring Book'")]
         [TestCase("Too short to be a blurb.", "en", false, "short (24 chars)")]
         [TestCase("", "en", false, "empty")]
         [TestCase(null, "en", false, "empty")]
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         // says "journal" (a diary) is a blurb; the same word still rejects an English one.
         [TestCase("Dans son journal, Kafka raconte comment une étrange créature a bouleversé sa vie de nettoyeur.", "fr", "fr", true, null)]
         [TestCase("Dans son journal, Kafka raconte comment une étrange créature a bouleversé sa vie de nettoyeur.", null, "en", false, "product note 'journal'")]
-        [TestCase("Kaiju No. 8 Journal: 120 lined pages for your notes, sketches and ideas, 6 x 9 inches.", "en", "en", false, "product note 'Journal'")]
+        [TestCase("Golem No. 8 Journal: 120 lined pages for your notes, sketches and ideas, 6 x 9 inches.", "en", "en", false, "product note 'Journal'")]
 
         // Fix round 1 (Minor 1): only "journal" is exempt outside English -- a Notebook listing is junk in
         // every edition language.
@@ -280,10 +280,10 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void an_english_language_is_the_english_title_search()
         {
-            _lists["intitle:\"Fairy Tail, Vol. 1\""] = new[] { Item("en1", "Fairy Tail, Vol. 1", "en", Blurb, Thumbnails, 192, "2008-03-25", "9780345501332") };
-            _records["en1"] = Item("en1", "Fairy Tail, Vol. 1", "en", Blurb, Thumbnails, 192, "2008-03-25", "9780345501332");
+            _lists["intitle:\"Elfin Trail, Vol. 1\""] = new[] { Item("en1", "Elfin Trail, Vol. 1", "en", Blurb, Thumbnails, 192, "2008-03-25", "9780345501332") };
+            _records["en1"] = Item("en1", "Elfin Trail, Vol. 1", "en", Blurb, Thumbnails, 192, "2008-03-25", "9780345501332");
 
-            Subject.LookupVolume("Fairy Tail", 1, "en").Isbn13.Should().Be("9780345501332");
+            Subject.LookupVolume("Elfin Trail", 1, "en").Isbn13.Should().Be("9780345501332");
 
             _requests.Should().Contain(r => r.Contains("langRestrict=en"));
         }
@@ -297,7 +297,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         [TestCase("進撃の巨人 第5巻", "ja", true)]
         [TestCase("進撃の巨人 5巻", "ja", true)]
         [TestCase("進撃の巨人 15巻", "ja", false)]
-        [TestCase("Attack on Titan Tome 5 (Pika)", "en", false)]
+        [TestCase("Charge on Giant Tome 5 (Pika)", "en", false)]
 
         // KR/CN piece 2 (2026-10-02, M5): Korean and Chinese labels, with zh-TW on the zh rule.
         [TestCase("나 혼자만 레벨업 5권", "ko", true)]
@@ -336,8 +336,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void isbn_lookup_takes_the_records_own_description_language_and_largest_cover()
         {
-            _lists["isbn:9780345501332"] = new[] { Item("S7qCngEACAAJ", "Fairy Tail 1", "en", Abridged, Thumbnails) };
-            _records["S7qCngEACAAJ"] = Item("S7qCngEACAAJ", "Fairy Tail 1", "en", Blurb, Scanned, 208, "2008-03-25", "9780345501332");
+            _lists["isbn:9780345501332"] = new[] { Item("S7qCngEACAAJ", "Elfin Trail 1", "en", Abridged, Thumbnails) };
+            _records["S7qCngEACAAJ"] = Item("S7qCngEACAAJ", "Elfin Trail 1", "en", Blurb, Scanned, 208, "2008-03-25", "9780345501332");
 
             var details = Subject.LookupByIsbn("9780345501332");
 
@@ -354,8 +354,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_records_bare_br_line_breaks_become_spaces()
         {
-            _lists["isbn:9781646515738"] = new[] { Item("ApHhzwEACAAJ", "Fairy Tail 48", "en", null, Thumbnails) };
-            _records["ApHhzwEACAAJ"] = Item("ApHhzwEACAAJ", "Fairy Tail 48", "en", "TWO DRAGONS, THREE SLAYERS<br><br> With her curse magic, Kyoka has deprived Erza of all her senses and left her to be tortured.", Thumbnails);
+            _lists["isbn:9781646515738"] = new[] { Item("ApHhzwEACAAJ", "Elfin Trail 48", "en", null, Thumbnails) };
+            _records["ApHhzwEACAAJ"] = Item("ApHhzwEACAAJ", "Elfin Trail 48", "en", "TWO DRAGONS, THREE SLAYERS<br><br> With her curse magic, Kyoka has deprived Erza of all her senses and left her to be tortured.", Thumbnails);
 
             Subject.LookupByIsbn("9781646515738").Description.Should().Be("TWO DRAGONS, THREE SLAYERS   With her curse magic, Kyoka has deprived Erza of all her senses and left her to be tortured.");
         }
@@ -363,8 +363,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_catalogue_only_record_keeps_the_thumbnail()
         {
-            _lists["isbn:9780345510396"] = new[] { Item("Rk81zgEACAAJ", "Fairy Tail 7", "en", null, Thumbnails) };
-            _records["Rk81zgEACAAJ"] = Item("Rk81zgEACAAJ", "Fairy Tail 7", "en", Blurb, Thumbnails);
+            _lists["isbn:9780345510396"] = new[] { Item("Rk81zgEACAAJ", "Elfin Trail 7", "en", null, Thumbnails) };
+            _records["Rk81zgEACAAJ"] = Item("Rk81zgEACAAJ", "Elfin Trail 7", "en", Blurb, Thumbnails);
 
             var details = Subject.LookupByIsbn("9780345510396");
 
@@ -375,8 +375,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_record_without_a_description_yields_none_even_when_the_list_had_an_abridged_one()
         {
-            _lists["isbn:9781974727155"] = new[] { Item("VPcM0gEACAAJ", "My Hero Academia 30", "en", Abridged, Thumbnails) };
-            _records["VPcM0gEACAAJ"] = Item("VPcM0gEACAAJ", "My Hero Academia 30", "en", null, Thumbnails);
+            _lists["isbn:9781974727155"] = new[] { Item("VPcM0gEACAAJ", "My Champion Institute 30", "en", Abridged, Thumbnails) };
+            _records["VPcM0gEACAAJ"] = Item("VPcM0gEACAAJ", "My Champion Institute 30", "en", null, Thumbnails);
 
             var details = Subject.LookupByIsbn("9781974727155");
 
@@ -387,7 +387,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_record_that_answers_no_body_falls_back_to_the_list_item()
         {
-            _lists["isbn:9781612624099"] = new[] { Item("r2WQEAAAQBAJ", "Fairy Tail 32", "en", Abridged, Thumbnails, 200, "2013-11-19") };
+            _lists["isbn:9781612624099"] = new[] { Item("r2WQEAAAQBAJ", "Elfin Trail 32", "en", Abridged, Thumbnails, 200, "2013-11-19") };
 
             var details = Subject.LookupByIsbn("9781612624099");
 
@@ -398,8 +398,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void the_isbn_record_is_fetched_once_and_then_cached()
         {
-            _lists["isbn:9781974700523"] = new[] { Item("a1", "Demon Slayer 1", "en", Abridged, Thumbnails) };
-            _records["a1"] = Item("a1", "Demon Slayer 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781974700523"] = new[] { Item("a1", "Fiend Hunter 1", "en", Abridged, Thumbnails) };
+            _records["a1"] = Item("a1", "Fiend Hunter 1", "en", Blurb, Thumbnails);
 
             Subject.LookupByIsbn("9781974700523").Description.Should().Be(Blurb);
             Subject.LookupByIsbn("9781974700523").Description.Should().Be(Blurb);
@@ -411,8 +411,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_single_503_on_the_record_fetch_is_retried_once_and_succeeds()
         {
-            _lists["isbn:9781975363178"] = new[] { Item("b1", "Oshi no Ko 1", "en", Abridged, Thumbnails) };
-            _records["b1"] = Item("b1", "Oshi no Ko 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781975363178"] = new[] { Item("b1", "Hoshi no Uta 1", "en", Abridged, Thumbnails) };
+            _records["b1"] = Item("b1", "Hoshi no Uta 1", "en", Blurb, Thumbnails);
 
             _recordStatus = HttpStatusCode.ServiceUnavailable;
             _recordFailuresLeft = 1;
@@ -428,8 +428,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_429_on_the_record_fetch_is_not_retried_and_throws_the_quota_exception()
         {
-            _lists["isbn:9781975363178"] = new[] { Item("b1", "Oshi no Ko 1", "en", Abridged, Thumbnails) };
-            _records["b1"] = Item("b1", "Oshi no Ko 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781975363178"] = new[] { Item("b1", "Hoshi no Uta 1", "en", Abridged, Thumbnails) };
+            _records["b1"] = Item("b1", "Hoshi no Uta 1", "en", Blurb, Thumbnails);
 
             _recordStatus = HttpStatusCode.TooManyRequests;
             Assert.Throws<GoogleBooksQuotaException>(() => Subject.LookupByIsbn("9781975363178"));
@@ -446,7 +446,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             _listStatus = HttpStatusCode.TooManyRequests;
 
-            Assert.Throws<GoogleBooksQuotaException>(() => Subject.LookupVolume("Fairy Tail", 1));
+            Assert.Throws<GoogleBooksQuotaException>(() => Subject.LookupVolume("Elfin Trail", 1));
             Requests(ListPath + "?").Should().Be(1);
         }
 
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             _listStatus = HttpStatusCode.ServiceUnavailable;
 
-            Subject.LookupVolume("Fairy Tail", 1).Should().BeNull();
+            Subject.LookupVolume("Elfin Trail", 1).Should().BeNull();
         }
 
         [Test]
@@ -473,16 +473,16 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void title_search_skips_non_english_records_and_prefers_an_acceptable_blurb()
         {
-            _lists["intitle:\"Fairy Tail, Vol. 1\""] = new[]
+            _lists["intitle:\"Elfin Trail, Vol. 1\""] = new[]
             {
-                Item("photobook", "Fairy Tail Vol. 1", "en", "TV・CMなどで活躍中の人気アイドル木村好珠ちゃんとのコラボ写真集。第1巻。", Thumbnails),
-                Item("notebook", "Fairy Tail, Vol. 1", "en", "**************Note: This is Notebook Not Story or Manga Volume. Lined pages.", Thumbnails),
-                Item("japanese", "Fairy Tail, Vol. 1", "ja", Blurb, Thumbnails),
-                Item("real", "Fairy Tail, Vol. 1", "en", Abridged, Thumbnails, 208, "2008-03-25", "9780345501332")
+                Item("photobook", "Elfin Trail Vol. 1", "en", "TV・CMなどで活躍中の人気アイドル木村好珠ちゃんとのコラボ写真集。第1巻。", Thumbnails),
+                Item("notebook", "Elfin Trail, Vol. 1", "en", "**************Note: This is Notebook Not Story or Manga Volume. Lined pages.", Thumbnails),
+                Item("japanese", "Elfin Trail, Vol. 1", "ja", Blurb, Thumbnails),
+                Item("real", "Elfin Trail, Vol. 1", "en", Abridged, Thumbnails, 208, "2008-03-25", "9780345501332")
             };
-            _records["real"] = Item("real", "Fairy Tail, Vol. 1", "en", Blurb, Thumbnails, 208, "2008-03-25", "9780345501332");
+            _records["real"] = Item("real", "Elfin Trail, Vol. 1", "en", Blurb, Thumbnails, 208, "2008-03-25", "9780345501332");
 
-            var details = Subject.LookupVolume("Fairy Tail", 1);
+            var details = Subject.LookupVolume("Elfin Trail", 1);
 
             details.Description.Should().Be(Blurb);
             details.Isbn13.Should().Be("9780345501332");
@@ -493,19 +493,19 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void title_search_with_only_non_english_hits_finds_nothing()
         {
-            _lists["intitle:\"Fairy Tail, Vol. 7\""] = new[] { Item("japanese", "Fairy Tail, Vol. 7", "ja", Blurb, Thumbnails) };
+            _lists["intitle:\"Elfin Trail, Vol. 7\""] = new[] { Item("japanese", "Elfin Trail, Vol. 7", "ja", Blurb, Thumbnails) };
 
-            Subject.LookupVolume("Fairy Tail", 7).Should().BeNull();
+            Subject.LookupVolume("Elfin Trail", 7).Should().BeNull();
             Requests(RecordPath).Should().Be(0);
         }
 
         [Test]
         public void title_search_reports_the_records_language()
         {
-            _lists["intitle:\"Berserk, Vol. 17\""] = new[] { Item("berserk17", "Berserk, Vol. 17", "en", Abridged, Thumbnails) };
-            _records["berserk17"] = Item("berserk17", "Berserk, Vol. 17", "en", Blurb, Scanned);
+            _lists["intitle:\"Furor, Vol. 17\""] = new[] { Item("furor17", "Furor, Vol. 17", "en", Abridged, Thumbnails) };
+            _records["furor17"] = Item("furor17", "Furor, Vol. 17", "en", Blurb, Scanned);
 
-            var details = Subject.LookupVolume("Berserk", 17);
+            var details = Subject.LookupVolume("Furor", 17);
 
             details.Language.Should().Be("en");
             details.CoverUrl.Should().EndWith("zoom=4");
@@ -515,10 +515,10 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void title_search_keeps_a_record_with_no_language_field()
         {
-            _lists["intitle:\"Berserk, Vol. 18\""] = new[] { Item("berserk18", "Berserk, Vol. 18", null, Abridged, Thumbnails, 232, "2007-08-22", "9781593077433") };
-            _records["berserk18"] = Item("berserk18", "Berserk, Vol. 18", null, Blurb, Thumbnails, 232, "2007-08-22", "9781593077433");
+            _lists["intitle:\"Furor, Vol. 18\""] = new[] { Item("furor18", "Furor, Vol. 18", null, Abridged, Thumbnails, 232, "2007-08-22", "9781593077433") };
+            _records["furor18"] = Item("furor18", "Furor, Vol. 18", null, Blurb, Thumbnails, 232, "2007-08-22", "9781593077433");
 
-            var details = Subject.LookupVolume("Berserk", 18);
+            var details = Subject.LookupVolume("Furor", 18);
 
             details.Should().NotBeNull();
             details.Isbn13.Should().Be("9781593077433");
@@ -529,8 +529,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void an_isbn_record_is_written_through_to_disk_and_read_back_by_a_new_process_without_http()
         {
-            _lists["isbn:9781974700523"] = new[] { Item("a1", "Demon Slayer 1", "en", Abridged, Thumbnails) };
-            _records["a1"] = Item("a1", "Demon Slayer 1", "en", Blurb, Scanned, 192, "2018-07-03");
+            _lists["isbn:9781974700523"] = new[] { Item("a1", "Fiend Hunter 1", "en", Abridged, Thumbnails) };
+            _records["a1"] = Item("a1", "Fiend Hunter 1", "en", Blurb, Scanned, 192, "2018-07-03");
 
             string written = null;
             Mocker.GetMock<IDiskProvider>()
@@ -557,15 +557,15 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void an_expired_on_disk_record_is_ignored_and_fetched_again()
         {
-            _lists["isbn:9781974700523"] = new[] { Item("a1", "Demon Slayer 1", "en", Abridged, Thumbnails) };
-            _records["a1"] = Item("a1", "Demon Slayer 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781974700523"] = new[] { Item("a1", "Fiend Hunter 1", "en", Abridged, Thumbnails) };
+            _records["a1"] = Item("a1", "Fiend Hunter 1", "en", Blurb, Thumbnails);
 
             var stale = new Dictionary<string, GoogleBooksService.IsbnCacheEntry>
             {
                 ["9781974700523"] = new GoogleBooksService.IsbnCacheEntry
                 {
                     FetchedAt = DateTime.UtcNow.AddDays(-31),
-                    Details = new VolumeDetails { Isbn13 = "9781974700523", Title = "Demon Slayer 1", Description = "An old answer that has since expired and must not be served." }
+                    Details = new VolumeDetails { Isbn13 = "9781974700523", Title = "Fiend Hunter 1", Description = "An old answer that has since expired and must not be served." }
                 }
             };
             GivenCacheFile(stale.ToJson());
@@ -579,11 +579,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void an_expired_record_is_kept_when_the_re_fetch_answers_nothing()
         {
-            GivenOnDiskRecord("9781974700523", DateTime.UtcNow.AddDays(-31), "Demon Slayer 1", "thumbnail", Blurb, "en");
+            GivenOnDiskRecord("9781974700523", DateTime.UtcNow.AddDays(-31), "Fiend Hunter 1", "thumbnail", Blurb, "en");
 
             var record = Subject.LookupByIsbn("9781974700523");
 
-            record.Title.Should().Be("Demon Slayer 1");
+            record.Title.Should().Be("Fiend Hunter 1");
             record.Description.Should().Be(Blurb);
             Requests(ListPath + "?").Should().Be(1);
             Mocker.GetMock<IDiskProvider>().Verify(d => d.WriteAllText(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
@@ -594,37 +594,37 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void title_search_falls_back_to_plain_words_and_checks_the_series()
         {
-            _lists["Marriagetoxin Vol 2"] = new[]
+            _lists["Weddingvenom Vol 2"] = new[]
             {
                 Item("x1", "Edens Zero, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781632367000"),
-                Item("m2", "Marriage Toxin, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728")
+                Item("m2", "Wedding Venom, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728")
             };
-            _records["m2"] = Item("m2", "Marriage Toxin, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728");
+            _records["m2"] = Item("m2", "Wedding Venom, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728");
 
-            Subject.LookupVolume("Marriagetoxin", 2).Isbn13.Should().Be("9781974743728");
+            Subject.LookupVolume("Weddingvenom", 2).Isbn13.Should().Be("9781974743728");
         }
 
         // A long arc title: no punctuation, and the first word plus the subtitle after the last colon.
         [Test]
         public void a_long_arc_title_is_retried_as_its_first_word_and_subtitle()
         {
-            const string series = "Re:ZERO -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed";
-            const string title = "Re:ZERO -Starting Life in Another World-, Chapter 4: The Sanctuary and the Witch of Greed, Vol. 2 (manga)";
-            _lists["Re ZERO The Sanctuary and the Witch of Greed 2"] = new[] { Item("r2", title, "en", Blurb, Thumbnails, isbn13: "9781975323110") };
+            const string series = "Re:DAWN -Starting Life in Another World- Chapter 4: The Sanctuary and the Witch of Greed";
+            const string title = "Re:DAWN -Starting Life in Another World-, Chapter 4: The Sanctuary and the Witch of Greed, Vol. 2 (manga)";
+            _lists["Re DAWN The Sanctuary and the Witch of Greed 2"] = new[] { Item("r2", title, "en", Blurb, Thumbnails, isbn13: "9781975323110") };
             _records["r2"] = Item("r2", title, "en", Blurb, Thumbnails, isbn13: "9781975323110");
 
             Subject.LookupVolume(series, 2).Isbn13.Should().Be("9781975323110");
 
-            _requests.Should().Contain(r => r.Contains("q=Re ZERO Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed Vol 2&"));
-            _requests.Should().Contain(r => r.Contains("q=Re ZERO Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed 2&"));
+            _requests.Should().Contain(r => r.Contains("q=Re DAWN Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed Vol 2&"));
+            _requests.Should().Contain(r => r.Contains("q=Re DAWN Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed 2&"));
         }
 
         [Test]
         public void a_plain_words_hit_naming_another_series_is_no_match()
         {
-            _lists["Marriagetoxin Vol 2"] = new[] { Item("x1", "Edens Zero, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781632367000") };
+            _lists["Weddingvenom Vol 2"] = new[] { Item("x1", "Edens Zero, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781632367000") };
 
-            Subject.LookupVolume("Marriagetoxin", 2).Should().BeNull();
+            Subject.LookupVolume("Weddingvenom", 2).Should().BeNull();
         }
 
         [Test]
@@ -635,7 +635,7 @@ namespace NzbDrone.Core.Test.MetadataSource
                 ["9781974700523"] = new GoogleBooksService.IsbnCacheEntry
                 {
                     FetchedAt = DateTime.UtcNow.AddDays(-29),
-                    Details = new VolumeDetails { Isbn13 = "9781974700523", Title = "Fairy Tail 1", Description = Blurb, Language = "en" }
+                    Details = new VolumeDetails { Isbn13 = "9781974700523", Title = "Elfin Trail 1", Description = Blurb, Language = "en" }
                 }
             };
             GivenCacheFile(fresh.ToJson());
@@ -647,8 +647,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_failed_lookup_is_not_written_to_disk()
         {
-            _lists["isbn:9781975363178"] = new[] { Item("b1", "Oshi no Ko 1", "en", Abridged, Thumbnails) };
-            _records["b1"] = Item("b1", "Oshi no Ko 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781975363178"] = new[] { Item("b1", "Hoshi no Uta 1", "en", Abridged, Thumbnails) };
+            _records["b1"] = Item("b1", "Hoshi no Uta 1", "en", Blurb, Thumbnails);
 
             _recordStatus = HttpStatusCode.ServiceUnavailable;
             Subject.LookupByIsbn("9781975363178").Should().BeNull();
@@ -662,8 +662,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void clear_cache_keeps_the_on_disk_records()
         {
-            _lists["isbn:9781974700523"] = new[] { Item("a1", "Demon Slayer 1", "en", Abridged, Thumbnails) };
-            _records["a1"] = Item("a1", "Demon Slayer 1", "en", Blurb, Thumbnails);
+            _lists["isbn:9781974700523"] = new[] { Item("a1", "Fiend Hunter 1", "en", Abridged, Thumbnails) };
+            _records["a1"] = Item("a1", "Fiend Hunter 1", "en", Blurb, Thumbnails);
 
             Subject.LookupByIsbn("9781974700523").Description.Should().Be(Blurb);
             Subject.ClearCache();
@@ -704,26 +704,26 @@ namespace NzbDrone.Core.Test.MetadataSource
             }.ToJson());
         }
 
-        private void GivenMarriagetoxinVol2()
+        private void GivenWeddingvenomVol2()
         {
-            _lists["Marriagetoxin Vol 2"] = new[] { Item("m2", "Marriage Toxin, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728") };
-            _records["m2"] = Item("m2", "Marriage Toxin, Vol. 2", "en", Blurb, Scanned, isbn13: "9781974743728");
+            _lists["Weddingvenom Vol 2"] = new[] { Item("m2", "Wedding Venom, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9781974743728") };
+            _records["m2"] = Item("m2", "Wedding Venom, Vol. 2", "en", Blurb, Scanned, isbn13: "9781974743728");
         }
 
         [Test]
         public void a_title_answer_is_written_through_and_read_back_by_a_new_process_without_http()
         {
-            GivenMarriagetoxinVol2();
+            GivenWeddingvenomVol2();
             var written = CaptureTitleWrites();
 
-            Subject.LookupVolume("Marriagetoxin", 2).Isbn13.Should().Be("9781974743728");
+            Subject.LookupVolume("Weddingvenom", 2).Isbn13.Should().Be("9781974743728");
 
             written().Should().NotBeNull();
             Mocker.GetMock<IDiskProvider>().Verify(d => d.MoveFile(TitleCachePath + ".tmp", TitleCachePath, true), Times.AtLeastOnce());
 
             GivenTitleCacheFile(written());
             _requests.Clear();
-            var again = NewInstance().LookupVolume("Marriagetoxin", 2);
+            var again = NewInstance().LookupVolume("Weddingvenom", 2);
 
             again.Isbn13.Should().Be("9781974743728");
             again.CoverSize.Should().Be("large");
@@ -736,32 +736,32 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             var written = CaptureTitleWrites();
 
-            Subject.LookupVolume("Fairy Tail", 38).Should().BeNull();
+            Subject.LookupVolume("Elfin Trail", 38).Should().BeNull();
 
             written().Should().NotBeNull();
             GivenTitleCacheFile(written());
             _requests.Clear();
 
-            NewInstance().LookupVolume("Fairy Tail", 38).Should().BeNull();
+            NewInstance().LookupVolume("Elfin Trail", 38).Should().BeNull();
             _requests.Should().BeEmpty();
         }
 
         [Test]
         public void a_stored_no_match_older_than_a_week_is_asked_again()
         {
-            GivenStoredTitleAnswer("en|fairy tail|38", DateTime.UtcNow.AddDays(-8), null);
-            _lists["Fairy Tail Vol 38"] = new[] { Item("f38", "Fairy Tail 38", "en", Blurb, Thumbnails) };
-            _records["f38"] = Item("f38", "Fairy Tail 38", "en", Blurb, Scanned);
+            GivenStoredTitleAnswer("en|elfin trail|38", DateTime.UtcNow.AddDays(-8), null);
+            _lists["Elfin Trail Vol 38"] = new[] { Item("f38", "Elfin Trail 38", "en", Blurb, Thumbnails) };
+            _records["f38"] = Item("f38", "Elfin Trail 38", "en", Blurb, Scanned);
 
-            Subject.LookupVolume("Fairy Tail", 38).CoverSize.Should().Be("large");
+            Subject.LookupVolume("Elfin Trail", 38).CoverSize.Should().Be("large");
         }
 
         [Test]
         public void a_fresh_stored_answer_is_served_without_http()
         {
-            GivenStoredTitleAnswer("en|fairy tail|38", DateTime.UtcNow.AddDays(-20), new VolumeDetails { Title = "Fairy Tail 38", Description = Blurb, Language = "en", CoverUrl = "https://books.google.com/books/publisher/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1", CoverSize = "thumbnail" });
+            GivenStoredTitleAnswer("en|elfin trail|38", DateTime.UtcNow.AddDays(-20), new VolumeDetails { Title = "Elfin Trail 38", Description = Blurb, Language = "en", CoverUrl = "https://books.google.com/books/publisher/content?id=02WQEAAAQBAJ&printsec=frontcover&img=1&zoom=1", CoverSize = "thumbnail" });
 
-            Subject.LookupVolume("Fairy Tail", 38).Title.Should().Be("Fairy Tail 38");
+            Subject.LookupVolume("Elfin Trail", 38).Title.Should().Be("Elfin Trail 38");
             _requests.Should().BeEmpty();
         }
 
@@ -770,18 +770,18 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void an_expired_answer_is_kept_when_the_new_search_finds_nothing()
         {
-            GivenStoredTitleAnswer("en|fairy tail|38", DateTime.UtcNow.AddDays(-31), new VolumeDetails { Title = "Fairy Tail 38", Description = Blurb, Language = "en", CoverSize = "thumbnail" });
+            GivenStoredTitleAnswer("en|elfin trail|38", DateTime.UtcNow.AddDays(-31), new VolumeDetails { Title = "Elfin Trail 38", Description = Blurb, Language = "en", CoverSize = "thumbnail" });
 
-            Subject.LookupVolume("Fairy Tail", 38).Title.Should().Be("Fairy Tail 38");
+            Subject.LookupVolume("Elfin Trail", 38).Title.Should().Be("Elfin Trail 38");
             Requests(ListPath + "?").Should().BeGreaterThan(0);
         }
 
         [Test]
         public void a_complete_stored_answer_is_served_after_the_lifetime_without_http()
         {
-            GivenStoredTitleAnswer("en|fairy tail|38", DateTime.UtcNow.AddDays(-90), new VolumeDetails { Title = "Fairy Tail 38", Description = Blurb, Language = "en", CoverUrl = "https://books.google.com/books/content?id=f38&zoom=4", CoverSize = "large" });
+            GivenStoredTitleAnswer("en|elfin trail|38", DateTime.UtcNow.AddDays(-90), new VolumeDetails { Title = "Elfin Trail 38", Description = Blurb, Language = "en", CoverUrl = "https://books.google.com/books/content?id=f38&zoom=4", CoverSize = "large" });
 
-            Subject.LookupVolume("Fairy Tail", 38).CoverSize.Should().Be("large");
+            Subject.LookupVolume("Elfin Trail", 38).CoverSize.Should().Be("large");
             _requests.Should().BeEmpty();
         }
 
@@ -791,7 +791,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             _listStatus = HttpStatusCode.ServiceUnavailable;
 
-            Subject.LookupVolume("Fairy Tail", 38).Should().BeNull();
+            Subject.LookupVolume("Elfin Trail", 38).Should().BeNull();
 
             Mocker.GetMock<IDiskProvider>().Verify(d => d.WriteAllText(TitleCachePath + ".tmp", It.IsAny<string>()), Times.Never());
         }
@@ -799,9 +799,9 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_language_edition_has_its_own_key()
         {
-            GivenStoredTitleAnswer("en|fairy tail|38", DateTime.UtcNow.AddDays(-1), new VolumeDetails { Title = "Fairy Tail 38", Language = "en" });
+            GivenStoredTitleAnswer("en|elfin trail|38", DateTime.UtcNow.AddDays(-1), new VolumeDetails { Title = "Elfin Trail 38", Language = "en" });
 
-            Subject.LookupVolume("Fairy Tail", 38, "fr");
+            Subject.LookupVolume("Elfin Trail", 38, "fr");
 
             Requests(ListPath + "?").Should().BeGreaterThan(0);
         }
@@ -813,14 +813,14 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             for (var volume = 1; volume <= 12; volume++)
             {
-                Subject.LookupVolume("Fairy Tail", volume);
+                Subject.LookupVolume("Elfin Trail", volume);
             }
 
             _requests.Clear();
-            Subject.LookupVolume("Fairy Tail", 13);
+            Subject.LookupVolume("Elfin Trail", 13);
 
             _requests.Should().NotContain(r => r.Contains("q=intitle:"));
-            _requests.Should().Contain(r => r.Contains("q=Fairy Tail Vol 13&"));
+            _requests.Should().Contain(r => r.Contains("q=Elfin Trail Vol 13&"));
         }
 
         [Test]
@@ -828,20 +828,20 @@ namespace NzbDrone.Core.Test.MetadataSource
         {
             for (var volume = 1; volume <= 6; volume++)
             {
-                Subject.LookupVolume("Fairy Tail", volume);
+                Subject.LookupVolume("Elfin Trail", volume);
             }
 
-            _lists["intitle:\"Fairy Tail, Vol. 7\""] = new[] { Item("f7", "Fairy Tail, Vol. 7", "en", Blurb, Thumbnails) };
-            _records["f7"] = Item("f7", "Fairy Tail, Vol. 7", "en", Blurb, Scanned);
-            Subject.LookupVolume("Fairy Tail", 7);
+            _lists["intitle:\"Elfin Trail, Vol. 7\""] = new[] { Item("f7", "Elfin Trail, Vol. 7", "en", Blurb, Thumbnails) };
+            _records["f7"] = Item("f7", "Elfin Trail, Vol. 7", "en", Blurb, Scanned);
+            Subject.LookupVolume("Elfin Trail", 7);
 
             for (var volume = 8; volume <= 12; volume++)
             {
-                Subject.LookupVolume("Fairy Tail", volume);
+                Subject.LookupVolume("Elfin Trail", volume);
             }
 
             _requests.Clear();
-            Subject.LookupVolume("Fairy Tail", 13);
+            Subject.LookupVolume("Elfin Trail", 13);
 
             _requests.Should().Contain(r => r.Contains("q=intitle:"));
         }
@@ -850,13 +850,13 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void isbn_record_carries_title_subtitle_and_series_book_title()
         {
-            // record: title "Sword Art Online 21 (light novel)", subtitle "Unital Ring I",
+            // record: title "Blade Arc Online 21 (light novel)", subtitle "Unital Ring I",
             // seriesInfo.shortSeriesBookTitle "Unital Ring I" (the real Google answer for 9781975315962)
-            GivenIsbnRecord("9781975315962", title: "Sword Art Online 21 (light novel)", subtitle: "Unital Ring I", seriesBookTitle: "Unital Ring I");
+            GivenIsbnRecord("9781975315962", title: "Blade Arc Online 21 (light novel)", subtitle: "Unital Ring I", seriesBookTitle: "Unital Ring I");
 
             var details = Subject.LookupByIsbn("9781975315962");
 
-            details.Title.Should().Be("Sword Art Online 21 (light novel)");
+            details.Title.Should().Be("Blade Arc Online 21 (light novel)");
             details.Subtitle.Should().Be("Unital Ring I");
             details.SeriesBookTitle.Should().Be("Unital Ring I");
         }
@@ -864,11 +864,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         [Test]
         public void a_record_without_subtitle_fields_leaves_them_null()
         {
-            GivenIsbnRecord("9780316315302", title: "Re:ZERO -Starting Life in Another World-, Vol. 1 (light novel)");
+            GivenIsbnRecord("9780316315302", title: "Re:DAWN -Starting Life in Another World-, Vol. 1 (light novel)");
 
             var details = Subject.LookupByIsbn("9780316315302");
 
-            details.Title.Should().Be("Re:ZERO -Starting Life in Another World-, Vol. 1 (light novel)");
+            details.Title.Should().Be("Re:DAWN -Starting Life in Another World-, Vol. 1 (light novel)");
             details.Subtitle.Should().BeNull();
             details.SeriesBookTitle.Should().BeNull();
         }
@@ -877,11 +877,11 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void a_complete_on_disk_record_is_served_after_the_lifetime_without_http()
         {
             // complete = acceptable English description, poster-grade cover, title present
-            GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-45), title: "Sword Art Online 2: Aincrad (light novel)", coverSize: "medium", description: new string('x', 120), language: "en");
+            GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-45), title: "Blade Arc Online 2: Aincrad (light novel)", coverSize: "medium", description: new string('x', 120), language: "en");
 
             var details = Subject.LookupByIsbn("9780316376815");
 
-            details.Title.Should().Be("Sword Art Online 2: Aincrad (light novel)");
+            details.Title.Should().Be("Blade Arc Online 2: Aincrad (light novel)");
             Requests(ListPath + "?").Should().Be(0);
         }
 
@@ -889,8 +889,8 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void an_incomplete_on_disk_record_still_expires()
         {
             // no cover: incomplete -> the 30-day lifetime applies and it is fetched again
-            GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-45), title: "Sword Art Online 2: Aincrad (light novel)", coverSize: null, description: new string('x', 120), language: "en");
-            GivenIsbnRecord("9780316376815", title: "Sword Art Online 2: Aincrad (light novel)");
+            GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-45), title: "Blade Arc Online 2: Aincrad (light novel)", coverSize: null, description: new string('x', 120), language: "en");
+            GivenIsbnRecord("9780316376815", title: "Blade Arc Online 2: Aincrad (light novel)");
 
             Subject.LookupByIsbn("9780316376815");
 
@@ -901,7 +901,7 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void a_pre_build_on_disk_record_without_a_title_is_incomplete()
         {
             GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-45), title: null, coverSize: "large", description: new string('x', 120), language: "en");
-            GivenIsbnRecord("9780316376815", title: "Sword Art Online 2: Aincrad (light novel)");
+            GivenIsbnRecord("9780316376815", title: "Blade Arc Online 2: Aincrad (light novel)");
 
             Subject.LookupByIsbn("9780316376815");
 
@@ -915,12 +915,12 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void a_pre_build_on_disk_record_is_re_fetched_even_when_fresh()
         {
             GivenOnDiskRecord("9780316376815", fetchedAt: DateTime.UtcNow.AddDays(-1), title: null, coverSize: "large", description: new string('x', 120), language: "en");
-            GivenIsbnRecord("9780316376815", title: "Sword Art Online 2: Aincrad (light novel)");
+            GivenIsbnRecord("9780316376815", title: "Blade Arc Online 2: Aincrad (light novel)");
 
             var details = Subject.LookupByIsbn("9780316376815");
 
             Requests(ListPath + "?").Should().Be(1);
-            details.Title.Should().Be("Sword Art Online 2: Aincrad (light novel)");
+            details.Title.Should().Be("Blade Arc Online 2: Aincrad (light novel)");
         }
 
         // ---- D5 x D6 (2026-09-17): a rejected record is never permanent ----
@@ -931,12 +931,12 @@ namespace NzbDrone.Core.Test.MetadataSource
         public void a_rejected_complete_on_disk_record_expires_after_the_lifetime()
         {
             GivenOnDiskRecord("9781612622668", fetchedAt: DateTime.UtcNow.AddDays(-45), title: "Pantsu Agerune", coverSize: "large", description: new string('x', 120), language: "en", rejected: true);
-            GivenIsbnRecord("9781612622668", title: "Fairy Tail 24");
+            GivenIsbnRecord("9781612622668", title: "Elfin Trail 24");
 
             var details = Subject.LookupByIsbn("9781612622668");
 
             Requests(ListPath + "?").Should().Be(1);
-            details.Title.Should().Be("Fairy Tail 24");
+            details.Title.Should().Be("Elfin Trail 24");
         }
 
         [Test]

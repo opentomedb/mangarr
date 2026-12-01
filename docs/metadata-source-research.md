@@ -1,7 +1,7 @@
 # Manga metadata sources — "Is there a TVDB for manga?" (research, 2026-06-02)
 
 Research sweep: 16 agents, ~754k tokens, live API probes against One Piece (long/ongoing),
-Chainsaw Man (completed ~24), Naruto (completed; 72 JP tankoubon = 24 EN 3-in-1 omnibus).
+Sawblade Man (completed ~24), Naruto (completed; 72 JP tankoubon = 24 EN 3-in-1 omnibus).
 Anything that looked authoritative was adversarially re-probed on long-tail + ongoing titles
 to confirm the volume list was actually *complete*, not just present.
 

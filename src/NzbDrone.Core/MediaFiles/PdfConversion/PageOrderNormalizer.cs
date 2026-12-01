@@ -37,7 +37,7 @@ namespace NzbDrone.Core.MediaFiles.PdfConversion
 
             // Saturation vote: a cover is colorful, an endpaper/colophon/B&W interior page is
             // near-grayscale. When the LAST page is clearly saturated and the FIRST is essentially
-            // colorless, the cover sits at the back regardless of how bright it is — the Vinland
+            // colorless, the cover sits at the back regardless of how bright it is — the Fenland
             // Saga v12 case, where a bright cover defeated the brightness bands below. Strict
             // thresholds keep it safe: correct-order books have the colorful cover FIRST (first
             // saturation high), and fully grayscale books have no saturation at either end.
