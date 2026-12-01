@@ -24,6 +24,7 @@ namespace NzbDrone.Core.MetadataSource
     public static class Subtitles
     {
         private static readonly Regex TrailingEditionTag = new Regex(@"\s*\((light novel|manga|novel)\)\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex EditionTagAnywhere = new Regex(@"\s*\((light novel|manga|novel)\)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex TitleShape = new Regex(@"^(?<series>.+?)\s*[,:\-–—]?\s*(?:Vol\.?|Volume|Book)?\s*(?<num>\d+(?:\.\d+)?)\s*[:\-–—]\s*(?<sub>.+)$", RegexOptions.Compiled);
         private static readonly Regex VolumeLabel = new Regex(@"^(Vol\.?|Volume|Book)\s*\d+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -203,6 +204,21 @@ namespace NzbDrone.Core.MetadataSource
         public static string WithoutEditionTag(string title)
         {
             return title.IsNullOrWhiteSpace() ? title : TrailingEditionTag.Replace(title, string.Empty).Trim();
+        }
+
+        // The title without any edition tag, wherever it sits (2026-11-30): Audible titles some volumes
+        // "<Series>: <Subtitle>! (Light Novel) Vol. 11", which no release is named. The title itself
+        // when nothing else is left.
+        public static string WithoutEditionTags(string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return title;
+            }
+
+            var cut = EditionTagAnywhere.Replace(title, string.Empty).Trim();
+
+            return cut.Length == 0 ? title : cut;
         }
 
         // "<series>: X" subtitles (2026-09-24): a candidate that opens with the exact series name

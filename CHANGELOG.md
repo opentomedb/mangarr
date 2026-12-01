@@ -3,6 +3,47 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.10
+
+### Upgrading
+
+- No migration and no settings change. Two behaviours differ from beta.9 without any switch: a multi-volume
+  pack whose title carries an explicit range is grabbed when it fills a monitored volume that has no file
+  (the siblings you already have are kept at import), and an indexer's stated retry window is honoured as
+  stated instead of being rounded up to the next back-off step. The new "Series Query Only" indexer
+  setting is off until you turn it on.
+
+### Grabs
+
+- **A pack is grabbed for the volume it fills.** A multi-volume release ("Series v01-v16") used to be
+  rejected as soon as any volume in it already had a file at cutoff, of equal quality, or managed outside
+  Mangarr, so a volume whose only copy sits inside such a pack stayed missing for good. A pack whose title
+  carries an explicit range and that holds a monitored volume with no file is grabbed; at import the
+  siblings the library already holds are kept ("Pack sibling kept"), only a file the quality profile calls
+  a real upgrade replaces one, and the download leaves the queue once every monitored hole is filled. A
+  pack whose range did not hold the volume stays in the queue as import-failed, where it blocks a re-grab
+  until removed; a range-less whole-series batch is still rejected as before.
+- **An indexer's stated retry window is honoured as stated.** A 429 with "try again in 1 h 48" used to
+  disable the indexer for the next escalation step above it (3 h) and leave the failure ladder there, so
+  the next 429 waited 6 h; the wait is now the stated window (or the back-off already earned by real
+  failures, if longer), and a 429 that names its window no longer climbs the ladder.
+- **"Series Query Only" on a Newznab or Torznab indexer.** For an indexer with a daily request cap
+  (a private tracker reached through Prowlarr may allow 100 queries a day), every search leg sends one
+  query, the series name in the class's categories, instead of the fielded, subtitle, volume and alias
+  variants; the results are matched to the wanted volumes locally. Off by default; Prowlarr's sync keeps
+  the setting.
+- **A light-novel audiobook whose Audible title carries "(Light Novel)" mid-title is found again.** The
+  tag went into the tracker query word for word, no listing contains it, and the query's lone unrelated
+  hit stopped the fallback searches, so the volume stayed missing while its siblings were grabbed. The
+  edition tag is cut from the query wherever it sits.
+
+### UI
+
+- **A quote in the instance name no longer blanks the UI.** The page settings the frontend loads first
+  (`initialize.json`) were written by string interpolation, so an instance name, URL base, theme or
+  branch value containing `"` or `\` produced invalid JSON and a blank page until config.xml was
+  edited by hand. The document is serialised now.
+
 ## 0.1.0-beta.9
 
 ### Upgrading

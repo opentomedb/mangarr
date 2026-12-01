@@ -72,5 +72,32 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeTrue();
         }
+
+        // A pack that fills a missing volume (2026-11-30): the adopted sibling is kept at import
+        // (AdoptedEditionSpecification); the pack is wanted for the volume it fills.
+        [Test]
+        public void a_ranged_pack_that_fills_a_monitored_missing_volume_is_accepted_though_a_sibling_is_adopted()
+        {
+            _ebook.BookFiles.Value.Add(new BookFile { Id = 1, EditionId = 11, Adopted = true });
+
+            var missing = new Book { Id = 6, Monitored = true };
+            missing.WithEdition(MediaType.Ebook);
+            _remoteBook.Books.Add(missing);
+            _remoteBook.ParsedBookInfo = new ParsedBookInfo { VolumeStart = 1, VolumeEnd = 2 };
+
+            Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void a_pack_without_an_explicit_range_is_still_rejected_when_a_sibling_is_adopted()
+        {
+            _ebook.BookFiles.Value.Add(new BookFile { Id = 1, EditionId = 11, Adopted = true });
+
+            var missing = new Book { Id = 6, Monitored = true };
+            missing.WithEdition(MediaType.Ebook);
+            _remoteBook.Books.Add(missing);
+
+            Subject.IsSatisfiedBy(_remoteBook, null).Accepted.Should().BeFalse();
+        }
     }
 }

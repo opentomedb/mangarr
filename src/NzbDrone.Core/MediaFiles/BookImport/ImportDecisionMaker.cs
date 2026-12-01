@@ -198,6 +198,11 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
             var releases = _identificationService.Identify(localTracks, idOverrides, config);
 
+            // A pack that fills a missing volume (2026-11-30): a new download that resolves to several volumes
+            // is a pack; its files are told so, and UpgradeSpecification keeps the siblings the library already
+            // holds at equal quality. A rescan of the library resolves to many volumes too and marks nothing.
+            var fromPack = config.NewDownload && releases.Where(r => r.Edition != null).Select(r => r.Edition.BookId).Distinct().Count() > 1;
+
             foreach (var release in releases)
             {
                 // make sure the appropriate quality profile is set for the release author
@@ -210,6 +215,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport
                 // light novel's PDF becomes Ebook PDF before any spec -- release or file -- reads it.
                 foreach (var localTrack in release.LocalBooks)
                 {
+                    localTrack.FromPack = fromPack;
+
                     if (standInGrades.TryGetValue(localTrack.Path, out var standInGrade))
                     {
                         localTrack.Quality = standInGrade;

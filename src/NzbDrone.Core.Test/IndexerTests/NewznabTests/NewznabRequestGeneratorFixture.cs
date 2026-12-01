@@ -365,5 +365,49 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             pages.Select(p => p.Url.Query).Should().Contain(q => q.Contains("&offset=0&limit=100"));
             pages.Select(p => p.Url.Query).Should().Contain(q => q.Contains("&offset=200&limit=100"));
         }
+
+        // Series query only (2026-11-30): an indexer with a daily request cap sends one query per search leg --
+        // the series name in the class's categories, the series search's own query -- instead of the fielded,
+        // subtitle, volume and recall tiers; the parser maps the results to volumes and the decision engine keeps
+        // the requested one. Off (the default), every tier above is as it was.
+        [Test]
+        public void series_query_only_sends_one_series_level_query_for_a_volume_search()
+        {
+            Subject.Settings.SeriesQueryOnly = true;
+            Subject.Settings.Categories = new[] { 7030, 3030 };
+            _capabilities.SupportedBookSearchParameters = new[] { "q", "author", "title" };
+
+            var criteria = new BookSearchCriteria
+            {
+                Author = new Books.Author { Name = "Starlight Courier" },
+                BookTitle = "Starlight Courier Vol. 21",
+                VolumeNumber = 21,
+                MediaType = MediaType.Audio,
+                Subtitle = "The Fastest Freighter",
+                AudiobookTitle = "Starlight Courier 21"
+            };
+
+            var results = Subject.GetSearchRequests(criteria);
+
+            results.Tiers.Should().Be(1);
+
+            var tier = results.GetTier(0).ToList();
+            tier.Should().HaveCount(1);
+            tier[0].First().Url.Query.Should().Contain("&cat=3030&");
+            tier[0].First().Url.Query.Should().EndWith("&q=Starlight%20Courier");
+        }
+
+        [Test]
+        public void series_query_only_sends_one_query_for_a_series_search_too()
+        {
+            Subject.Settings.SeriesQueryOnly = true;
+            _capabilities.SupportedBookSearchParameters = new[] { "q", "author", "title" };
+
+            var results = Subject.GetSearchRequests(new AuthorSearchCriteria { Author = new Books.Author { Name = "Starlight Courier" } });
+
+            results.Tiers.Should().Be(1);
+            results.GetTier(0).Should().HaveCount(1);
+            results.GetTier(0).First().First().Url.Query.Should().EndWith("&q=Starlight%20Courier");
+        }
     }
 }

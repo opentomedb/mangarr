@@ -290,14 +290,31 @@ namespace NzbDrone.Core.Download
                     .Where(c => c.Result != ImportResultType.Imported)
                     .All(c => c.Errors.Any() && c.Errors.All(AlreadyImportedSpecification.IsAlreadyImportedRejection));
 
-                if (allFailuresAlreadyImported)
-                {
-                    _logger.Debug("All files not imported from {0} were previously imported, marking download as imported", trackedDownload.DownloadItem.Title);
+                // A pack that fills a missing volume (2026-11-30, PackFillRule): the siblings UpgradeSpecification
+                // kept and the adopted originals AdoptedEditionSpecification refused are delivered, not failed --
+                // once at least one file landed. A pack none of whose files landed lied about the volume it
+                // fills; it stays ImportFailed below, which QueueSpecification holds against a re-grab.
+                var packSiblingsKept = importResults.Any(c => c.Result == ImportResultType.Imported) &&
+                                       importResults
+                                           .Where(c => c.Result != ImportResultType.Imported)
+                                           .All(c => c.Errors.Any() && c.Errors.All(e => AlreadyImportedSpecification.IsAlreadyImportedRejection(e) ||
+                                                                                          UpgradeSpecification.IsPackSiblingKeptRejection(e) ||
+                                                                                          AdoptedEditionSpecification.IsAdoptedRejection(e))) &&
+                                       MonitoredHolesFilled(trackedDownload);
 
+                if (allFailuresAlreadyImported || packSiblingsKept)
+                {
+                    _logger.Debug("All files not imported from {0} were previously imported or are kept siblings of a pack, marking download as imported", trackedDownload.DownloadItem.Title);
+
+                    // The author of what landed now, else of what this download imported before (the
+                    // already-imported case); 0 when neither is known and the mapping names no author.
                     var historyItems = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId);
-                    var importedAuthorId = historyItems.Where(x => x.EventType == EntityHistoryEventType.BookFileImported)
-                        .Select(x => x.AuthorId)
-                        .MostCommon();
+                    var importedAuthorIds = importResults
+                        .Where(x => x.Result == ImportResultType.Imported && x.ImportDecision.Item.Author != null)
+                        .Select(x => x.ImportDecision.Item.Author.Id)
+                        .Concat(historyItems.Where(x => x.EventType == EntityHistoryEventType.BookFileImported).Select(x => x.AuthorId))
+                        .ToList();
+                    var importedAuthorId = importedAuthorIds.Any() ? importedAuthorIds.MostCommon() : 0;
 
                     trackedDownload.State = TrackedDownloadState.Imported;
                     _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, trackedDownload.RemoteBook?.Author?.Id ?? importedAuthorId));
@@ -646,6 +663,26 @@ namespace NzbDrone.Core.Download
 
             return remote.Books.Count(b => !importedIds.Contains(b.Id) &&
                                            _editionService.GetEditionsByBook(b.Id).Any(e => e.MediaType == MediaType.Audio && e.CoveredByVolume.HasValue && importedNumbers.Contains(e.CoveredByVolume.Value)));
+        }
+
+        // Every monitored mapped volume now has a file for the download's class (read back from the store):
+        // the pack delivered what justified its grab (PackFillRule). One still without a file means the range
+        // lied or its file was turned away, and the download is not done -- it stays in the queue as
+        // ImportFailed, which QueueSpecification holds against a re-grab of the same pack.
+        private bool MonitoredHolesFilled(TrackedDownload trackedDownload)
+        {
+            var remote = trackedDownload.RemoteBook;
+
+            if (remote?.Books == null)
+            {
+                return true;
+            }
+
+            return remote.Books
+                .Where(b => b.Monitored)
+                .All(b => _editionService.GetEditionsByBook(b.Id)
+                    .Where(e => e.MediaType == remote.MediaType && e.Monitored)
+                    .All(e => e.BookFiles.Value.Any()));
         }
 
         private List<string> GetPayloadFiles(string outputPath)

@@ -69,12 +69,14 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
                 // with its trailing "(light novel)" tag cut too (Audible's "Rascal Does Not Dream of a
                 // Beach Queen + (light novel)" is the full-title query plus two words, so it can only
                 // find a subset of what that query finds -- a wasted query on a 100/day indexer).
+                // The edition tag is cut wherever it sits (2026-11-30): Audible titles some volumes
+                // "<Series>: <Subtitle>! (Light Novel) Vol. 11", the tracker's listing has no such words,
+                // and the query's only hit was another volume -- a hit, so the fallback tiers never fired.
                 if (AudiobookTitle.IsNotNullOrWhiteSpace())
                 {
-                    var q = GetQueryTitle(AudiobookTitle);
-                    var untagged = GetQueryTitle(Subtitles.WithoutEditionTag(AudiobookTitle));
+                    var q = GetQueryTitle(Subtitles.WithoutEditionTags(AudiobookTitle));
 
-                    if (q != BookQueryBare && q != BookQuery && !queries.Contains(q) && !queries.Contains(untagged))
+                    if (q != BookQueryBare && q != BookQuery && !queries.Contains(q))
                     {
                         queries.Add(q);
                     }

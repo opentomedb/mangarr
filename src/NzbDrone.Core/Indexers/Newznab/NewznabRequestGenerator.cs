@@ -85,6 +85,17 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
+            // Series query only (2026-11-30): one free-text query, the series name in the class's categories --
+            // the series search's own query -- in place of the fielded, subtitle, volume and recall tiers; the
+            // parser maps what comes back to volumes and the decision engine keeps the requested one. On an
+            // indexer capped per day a volume search then costs what a series search costs.
+            if (Settings.SeriesQueryOnly)
+            {
+                AddSeriesQuery(pageableRequests, searchCriteria);
+
+                return pageableRequests;
+            }
+
             if (SupportsBookSearch)
             {
                 AddBookPageableRequests(pageableRequests,
@@ -184,24 +195,34 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             var pageableRequests = new IndexerPageableRequestChain();
 
-            if (SupportsBookSearch)
+            // Series query only (2026-11-30): the fielded author tier is one more query; the free-text one below
+            // is the series query itself.
+            if (SupportsBookSearch && !Settings.SeriesQueryOnly)
             {
                 AddBookPageableRequests(pageableRequests,
                     searchCriteria,
                     $"&author={NewsnabifyTitle(searchCriteria.AuthorQuery)}");
             }
 
-            if (SupportsSearch)
-            {
-                pageableRequests.AddTier();
-
-                pageableRequests.Add(GetPagedRequests(MaxPages,
-                    CategoriesFor(searchCriteria),
-                    "search",
-                    $"&q={NewsnabifyTitle(searchCriteria.AuthorQuery)}"));
-            }
+            AddSeriesQuery(pageableRequests, searchCriteria);
 
             return pageableRequests;
+        }
+
+        // The series search's free-text query: the series name in the class's categories, one tier.
+        private void AddSeriesQuery(IndexerPageableRequestChain chain, SearchCriteriaBase searchCriteria)
+        {
+            if (!SupportsSearch)
+            {
+                return;
+            }
+
+            chain.AddTier();
+
+            chain.Add(GetPagedRequests(MaxPages,
+                CategoriesFor(searchCriteria),
+                "search",
+                $"&q={NewsnabifyTitle(searchCriteria.AuthorQuery)}"));
         }
 
         // Monthly packs are archives: the non-audio categories, one tier, a few pages (packs are few).

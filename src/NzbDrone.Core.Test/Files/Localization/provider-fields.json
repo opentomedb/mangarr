@@ -959,6 +959,11 @@
     "HelpText": "Time before release date Mangarr will download from this indexer, empty is no limit",
     "HelpTextWarning": null
   },
+  "NzbDrone.Core.Indexers.Newznab.NewznabSettings.seriesQueryOnly": {
+    "Label": "Series Query Only",
+    "HelpText": "Send one query per search, the series name, instead of the per-volume variants; for an indexer with a daily request cap. Results are matched to the wanted volumes locally.",
+    "HelpTextWarning": null
+  },
   "NzbDrone.Core.Indexers.Nyaa.NyaaSettings.additionalParameters": {
     "Label": "Additional Parameters",
     "HelpText": "Please note if you change the category you will have to add required/restricted rules about the subgroups to avoid foreign language releases.",
@@ -1152,6 +1157,11 @@
   "NzbDrone.Core.Indexers.Torznab.TorznabSettings.seedCriteria.seedTime": {
     "Label": "Seed Time",
     "HelpText": "The time a torrent should be seeded before stopping, empty uses the download client's default",
+    "HelpTextWarning": null
+  },
+  "NzbDrone.Core.Indexers.Torznab.TorznabSettings.seriesQueryOnly": {
+    "Label": "Series Query Only",
+    "HelpText": "Send one query per search, the series name, instead of the per-volume variants; for an indexer with a daily request cap. Results are matched to the wanted volumes locally.",
     "HelpTextWarning": null
   },
   "NzbDrone.Core.Notifications.Apprise.AppriseSettings.authPassword": {

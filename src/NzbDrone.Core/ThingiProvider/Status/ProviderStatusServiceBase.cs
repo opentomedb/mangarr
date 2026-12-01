@@ -106,22 +106,24 @@ namespace NzbDrone.Core.ThingiProvider.Status
                 var inStartupGracePeriod = (_runtimeInfo.StartTime + MinimumTimeSinceStartup) > now;
                 var inGracePeriod = (status.InitialFailure.Value + MinimumTimeSinceInitialFailure) > now;
 
-                if (escalate && !inGracePeriod && !inStartupGracePeriod)
+                // A stated retry window (2026-11-30): a 429 that names its window is not evidence the provider is
+                // broken, so it does not climb the ladder; the window below is the wait. Timeouts and 5xx still do.
+                if (escalate && minimumBackOff == TimeSpan.Zero && !inGracePeriod && !inStartupGracePeriod)
                 {
                     status.EscalationLevel = Math.Min(MaximumEscalationLevel, status.EscalationLevel + 1);
                 }
 
-                if (minimumBackOff != TimeSpan.Zero)
-                {
-                    while (status.EscalationLevel < MaximumEscalationLevel && CalculateBackOffPeriod(status) < minimumBackOff)
-                    {
-                        status.EscalationLevel++;
-                    }
-                }
-
+                // A stated retry window (2026-11-30): a 429's Retry-After (or an import list's hour) is honoured
+                // as stated -- the longer of it and the back-off already earned -- instead of climbing the
+                // escalation ladder until a period covered it, which turned a tracker's "1 h 48" into 3 h and
+                // left the level there for the next failure. The level counts real failures only.
                 if (!inGracePeriod || minimumBackOff != TimeSpan.Zero)
                 {
-                    status.DisabledTill = now + CalculateBackOffPeriod(status);
+                    var backOff = CalculateBackOffPeriod(status);
+                    var longest = TimeSpan.FromSeconds(EscalationBackOff.Periods[MaximumEscalationLevel]);
+                    var stated = minimumBackOff > longest ? longest : minimumBackOff;
+
+                    status.DisabledTill = now + (stated > backOff ? stated : backOff);
                 }
 
                 if (inStartupGracePeriod && minimumBackOff == TimeSpan.Zero && status.DisabledTill.HasValue)

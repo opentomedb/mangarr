@@ -26,6 +26,13 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public Decision IsSatisfiedBy(RemoteBook subject, SearchCriteriaBase searchCriteria)
         {
+            // A pack that fills a missing volume (2026-11-30, PackFillRule): the siblings on disk are kept at import.
+            if (PackFillRule.FillsMissingVolume(subject))
+            {
+                _logger.Debug("Pack fills a missing volume, the siblings already on disk are kept at import; accepting");
+                return Decision.Accept();
+            }
+
             var adopted = subject.Books
                 .SelectMany(b => b.EditionOf(subject.MediaType)?.BookFiles.Value ?? new List<BookFile>())
                 .Any(f => f.Adopted);

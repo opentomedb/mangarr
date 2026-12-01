@@ -19,6 +19,16 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
             _logger = logger;
         }
 
+        public const string RejectionMessage = "Adopted original — manage it outside Mangarr";
+
+        // Matches this spec's rejection as rendered into ImportResult.Errors (the literal below is the same
+        // text, kept inline so the server-message guard can key it). A pack that fills a missing volume
+        // (2026-11-30) counts an adopted sibling as delivered, not failed.
+        public static bool IsAdoptedRejection(string message)
+        {
+            return message == RejectionMessage;
+        }
+
         public Decision IsSatisfiedBy(LocalBook localBook, DownloadClientItem downloadClientItem)
         {
             if (localBook.Edition?.BookFiles?.Value?.Any(f => f.Adopted) == true)

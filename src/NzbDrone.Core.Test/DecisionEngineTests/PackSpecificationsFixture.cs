@@ -78,6 +78,26 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 CustomFormats = new List<CustomFormat>()
             };
         }
+
+        // A pack that fills a missing volume (2026-11-30): a release whose title carries an explicit bounded
+        // range ("v01-v03") maps to exactly those volumes; the tokenless whole-series mapping (1-9999) is not
+        // a range anyone wrote down, and ZipReleaseFor above has none.
+        protected RemoteBook RangedZipReleaseFor(params Book[] books)
+        {
+            var remote = ZipReleaseFor(books);
+            remote.ParsedBookInfo.VolumeStart = 1;
+            remote.ParsedBookInfo.VolumeEnd = books.Length;
+
+            return remote;
+        }
+
+        protected static Book MonitoredBookWithoutFiles()
+        {
+            var book = BookWithoutFiles();
+            book.Monitored = true;
+
+            return book;
+        }
     }
 
     [TestFixture]
@@ -114,6 +134,53 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
         }
+
+        // A pack that fills a missing volume (2026-11-30): with an explicit bounded range, one monitored mapped
+        // volume with no file for the edition makes the pack wanted -- the siblings at cutoff are kept at import
+        // (UpgradeSpecification), never replaced. Without the range the 2026-08 rule's re-grab loop would be back
+        // (a tokenless pack maps to the whole series), so that pack is rejected as before; so is one whose only
+        // fileless volume is unmonitored, and one whose mapped volumes all have files.
+        [Test]
+        public void a_ranged_pack_that_fills_a_monitored_missing_volume_is_accepted_though_a_sibling_meets_cutoff()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void a_pack_without_an_explicit_range_is_still_rejected_when_a_sibling_meets_cutoff()
+        {
+            var remote = ZipReleaseFor(BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles(), MonitoredBookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void a_ranged_pack_whose_only_fileless_volume_is_unmonitored_is_still_rejected()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), BookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void a_ranged_pack_whose_mapped_volumes_all_have_files_is_still_rejected_when_one_meets_cutoff()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), BookWithFile(Quality.CBZ));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void a_pack_whose_range_runs_backwards_is_still_rejected_when_a_sibling_meets_cutoff()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+            remote.ParsedBookInfo.VolumeStart = 2;
+            remote.ParsedBookInfo.VolumeEnd = 1;
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
     }
 
     [TestFixture]
@@ -147,6 +214,33 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void single_book_with_equal_file_should_be_rejected()
         {
             var remote = ZipReleaseFor(BookWithFile(Quality.ZIP));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
+
+        // A pack that fills a missing volume (2026-11-30), as the cutoff twin above. A pack graded by wording
+        // alone fills the volume too: the file the missing volume gets is what a single guessed release gives it.
+        [Test]
+        public void a_ranged_pack_that_fills_a_monitored_missing_volume_is_accepted_though_a_sibling_has_an_equal_file()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void a_ranged_guessed_pack_that_fills_a_monitored_missing_volume_is_accepted()
+        {
+            var remote = RangedZipReleaseFor(BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+            remote.ParsedBookInfo.Quality.QualityDetectionSource = QualityDetectionSource.Guess;
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void a_pack_without_an_explicit_range_is_still_rejected_when_a_sibling_has_an_equal_file()
+        {
+            var remote = ZipReleaseFor(BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
 
             Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
         }

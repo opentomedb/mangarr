@@ -1,8 +1,8 @@
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common;
 using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Analytics;
 using NzbDrone.Core.Configuration;
 
@@ -43,22 +43,25 @@ namespace Readarr.Http.Frontend
                 return _generatedContent;
             }
 
-            var builder = new StringBuilder();
-            builder.AppendLine("{");
-            builder.AppendLine($"  \"apiRoot\": \"{_urlBase}/api/v1\",");
-            builder.AppendLine($"  \"apiKey\": \"{_apiKey}\",");
-            builder.AppendLine($"  \"release\": \"{BuildInfo.Release}\",");
-            builder.AppendLine($"  \"version\": \"{BuildInfo.Version.ToString()}\",");
-            builder.AppendLine($"  \"instanceName\": \"{_configFileProvider.InstanceName.ToString()}\",");
-            builder.AppendLine($"  \"theme\": \"{_configFileProvider.Theme.ToString()}\",");
-            builder.AppendLine($"  \"branch\": \"{_configFileProvider.Branch.ToLower()}\",");
-            builder.AppendLine($"  \"analytics\": {_analyticsService.IsEnabled.ToString().ToLowerInvariant()},");
-            builder.AppendLine($"  \"userHash\": \"{HashUtil.AnonymousToken()}\",");
-            builder.AppendLine($"  \"urlBase\": \"{_urlBase}\",");
-            builder.AppendLine($"  \"isProduction\": {RuntimeInfo.IsProduction.ToString().ToLowerInvariant()}");
-            builder.AppendLine("}");
+            // Serialised, not interpolated (2026-11-29): the frontend parses this document on every page load, and the
+            // instance name, URL base, theme and branch are admin-set text. A quote in the instance name used to
+            // produce invalid JSON and a blank UI until config.xml was edited by hand.
+            var document = new
+            {
+                ApiRoot = _urlBase + "/api/v1",
+                ApiKey = _apiKey,
+                Release = BuildInfo.Release,
+                Version = BuildInfo.Version.ToString(),
+                InstanceName = _configFileProvider.InstanceName,
+                Theme = _configFileProvider.Theme,
+                Branch = _configFileProvider.Branch.ToLower(),
+                Analytics = _analyticsService.IsEnabled,
+                UserHash = HashUtil.AnonymousToken(),
+                UrlBase = _urlBase,
+                IsProduction = RuntimeInfo.IsProduction
+            };
 
-            _generatedContent = builder.ToString();
+            _generatedContent = document.ToJson();
 
             return _generatedContent;
         }

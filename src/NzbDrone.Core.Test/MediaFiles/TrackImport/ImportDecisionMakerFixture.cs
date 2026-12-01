@@ -694,5 +694,64 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
             decisions.Single().Rejections.Should().Contain(r => r.Reason == "Ebook PDF is not wanted in the light-novel profile");
             decisions.Single().Item.Quality.Quality.Should().Be(Quality.EbookPdf);
         }
+
+        // A pack that fills a missing volume (2026-11-30): a new download resolving to several volumes marks
+        // every file FromPack, which is what lets UpgradeSpecification keep the siblings the library already
+        // holds. One volume, or a rescan of the library, marks nothing.
+        private void GivenTwoVolumes(bool newDownload)
+        {
+            GivenAudioFiles(new List<string>
+            {
+                @"C:\Test\Unsorted\Series v01-v02\Series v01.cbz".AsOsAgnostic(),
+                @"C:\Test\Unsorted\Series v01-v02\Series v02.cbz".AsOsAgnostic()
+            });
+            GivenAugmentationSuccess();
+            GivenSpecifications(_pass1);
+
+            _idConfig.NewDownload = newDownload;
+
+            Mocker.GetMock<IIdentificationService>()
+                .Setup(s => s.Identify(It.IsAny<List<LocalBook>>(), It.IsAny<IdentificationOverrides>(), It.IsAny<ImportDecisionMakerConfig>()))
+                .Returns((List<LocalBook> tracks, IdentificationOverrides idOverrides, ImportDecisionMakerConfig config) =>
+                    tracks.Select((t, n) => new LocalEdition(new List<LocalBook> { t })
+                    {
+                        Edition = Builder<Edition>.CreateNew().With(e => e.BookId = n + 1).With(e => e.Book = _book).Build()
+                    }).ToList());
+        }
+
+        [Test]
+        public void files_of_a_new_download_that_resolves_to_several_volumes_are_marked_as_from_a_pack()
+        {
+            GivenTwoVolumes(newDownload: true);
+
+            var result = Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig);
+
+            result.Should().HaveCount(2);
+            result.Should().OnlyContain(d => d.Item.FromPack);
+        }
+
+        [Test]
+        public void files_of_a_rescan_that_resolves_to_several_volumes_are_not_marked()
+        {
+            GivenTwoVolumes(newDownload: false);
+
+            var result = Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig);
+
+            result.Should().HaveCount(2);
+            result.Should().OnlyContain(d => !d.Item.FromPack);
+        }
+
+        [Test]
+        public void files_of_a_new_download_that_resolves_to_one_volume_are_not_marked()
+        {
+            GivenAugmentationSuccess();
+            GivenSpecifications(_pass1);
+            _idConfig.NewDownload = true;
+
+            var result = Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig);
+
+            result.Should().HaveCount(1);
+            result.Single().Item.FromPack.Should().BeFalse();
+        }
     }
 }

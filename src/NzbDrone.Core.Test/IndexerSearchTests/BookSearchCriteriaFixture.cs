@@ -153,6 +153,17 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             criteria.SubtitleQueries.Should().Equal("Rascal+Does+Not+Dream+of+a+Beach+Queen");
         }
 
+        // Audible titles some volumes "<Series>: <Subtitle>! (Light Novel) Vol. 11" (2026-11-30): the tag
+        // sat in the middle of the query, the tracker's listing has no such words, and the only hit was
+        // another volume -- a hit, so the fallback tiers never fired. The edition tag is cut wherever it sits.
+        [Test]
+        public void an_edition_tag_in_the_middle_of_an_audible_title_is_cut_from_the_query()
+        {
+            var criteria = VolumeCriteria(MediaType.Audio, "Starlight Courier", 11, null, "Starlight Courier: I Woke Up Flying the Fastest Freighter! (Light Novel) Vol. 11");
+
+            criteria.SubtitleQueries.Should().Equal("Starlight+Courier+I+Woke+Up+Flying+the+Fastest+Freighter+Vol+11");
+        }
+
         [Test]
         public void manga_and_epub_have_no_subtitle_queries()
         {

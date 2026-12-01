@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NLog;
 using NzbDrone.Common;
@@ -7,6 +8,7 @@ using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 
 namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
@@ -15,15 +17,27 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
     {
         private readonly IConfigService _configService;
         private readonly ICustomFormatCalculationService _customFormatCalculationService;
+        private readonly UpgradableSpecification _upgradableSpecification;
         private readonly Logger _logger;
 
         public UpgradeSpecification(IConfigService configService,
                                     ICustomFormatCalculationService customFormatCalculationService,
+                                    UpgradableSpecification upgradableSpecification,
                                     Logger logger)
         {
             _configService = configService;
             _customFormatCalculationService = customFormatCalculationService;
+            _upgradableSpecification = upgradableSpecification;
             _logger = logger;
+        }
+
+        public const string PackSiblingKeptPrefix = "Pack sibling kept";
+
+        // Matches this spec's pack rejection as rendered into ImportResult.Errors: CompletedDownloadService
+        // counts such a file as delivered, not failed (the template below starts with the prefix).
+        public static bool IsPackSiblingKeptRejection(string message)
+        {
+            return message != null && message.StartsWith(PackSiblingKeptPrefix, StringComparison.OrdinalIgnoreCase);
         }
 
         public Decision IsSatisfiedBy(LocalBook item, DownloadClientItem downloadClientItem)
@@ -48,13 +62,24 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
             }
 
             var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
-            var qualityComparer = new QualityModelComparer(item.Author.QualityProfileFor(item.Edition.MediaType));
+            var qualityProfile = item.Author.QualityProfileFor(item.Edition.MediaType);
+            var qualityComparer = new QualityModelComparer(qualityProfile);
 
             foreach (var bookFile in files)
             {
                 if (UpgradableSpecification.ReplacesStandIn(bookFile.Quality, item.Quality))
                 {
                     continue;
+                }
+
+                // A pack that fills a missing volume (2026-11-30, PackFillRule): a sibling the library already
+                // holds is kept unless the profile calls the pack's file a real upgrade (quality, revision,
+                // custom-format score, upgrades allowed) -- the pack was grabbed for the volume it fills. A
+                // single-volume download of equal quality still replaces the file, as it always has.
+                if (item.FromPack && !IsRealUpgrade(qualityProfile, bookFile, item))
+                {
+                    _logger.Debug("Pack sibling kept, the library already holds {0} at {1}. Skipping {2}", item.Edition, bookFile.Quality.Quality.Name, item.Path);
+                    return Decision.Reject("Pack sibling kept: the {0} file already on disk is as good", bookFile.Quality.Quality.Name);
                 }
 
                 var qualityCompare = qualityComparer.Compare(item.Quality.Quality, bookFile.Quality.Quality);
@@ -74,6 +99,17 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
             }
 
             return Decision.Accept();
+        }
+
+        // The profile's own word on a pack sibling: a better quality, revision or custom-format score, and
+        // upgrades allowed at all (UpgradableSpecification, the release-side rules).
+        private bool IsRealUpgrade(QualityProfile qualityProfile, BookFile bookFile, LocalBook item)
+        {
+            var fileFormats = _customFormatCalculationService.ParseCustomFormat(bookFile);
+            var itemFormats = _customFormatCalculationService.ParseCustomFormat(item);
+
+            return _upgradableSpecification.IsUpgradable(qualityProfile, bookFile.Quality, fileFormats, item.Quality, itemFormats) &&
+                   _upgradableSpecification.IsUpgradeAllowed(qualityProfile, bookFile.Quality, fileFormats, item.Quality, itemFormats);
         }
     }
 }

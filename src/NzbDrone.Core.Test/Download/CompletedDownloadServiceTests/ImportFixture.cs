@@ -1909,5 +1909,89 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
         }
+
+        // A pack that fills a missing volume (2026-11-30): the siblings UpgradeSpecification kept, and the
+        // adopted ones AdoptedEditionSpecification refused, are not failures -- the pack delivered what it was
+        // grabbed for -- so the download is Imported and leaves the queue (the torrent keeps seeding). A pack
+        // none of whose files landed is not: its range lied about the missing volume, and the ImportFailed row
+        // in the queue is what stops the next search from grabbing it again.
+        private List<ImportResult> GivenPackResults(bool missingVolumeLanded, bool anotherMonitoredHoleLeft = false)
+        {
+            _trackedDownload.RemoteBook.MediaType = MediaType.Archive;
+            _trackedDownload.RemoteBook.Books = new List<Book> { CreateBook(1), CreateBook(2), CreateBook(3) };
+            _trackedDownload.RemoteBook.Books.ForEach(b => b.Monitored = true);
+
+            if (anotherMonitoredHoleLeft)
+            {
+                var hole = CreateBook(4);
+                hole.Monitored = true;
+                _trackedDownload.RemoteBook.Books.Add(hole);
+            }
+
+            // The store after the import: 1 and 2 held their files, 3 holds the pack's if it landed, 4 never got one.
+            Mocker.GetMock<IEditionService>()
+                .Setup(s => s.GetEditionsByBook(It.IsAny<int>()))
+                .Returns((int id) => new List<Edition>
+                {
+                    new Edition
+                    {
+                        BookId = id,
+                        MediaType = MediaType.Archive,
+                        Monitored = true,
+                        BookFiles = id <= 2 || (id == 3 && missingVolumeLanded) ? new List<BookFile> { new BookFile { Id = id } } : new List<BookFile>()
+                    }
+                });
+
+            GivenPayloadFiles("v01.cbz", "v02.cbz", "v03.cbz");
+
+            var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+            const string kept = "Pack sibling kept: the CBZ file already on disk is as good";
+            const string adopted = "Adopted original — manage it outside Mangarr";
+
+            var results = new List<ImportResult>
+            {
+                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "v01.cbz"), Author = _author, Book = CreateBook(1) }, new Rejection(kept)), kept),
+                new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "v02.cbz"), Author = _author, Book = CreateBook(2) }, new Rejection(adopted)), adopted),
+                missingVolumeLanded
+                    ? new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "v03.cbz"), Author = _author, Book = CreateBook(3) }))
+                    : new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "v03.cbz"), Author = _author, Book = CreateBook(3) }, new Rejection(kept)), kept)
+            };
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()))
+                .Returns(results);
+
+            return results;
+        }
+
+        [Test]
+        public void a_pack_whose_only_rejections_were_kept_or_adopted_siblings_is_imported_once_the_missing_volume_landed()
+        {
+            GivenPackResults(missingVolumeLanded: true);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_pack_none_of_whose_files_landed_is_parked_as_import_failed_though_every_rejection_was_a_kept_sibling()
+        {
+            GivenPackResults(missingVolumeLanded: false);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_pack_that_landed_one_volume_but_left_another_monitored_hole_is_parked_as_import_failed()
+        {
+            GivenPackResults(missingVolumeLanded: true, anotherMonitoredHoleLeft: true);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
     }
 }

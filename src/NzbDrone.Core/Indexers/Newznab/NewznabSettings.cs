@@ -74,7 +74,14 @@ namespace NzbDrone.Core.Indexers.Newznab
         [FieldDefinition(5, Label = "AdditionalParameters", HelpText = "NewznabAdditionalParametersHelpText", Advanced = true)]
         public string AdditionalParameters { get; set; }
 
-        // Field 6 is used by TorznabSettings MinimumSeeders
+        // Series query only (2026-11-30): for an indexer with a daily request cap (a private tracker through Prowlarr
+        // is 100 a day) every search leg sends one query, the series name in the class's categories, and the
+        // results are matched to the wanted volumes locally (NewznabRequestGenerator). Prowlarr's sync keeps a
+        // field it does not know. Field 6 was free: TorznabSettings' own fields are 7-9.
+        [FieldDefinition(6, Type = FieldType.Checkbox, Label = "IndexerSettingsSeriesQueryOnly", HelpText = "IndexerSettingsSeriesQueryOnlyHelpText")]
+        public bool SeriesQueryOnly { get; set; }
+
+        // Fields 7-9 are used by TorznabSettings (MinimumSeeders, SeedCriteria, RejectBlocklistedTorrentHashesWhileGrabbing)
         // If you need to add another field here, update TorznabSettings as well and this comment
         public virtual NzbDroneValidationResult Validate()
         {

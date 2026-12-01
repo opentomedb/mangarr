@@ -32,6 +32,10 @@ namespace NzbDrone.Core.Parser.Model
         public FileHome Home { get; set; }
         public bool Adopted { get; set; }
 
+        // A pack that fills a missing volume (2026-11-30): set by ImportDecisionMaker when a new download
+        // resolves to several volumes; UpgradeSpecification then keeps a sibling the library already holds.
+        public bool FromPack { get; set; }
+
         public bool SceneSource { get; set; }
         public string ReleaseGroup { get; set; }
         public string SceneName { get; set; }

@@ -31,6 +31,13 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public virtual Decision IsSatisfiedBy(RemoteBook subject, SearchCriteriaBase searchCriteria)
         {
+            // A pack that fills a missing volume (2026-11-30, PackFillRule): the siblings on disk are kept at import.
+            if (PackFillRule.FillsMissingVolume(subject))
+            {
+                _logger.Debug("Pack fills a missing volume, the siblings already on disk are kept at import; accepting");
+                return Decision.Accept();
+            }
+
             var qualityProfile = subject.Author.QualityProfileFor(subject.MediaType);
 
             // Light novels (2026-09): only the files of the edition this release targets count --

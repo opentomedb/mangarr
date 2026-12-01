@@ -163,5 +163,66 @@ namespace NzbDrone.Core.Test.ThingiProviderTests
             origStatus.EscalationLevel.Should().Be(3);
             status.DisabledTill.Should().BeCloseTo(_epoch + TimeSpan.FromMinutes(5), _disabledTillPrecision);
         }
+
+        // A stated retry window (2026-11-30): a 429's Retry-After is honoured as stated. The back-off used to
+        // climb the escalation ladder until a period covered the window, so a tracker's "try again in 1 h 48"
+        // became 3 h, and every search skipped the indexer for that long. The level still counts failures only.
+        [Test]
+        public void a_stated_retry_window_is_honoured_as_stated_not_rounded_up_to_the_next_escalation_period()
+        {
+            WithStatus(new MockProviderStatus());
+
+            Subject.RecordFailure(1, TimeSpan.FromMinutes(108));
+
+            var status = Subject.GetBlockedProviders().FirstOrDefault();
+            status.Should().NotBeNull();
+            status.DisabledTill.Value.Should().BeCloseTo(_epoch + TimeSpan.FromMinutes(108), _disabledTillPrecision);
+            status.EscalationLevel.Should().Be(1);
+        }
+
+        [Test]
+        public void a_stated_retry_window_shorter_than_the_back_off_already_earned_does_not_shorten_it()
+        {
+            WithStatus(new MockProviderStatus
+            {
+                InitialFailure = _epoch - TimeSpan.FromHours(2),
+                MostRecentFailure = _epoch - TimeSpan.FromMinutes(40),
+                EscalationLevel = 4
+            });
+
+            Subject.RecordFailure(1, TimeSpan.FromMinutes(5));
+
+            // The level earned by real failures (4 = 30 min) stands and is not climbed by a stated window.
+            var status = Subject.GetBlockedProviders().FirstOrDefault();
+            status.Should().NotBeNull();
+            status.DisabledTill.Value.Should().BeCloseTo(_epoch + TimeSpan.FromMinutes(30), _disabledTillPrecision);
+            status.EscalationLevel.Should().Be(4);
+        }
+
+        // The window is the server's word, bounded as the ladder always bounded it: never past its longest
+        // period (24 h), never negative.
+        [Test]
+        public void a_stated_retry_window_is_capped_at_the_longest_escalation_period()
+        {
+            WithStatus(new MockProviderStatus());
+
+            Subject.RecordFailure(1, TimeSpan.FromDays(30));
+
+            var status = Subject.GetBlockedProviders().FirstOrDefault();
+            status.Should().NotBeNull();
+            status.DisabledTill.Value.Should().BeCloseTo(_epoch + TimeSpan.FromSeconds(EscalationBackOff.Periods[EscalationBackOff.Periods.Length - 1]), _disabledTillPrecision);
+        }
+
+        [Test]
+        public void a_negative_stated_retry_window_is_the_ordinary_back_off()
+        {
+            WithStatus(new MockProviderStatus());
+
+            Subject.RecordFailure(1, TimeSpan.FromMinutes(-5));
+
+            var status = Subject.GetBlockedProviders().FirstOrDefault();
+            status.Should().NotBeNull();
+            status.DisabledTill.Value.Should().BeCloseTo(_epoch + TimeSpan.FromMinutes(1), _disabledTillPrecision);
+        }
     }
 }
