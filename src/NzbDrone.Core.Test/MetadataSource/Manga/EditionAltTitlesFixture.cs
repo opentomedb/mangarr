@@ -40,6 +40,21 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             titles.Should().Equal("Charge on Giant", "Shingeki no Kyojin", "Ataque a los Titanes", "Angriff auf Titan");
         }
 
+        // OpenTome alias policy 2 (2026-12-01): a normalize() form is a row of kind 'search' -- the key a folder name is
+        // looked up by, never a title anyone calls the series ("ii", "turbo", a title whose non-Latin letters vanished).
+        [Test]
+        public void a_search_kind_row_is_never_an_alternate_title()
+        {
+            var rows = new List<GcdAlias>(FrenchRows)
+            {
+                new GcdAlias { Alias = "la bataille des titans", Language = "fr", Kind = "search" }
+            };
+
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("L'Attaque des Titans", "Charge on Giant", rows, "fr", Ani);
+
+            titles.Should().NotContain("la bataille des titans");
+        }
+
         [Test]
         public void a_japanese_edition_keeps_the_native_title()
         {
@@ -132,6 +147,38 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             MangaSeriesMetadataProvider.BuildEditionAltTitles("Ranma 1/2", "Ranma 1/2", null, "fr", ani)
                 .Should().Equal(MangaSeriesMetadataProvider.BuildAltTitles("Ranma 1/2", ani));
+        }
+
+        // Search spellings (2026-12-04, spec goal 1a): the shared dedupe's word key -- a spacing variant of a title
+        // already there is another spelling to an indexer's word search, so it is kept.
+        [Test]
+        public void a_spacing_variant_of_an_existing_title_is_kept()
+        {
+            var rows = new List<GcdAlias>
+            {
+                new GcdAlias { Alias = "Poison Nuptial", Language = "fr", Kind = "official" },
+                new GcdAlias { Alias = "PoisonNuptial", Language = "fr", Kind = "alias" }
+            };
+
+            MangaSeriesMetadataProvider.BuildEditionAltTitles("Local", "Wedlock Toxin", rows, "fr", null)
+                .Should().Equal("Poison Nuptial", "PoisonNuptial", "Wedlock Toxin");
+        }
+
+        // Search spellings (2026-12-04): an anchor that differs from a title already seen only by a space is new by
+        // the word key, so it still has its reserved slot when the rows would fill the cap.
+        [Test]
+        public void a_spacing_variant_anchor_keeps_its_slot()
+        {
+            var rows = new List<GcdAlias>();
+            for (var i = 1; i <= 7; i++)
+            {
+                rows.Add(new GcdAlias { Alias = "Titre Numero " + i, Language = "fr", Kind = "official" });
+            }
+
+            var titles = MangaSeriesMetadataProvider.BuildEditionAltTitles("Wedlocktoxin", "Wedlock Toxin", rows, "fr", null);
+
+            titles.Should().HaveCount(6);
+            titles.Last().Should().Be("Wedlock Toxin");
         }
     }
 }

@@ -37,6 +37,104 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Verify(s => s.FindByName(Parser.Parser.ParseBookTitle(title).AuthorName), Times.Once());
         }
 
+        // Search spellings (2026-12-04): RSS reads the series from the title and matches entry names and aliases exactly.
+        private Author LibraryEntry(string name, string cleanName, params string[] aliases)
+        {
+            return Builder<Author>.CreateNew()
+                                  .With(a => a.Metadata = new AuthorMetadata { Name = name, ForeignAuthorId = "local-" + cleanName, Aliases = new List<string>(aliases) })
+                                  .With(a => a.CleanName = cleanName)
+                                  .Build();
+        }
+
+        private Author MapRss(string title, string genericAuthorName, params Author[] library)
+        {
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author>(library));
+            Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthor(It.IsAny<int>())).Returns(new List<Book>());
+
+            return Subject.Map(new ParsedBookInfo { ReleaseTitle = title, AuthorName = genericAuthorName, Quality = new QualityModel() }, null).Author;
+        }
+
+        [Test]
+        public void rss_title_series_reading_matches_a_shorter_stored_name()
+        {
+            var entry = LibraryEntry("Wedlocktoxin", "wedlocktoxin");
+
+            MapRss("Wedlock Toxin v01-11 (2024-2026) (Digital) (Grp)", "Wedlock Toxin v01", entry).Should().Be(entry);
+        }
+
+        [Test]
+        public void rss_title_series_reading_matches_an_alias()
+        {
+            var entry = LibraryEntry("Re:Dawn (Short story collections)", "redawnshortstorycollections", "Re:Dawn (Short Story Collection)");
+
+            MapRss("Re:DAWN Short Story Collection v01-06 [Pub]", "Re:DAWN Short Story Collection v01", entry).Should().Be(entry);
+        }
+
+        [Test]
+        public void rss_title_reading_does_not_match_an_entry_by_its_parenthetical_stripped_name()
+        {
+            var entry = LibraryEntry("Re:Dawn (Short story collections)", "redawnshortstorycollections", "Re:Dawn");
+
+            MapRss("Re:Dawn v05 (Digital)", "Re:Dawn v05", entry).Should().BeNull();
+        }
+
+        [Test]
+        public void rss_alias_that_adds_no_word_to_the_entry_name_is_not_a_match()
+        {
+            var entry = LibraryEntry("Hollow Crown: Second Reign", "hollowcrownsecondreign", "Hollow Crown");
+
+            MapRss("Hollow Crown v01-20 (Digital)", "Hollow Crown v01", entry).Should().BeNull();
+        }
+
+        [Test]
+        public void rss_title_that_matches_two_entries_falls_back_to_the_name_lookup()
+        {
+            var a = LibraryEntry("Wedlocktoxin", "wedlocktoxin");
+            var b = LibraryEntry("Other Series", "otherseries", "Wedlock Toxin");
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Wedlock Toxin v01", LibraryType.Manga)).Returns(a);
+
+            MapRss("Wedlock Toxin v01-11 (2024-2026) (Digital) (Grp)", "Wedlock Toxin v01", a, b).Should().Be(a);
+        }
+
+        [Test]
+        public void rss_title_the_generic_parse_already_resolves_still_resolves()
+        {
+            var entry = LibraryEntry("Ember Vale", "embervale");
+            var other = LibraryEntry("Unrelated Tale", "unrelatedtale");
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName("Ember Vale", LibraryType.Manga)).Returns(entry);
+
+            MapRss("Ember Vale v01 (2003) (Digital) (Grp)", "Ember Vale", other).Should().Be(entry);
+        }
+
+        [Test]
+        public void rss_light_novel_wording_goes_to_the_light_novel_twin_and_a_bare_title_to_the_manga_twin()
+        {
+            var manga = LibraryEntry("Tidewalker", "tidewalker");
+            var ln = LibraryEntry("Tidewalker", "tidewalker~ln");
+
+            MapRss("Tidewalker (Light Novel) v03 [EPUB]", "Tidewalker", manga, ln).Should().Be(ln);
+            MapRss("Tidewalker v03 (Digital) (Grp)", "Tidewalker", manga, ln).Should().Be(manga);
+        }
+
+        // Search spellings final fix (2026-12-04): only a year or a format word is dropped from the title's series reading.
+        // "(3-in-1 Edition)" names an omnibus line, not the main one, so its packs never map onto "Wedlocktoxin".
+        [Test]
+        public void rss_title_reading_keeps_an_edition_parenthetical()
+        {
+            var entry = LibraryEntry("Wedlocktoxin", "wedlocktoxin");
+
+            MapRss("Wedlocktoxin (3-in-1 Edition) v01-03 (Digital)", "Wedlocktoxin (3-in-1 Edition) v01", entry).Should().BeNull();
+        }
+
+        [TestCase("Ember Vale (2019) v01-04 (Digital) (Grp)")]
+        [TestCase("Ember Vale (Manga) v01-04 (Digital) (Grp)")]
+        public void rss_title_reading_drops_a_year_or_format_parenthetical(string title)
+        {
+            var entry = LibraryEntry("Ember Vale", "embervale");
+
+            MapRss(title, "Unparsed Name", entry).Should().Be(entry);
+        }
+
         [Test]
         public void should_attribute_manga_volume_pack_to_searched_series_despite_mangaka_in_title()
         {

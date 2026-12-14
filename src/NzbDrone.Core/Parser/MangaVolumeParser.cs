@@ -53,6 +53,7 @@ namespace NzbDrone.Core.Parser
         // ("[Hoshi No Uta] v13", "【HOSHI NO UTA】 v13"), so the contents are also kept as series
         // candidates (still subject to the exact normalized match against the searched series).
         private static readonly Regex LeadingBracketsRegex = new Regex(@"^\s*(?:\[(?<tag>[^\]]*)\]\s*)+", RegexOptions.Compiled);
+        private static readonly Regex TagGroupRegex = new Regex(@"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}", RegexOptions.Compiled);
 
         // Dual-title separators: Nyaa-style "Romaji / English" and "Romaji | English" headers
         // ("Tensei Shitara Slime Datta Ken / That Time I Got Reborn as a Puddle v01-28").
@@ -77,6 +78,8 @@ namespace NzbDrone.Core.Parser
 
         // Populates VolumeNumber OR VolumeStart/VolumeEnd on the parsed info.
         // Range patterns take precedence over single (a pack title also contains a bare "v01").
+        // Loose chapters in a pack (2026-12-08): a range also reads the loose chapters the title announces
+        // after it ("v01-33 + 141-150") into PackChapters, so every path that reads a pack reads them.
         public static void ParseVolume(string releaseTitle, ParsedBookInfo info)
         {
             if (releaseTitle == null || info == null)
@@ -89,6 +92,7 @@ namespace NzbDrone.Core.Parser
             {
                 info.VolumeStart = ParseNum(rangeTo.Groups["start"].Value);
                 info.VolumeEnd = ParseNum(rangeTo.Groups["end"].Value);
+                info.PackChapters = ChapterReleaseParser.ParsePackChapters(releaseTitle);
                 Logger.Trace("Manga volume range (to) {0}-{1} from '{2}'", info.VolumeStart, info.VolumeEnd, releaseTitle);
                 return;
             }
@@ -104,6 +108,7 @@ namespace NzbDrone.Core.Parser
                 {
                     info.VolumeStart = start;
                     info.VolumeEnd = end;
+                    info.PackChapters = ChapterReleaseParser.ParsePackChapters(releaseTitle);
                     Logger.Trace("Manga volume range (dash) {0}-{1} from '{2}'", start, end, releaseTitle);
                     return;
                 }
@@ -255,7 +260,8 @@ namespace NzbDrone.Core.Parser
         // match against the series' name or a curated alias) can try each. The trailing "by Author"
         // attribution and any trailing (year)/[group] tags are stripped from the after-token form.
         // Each reading is expanded through ExpandDualTitles, and the contents of any leading
-        // bracket groups are tried last ("[Hoshi No Uta] v13": the bracketed prefix IS the series).
+        // bracket groups are tried last, and only when no name stands before the volume ("[Hoshi No Uta] v13":
+        // the bracketed prefix IS the series).
         public static List<string> GetSeriesCandidates(string fileName)
         {
             var result = new List<string>();
@@ -292,7 +298,8 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            Add(CleanSeries(normalized.Substring(0, matches[0].Index)));
+            var beforeVolume = normalized.Substring(0, matches[0].Index);
+            Add(CleanSeries(beforeVolume));
 
             var last = matches[matches.Count - 1];
             var afterStart = last.Index + last.Length;
@@ -301,9 +308,15 @@ namespace NzbDrone.Core.Parser
                 Add(CleanSeries(StripTrailingAttribution(normalized.Substring(afterStart))));
             }
 
-            foreach (var tag in leadingTags)
+            // Final review (2026-12-09): the bracket is the series only when no name stands before the volume.
+            // Where one does, the bracket is a tag or the lead of another work's name: "[Hoshi No Uta] Encore
+            // v02" is not Hoshi no Uta's Vol. 2.
+            if (NamesNothing(beforeVolume))
             {
-                Add(tag);
+                foreach (var tag in leadingTags)
+                {
+                    Add(tag);
+                }
             }
 
             return result;
@@ -340,6 +353,12 @@ namespace NzbDrone.Core.Parser
             }
 
             return result;
+        }
+
+        // Tags and separators only: no word that could name a series.
+        private static bool NamesNothing(string text)
+        {
+            return string.IsNullOrWhiteSpace(CleanSeries(TagGroupRegex.Replace(text ?? string.Empty, " ")));
         }
 
         // Contents of the leading bracket groups of a normalized title, in order.
@@ -553,8 +572,8 @@ namespace NzbDrone.Core.Parser
         // Reborn as a Puddle [Yen Press] [Stick]" -> "That Time I Got Reborn as a
         // Puddle"). Whole-series batches are named this way — the series IS the whole title, with
         // group/format tags around it. Dual titles yield both halves; the contents of leading
-        // bracket groups come last. Empty for titles that carry a volume token (those go
-        // through GetSeriesCandidates instead).
+        // bracket groups come last, and only when the tags leave no name. Empty for titles that
+        // carry a volume token (those go through GetSeriesCandidates instead).
         public static List<string> GetBatchSeriesCandidates(string fileName)
         {
             var result = new List<string>();
@@ -569,10 +588,16 @@ namespace NzbDrone.Core.Parser
             var leadingTags = LeadingBracketContents(normalized);
             normalized = LeadingBracketsRegex.Replace(normalized, "");
 
-            var readings = ExpandDualTitles(CleanSeries(StripTrailingAttribution(normalized)));
-            foreach (var tag in leadingTags)
+            var named = CleanSeries(StripTrailingAttribution(normalized));
+            var readings = ExpandDualTitles(named);
+
+            // As for a volume (GetSeriesCandidates): the bracket is the series only when the tags leave no name.
+            if (NamesNothing(named))
             {
-                readings.AddRange(ExpandDualTitles(tag));
+                foreach (var tag in leadingTags)
+                {
+                    readings.AddRange(ExpandDualTitles(tag));
+                }
             }
 
             foreach (var reading in readings)

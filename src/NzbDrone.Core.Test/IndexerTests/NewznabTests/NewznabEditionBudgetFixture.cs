@@ -21,7 +21,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
     public class NewznabEditionBudgetFixture : CoreTest<NewznabRequestGenerator>
     {
         private const int MainTierCap = 2;
-        private const int RecallTierCap = 3; // bare number + 2 alias slots
+        private const int RecallTierCap = 4; // bare number + 2 alias slots + the bare series name (Search spellings 2026-12-04)
 
         [SetUp]
         public void SetUp()
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         public void a_zero_alias_edition_search_never_exceeds_the_cap()
         {
             var english = Shape("Charge on Giant", null, null, 5);
-            english.Should().Equal(2, 1);
+            english.Should().Equal(2, 2);
 
             var french = Shape("L'Attaque des Titans", "fr", "Charge on Giant", 5);
             NeverExceedsTheCap(french);
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         public void a_two_alias_edition_search_never_exceeds_the_cap()
         {
             var english = Shape("Charge on Giant", null, null, 5, "Shingeki no Kyojin", "AoT Encyclopedia");
-            english.Should().Equal(2, 3);
+            english.Should().Equal(2, 4);
 
             // Same alias pair as the french_tokens fixture: at HEAD, "L'Attaque des Titans" is rejected
             // outright by the English-only filter (recall tier 2); today it's accepted for French but
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         public void a_double_digit_volume_edition_search_never_exceeds_the_cap()
         {
             var english = Shape("Charge on Giant", null, null, 12);
-            english.Should().Equal(1, 1);
+            english.Should().Equal(1, 2);
 
             var german = Shape("Angriff auf Titan", "de", "Charge on Giant", 12);
             NeverExceedsTheCap(german);

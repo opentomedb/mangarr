@@ -32,7 +32,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         private const string ChapterGrab = "Sample Series c072-090 (Digital)";
         private const string PackTitle = "Viz Manga Volumes Update 2026-10 (Digital)";
         private const string KaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
+        private const string VolumeRejection = "Volume match is not close enough: 41.2% vs 80% [volume]";
         private const string JujutsuFile = "Majutsu Kaiten/Majutsu Kaiten v28 (2026) (Digital) (Rillant).cbz";
+
+        // The pack with loose chapters (2026-12-08) its tests share, far below.
+        private const string LooseGrab = "Sample Series v01-03 + 141-150 (2014-2025) (Digital) (group)";
+        private const string KeptRejection = "Pack sibling kept: the CBZ file already on disk is as good";
 
         private TrackedDownload _trackedDownload;
         private Author _author;
@@ -1454,7 +1459,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             }).ToList();
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Setup(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()))
+                .Setup(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()))
                 .Returns(new ChapterAssemblyResult
                 {
                     Volumes = assembled,
@@ -1487,7 +1492,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(outputPath, _trackedDownload.RemoteBook.Author, It.Is<List<Book>>(b => b.Count == 2), WorkFolder), Times.Once());
+                .Verify(s => s.Assemble(outputPath, _trackedDownload.RemoteBook.Author, It.Is<List<Book>>(b => b.Count == 2), WorkFolder, 0), Times.Once());
 
             foreach (var volume in built)
             {
@@ -1513,7 +1518,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
             Mocker.GetMock<IFailedDownloadService>()
                 .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter-numbered rip: "))), Times.Once());
 
@@ -1530,9 +1535,167 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
             Mocker.GetMock<IFailedDownloadService>()
                 .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter-numbered rip: "))), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // Bare chapter ranges, final review (2026-12-09). The catalogue's last volume for the two tests below.
+        private void GivenCatalogueEndsAt(int lastVolume)
+        {
+            Mocker.GetMock<IBookService>()
+                .Setup(s => s.GetBooksByAuthorMetadataId(It.IsAny<int>()))
+                .Returns(Enumerable.Range(1, lastVolume).Select(n => new Book { Id = n, VolumeNumber = n }).ToList());
+        }
+
+        // A grab whose title is a bare range that may as well be volumes (a pack named "Sample Series 001-010",
+        // taken by hand from a rejected search result) is no chapter release at import either: it is not handed
+        // to the chapter builder, which would find no chapters, fail it and have it removed.
+        [Test]
+        public void a_bare_range_grab_that_may_as_well_be_volumes_is_not_built_from_chapters()
+        {
+            GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-010 (2021-2026) (Digital) (group)");
+            _trackedDownload.RemoteBook.ParsedBookInfo = new ParsedBookInfo { ChapterRange = new ChapterRange { Start = 1, End = 10, IsDigital = true, Bare = true } };
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // A bare range past the catalogue's last volume is built, and a bare-numbered file inside the title's own
+        // range is never one of its chapters: the range end goes to the builder as the floor, so only files that
+        // carry a chapter token count ("Sample Series 01-15" with files 01..15 is fifteen volumes, never Vol. 3).
+        [Test]
+        public void a_bare_range_grab_hands_its_range_end_to_the_builder_as_the_floor()
+        {
+            var (vol9, vol10) = GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-090 (2021-2026) (Digital) (group)");
+            GivenAssembledVolumes(new[] { (vol9, 72.0, 81.0), (vol10, 82.0, 90.0) });
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), 90), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // The files settle what a bare range left open (2026-12-09). A bare-range grab whose files name volumes,
+        // none of them a chapter, is a pack of volumes on a catalogue that is behind ("Sample Series 001-015"
+        // holding v01..v15): it takes the ordinary import, and is never failed as a chapter release that completes
+        // nothing.
+        [Test]
+        public void a_bare_range_grab_whose_files_name_volumes_takes_the_ordinary_import()
+        {
+            GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-015 (2021-2026) (Digital) (group)");
+            GivenNothingImportedFrom(Enumerable.Range(1, 15).Select(v => $"Sample Series v{v:00} (2021) (Digital) (group).cbz").ToArray());
+            GivenAssembledVolumes(new (Book, double, double)[0]);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(_trackedDownload.DownloadItem.OutputPath.FullPath, ImportMode.Auto, It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Once());
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // Final review (2026-12-09): bare numbers say nothing either way -- "Sample Series 001-015" holding
+        // 001..015 may be fifteen chapters as well as fifteen volumes. With no file that names a volume it is not
+        // taken for a pack: it stays the chapter release its title may be, and none of its files reaches the
+        // folder import, where a chapter under a bare number could be filed as the volume of that number.
+        [Test]
+        public void a_bare_range_grab_of_bare_numbered_files_is_not_taken_for_a_pack_of_volumes()
+        {
+            var (vol9, vol10) = GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-015 (2021-2026) (Digital) (group)");
+            GivenNothingImportedFrom(Enumerable.Range(1, 15).Select(v => $"Sample Series {v:000} (Digital).cbz").ToArray());
+            GivenAssembledVolumes(new (Book, double, double)[0], (vol9, "Vol. 9: chapter 72 missing"), (vol10, "Vol. 10: chapter 82 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), 15), Times.Once());
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter release completes no volume"))), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // Final review (2026-12-09): the volumes a bare-range grab maps are a chapter plan -- the ones its range
+        // could complete -- not what its title names. A lone volume file under such a title is judged by its own
+        // name, never forced onto the plan's one volume as the file of a single-volume grab is.
+        [Test]
+        public void a_lone_volume_file_under_a_bare_range_is_not_forced_onto_the_mapped_volume()
+        {
+            var (vol9, _) = GivenChapterPack();
+            _trackedDownload.RemoteBook.Books = new List<Book> { vol9 };
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-090 (2021-2026) (Digital) (group)");
+            GivenNothingImportedFrom("Sample Series v03 (2021) (Digital) (group).cbz");
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(_trackedDownload.DownloadItem.OutputPath.FullPath, ImportMode.Auto, It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), null), Times.Once());
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsNotNull<Book>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // ... while one that does hold chapter files and completes no volume is the chapter release its title
+        // says it is, and fails as one.
+        [Test]
+        public void a_bare_range_grab_with_chapter_files_that_builds_nothing_is_still_failed()
+        {
+            var (vol9, vol10) = GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory("Sample Series 001-090 (2021-2026) (Digital) (group)");
+            GivenAssembledVolumes(new (Book, double, double)[0], (vol9, "Vol. 9: chapter 75 missing"), (vol10, "Vol. 10: chapter 85 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter release completes no volume"))), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // A title with a chapter token leaves nothing open: it goes to the builder whatever its files are called.
+        [Test]
+        public void a_tokened_chapter_grab_goes_to_the_builder_whatever_its_files_are_called()
+        {
+            var (vol9, vol10) = GivenChapterPack();
+            GivenCatalogueEndsAt(10);
+            GivenGrabbedHistory(ChapterGrab);
+            GivenPayloadFiles("sample-a.cbz", "sample-b.cbz", "sample-c.cbz");
+            GivenAssembledVolumes(new (Book, double, double)[0], (vol9, "Vol. 9: chapter 72 missing"), (vol10, "Vol. 10: chapter 82 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Once());
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
 
             ExceptionVerification.IgnoreWarns();
         }
@@ -1548,7 +1711,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
 
             ExceptionVerification.IgnoreWarns();
         }
@@ -1577,7 +1740,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
             _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
             _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().Contain(m => m.StartsWith("Chapter-numbered rip: "));
 
@@ -1593,7 +1756,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
             _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
 
             ExceptionVerification.IgnoreWarns();
@@ -1677,7 +1840,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IChapterVolumeAssembler>()
-                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>()), Times.Never());
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
             AssertImported();
         }
 
@@ -1974,6 +2137,58 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
         }
 
+        // A sibling of the same size (2026-12-13): a pack carrying, byte count for byte count, the file the library
+        // already holds is turned away by SameFileSpecification -- alone, or beside the kept-sibling message. That
+        // file is delivered like any kept sibling: a pack that filled the missing volume is not parked by it.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void a_pack_with_a_sibling_of_the_same_size_as_the_library_file_is_imported_once_the_missing_volume_landed(bool keptToo)
+        {
+            const string sameSize = "Has the same filesize as existing file";
+            const string kept = "Pack sibling kept: the CBZ file already on disk is as good";
+            var results = GivenPackResults(missingVolumeLanded: true);
+            var item = results[0].ImportDecision.Item;
+
+            results[0] = keptToo
+                ? new ImportResult(new ImportDecision<LocalBook>(item, new Rejection(sameSize), new Rejection(kept)), sameSize, kept)
+                : new ImportResult(new ImportDecision<LocalBook>(item, new Rejection(sameSize)), sameSize);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // The attempt a restart gives a pack an earlier build parked that way (TrackedDownloadService): the volume
+        // it filled is the library's file by now and nothing lands, but this download did land a file before.
+        [Test]
+        public void a_retried_pack_parked_by_a_sibling_of_the_same_size_is_imported()
+        {
+            const string sameSize = "Has the same filesize as existing file";
+            const string kept = "Pack sibling kept: the CBZ file already on disk is as good";
+            var results = GivenPackResults(missingVolumeLanded: true);
+
+            results[0] = new ImportResult(new ImportDecision<LocalBook>(results[0].ImportDecision.Item, new Rejection(sameSize), new Rejection(kept)), sameSize, kept);
+            results[2] = new ImportResult(new ImportDecision<LocalBook>(results[2].ImportDecision.Item, new Rejection(sameSize)), sameSize);
+            GivenLandedBefore();
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_pack_with_a_sibling_of_the_same_size_stays_parked_while_another_monitored_volume_has_no_file()
+        {
+            const string sameSize = "Has the same filesize as existing file";
+            var results = GivenPackResults(missingVolumeLanded: true, anotherMonitoredHoleLeft: true);
+
+            results[0] = new ImportResult(new ImportDecision<LocalBook>(results[0].ImportDecision.Item, new Rejection(sameSize)), sameSize);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
         [Test]
         public void a_pack_none_of_whose_files_landed_is_parked_as_import_failed_though_every_rejection_was_a_kept_sibling()
         {
@@ -1992,6 +2207,766 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Search spellings (2026-12-04, goal 6): the pack "Wedlocktoxin v12-15" grabbed for a series whose catalogue ends
+        // at v14 maps 12-14; 12 and 13 import (14 is held), and the v15 file has no volume row, so identification
+        // rejects it on its volume number. That file is past the catalogue, not a failure; a leftover inside the
+        // catalogue's range, or a monitored volume still without a file, is as before.
+        private void GivenPastTheCataloguePack(string leftoverFile, string leftoverRejection, bool v14HasFile = true, bool numberedCatalogue = true)
+        {
+            _trackedDownload.RemoteBook.MediaType = MediaType.Archive;
+            _trackedDownload.RemoteBook.Author = new Author { AuthorMetadataId = 77 };
+            _trackedDownload.RemoteBook.Books = new List<Book> { CreateBook(12), CreateBook(13), CreateBook(14) };
+            _trackedDownload.RemoteBook.Books.ForEach(b => b.Monitored = true);
+
+            Mocker.GetMock<IBookService>()
+                .Setup(s => s.GetBooksByAuthorMetadataId(77))
+                .Returns(new List<Book>
+                {
+                    new Book { Id = 12, VolumeNumber = numberedCatalogue ? 12 : 0 },
+                    new Book { Id = 13, VolumeNumber = numberedCatalogue ? 13 : 0 },
+                    new Book { Id = 14, VolumeNumber = numberedCatalogue ? 14 : 0 }
+                });
+
+            Mocker.GetMock<IEditionService>()
+                .Setup(s => s.GetEditionsByBook(It.IsAny<int>()))
+                .Returns((int id) => new List<Edition>
+                {
+                    new Edition
+                    {
+                        BookId = id,
+                        MediaType = MediaType.Archive,
+                        Monitored = true,
+                        BookFiles = id != 14 || v14HasFile ? new List<BookFile> { new BookFile { Id = id } } : new List<BookFile>()
+                    }
+                });
+
+            GivenPayloadFiles("Wedlocktoxin v12 (2026) (Digital).cbz", "Wedlocktoxin v13 (2026) (Digital).cbz", leftoverFile);
+
+            var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()))
+                .Returns(new List<ImportResult>
+                {
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "Wedlocktoxin v12 (2026) (Digital).cbz"), Author = _author, Book = CreateBook(12) })),
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "Wedlocktoxin v13 (2026) (Digital).cbz"), Author = _author, Book = CreateBook(13) })),
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, leftoverFile), Author = _author }, new Rejection(leftoverRejection)), leftoverRejection)
+                });
+        }
+
+        [TestCase(VolumeRejection)]
+        [TestCase("Couldn't find similar volume for Wedlocktoxin")]
+        public void a_pack_file_past_the_catalogue_counts_as_delivered(string rejection)
+        {
+            GivenPastTheCataloguePack("Wedlocktoxin v15 (2026) (Digital).cbz", rejection);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // Search spellings final fix (2026-12-04): each forgiven file is logged at Info with its own volume and the
+        // catalogue's last, so a "delivered" pack that left a file behind can be traced.
+        [Test]
+        public void a_pack_file_past_the_catalogue_is_logged_with_its_volume_and_the_catalogues_last()
+        {
+            var log = new NLog.Targets.MemoryTarget("pastcatalogue") { Layout = "${level}|${message}" };
+            NLog.LogManager.Configuration.AddTarget(log.Name, log);
+            NLog.LogManager.Configuration.LoggingRules.Add(new NLog.Config.LoggingRule("*", NLog.LogLevel.Info, log));
+            NLog.LogManager.ReconfigExistingLoggers();
+
+            try
+            {
+                GivenPastTheCataloguePack("Wedlocktoxin v15 (2026) (Digital).cbz", VolumeRejection);
+
+                Subject.Import(_trackedDownload);
+
+                log.Logs.Should().Contain(l => l.StartsWith("Info|") && l.Contains("Wedlocktoxin v15 (2026) (Digital).cbz") &&
+                                               l.Contains("volume 15") && l.Contains("last volume 14"));
+            }
+            finally
+            {
+                foreach (var rule in NLog.LogManager.Configuration.LoggingRules.Where(r => r.Targets.Contains(log)).ToList())
+                {
+                    NLog.LogManager.Configuration.LoggingRules.Remove(rule);
+                }
+
+                NLog.LogManager.Configuration.RemoveTarget(log.Name);
+                NLog.LogManager.ReconfigExistingLoggers();
+            }
+        }
+
+        [Test]
+        public void a_pack_file_inside_the_catalogue_is_still_parked_as_import_failed()
+        {
+            GivenPastTheCataloguePack("Wedlocktoxin v13 (2026) (Digital) (Rillant).cbz", VolumeRejection);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_pack_file_past_the_catalogue_does_not_hide_a_monitored_volume_without_a_file()
+        {
+            GivenPastTheCataloguePack("Wedlocktoxin v15 (2026) (Digital).cbz", VolumeRejection, v14HasFile: false);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_catalogue_with_no_numbered_volume_never_forgives_a_leftover()
+        {
+            GivenPastTheCataloguePack("Wedlocktoxin v15 (2026) (Digital).cbz", VolumeRejection, numberedCatalogue: false);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_leftover_with_no_parsable_volume_is_still_parked_as_import_failed()
+        {
+            GivenPastTheCataloguePack("Wedlocktoxin Special Edition (2026) (Digital).cbz", VolumeRejection);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Loose chapters in a pack (2026-12-08): the release groups put the chapters of the newest, not yet
+        // collected volumes beside a pack's volume files, named with a bare number ("Sample Series 141 (2025)
+        // (Digital) (group).cbz"). Identification turns each one away, which used to park a pack with kept
+        // siblings as ImportFailed for good, and the volumes those chapters complete were never built.
+        // The series here: Vols. 1-5, of which the pack carries 1-3 as volume files and chapters 141-150,
+        // which are Vols. 4 and 5 (the assembler is a mock: what completes what is its own fixture's).
+        private static readonly string[] VolumeFiles = { "Sample Series v01 (2014) (Digital) (group).cbz", "Sample Series v02 (2015) (Digital) (group).cbz", "Sample Series v03 (2016) (Digital) (group).cbz" };
+        private static readonly string[] LooseFiles = Enumerable.Range(141, 10).Select(c => $"Sample Series {c} (2025) (Digital) (group).cbz").ToArray();
+
+        private List<Book> _looseSeries;
+        private HashSet<int> _looseFileless;
+        private HashSet<int> _looseFanOnly;
+
+        // Returns the series' Vols. 4 and 5. What the folder import reports per file is set by ImportResult
+        // helpers below; by default v01 and v02 are kept siblings, v03 lands, every loose chapter is turned away.
+        private (Book Vol4, Book Vol5) GivenPackWithLooseChapters(bool enabled = true, string grabTitle = LooseGrab, bool chaptersAllowed = true, bool v03Lands = true, string[] payload = null)
+        {
+            var author = new Author
+            {
+                Id = 3,
+                AuthorMetadataId = 77,
+                Metadata = new AuthorMetadata { Name = "Sample Series", ForeignAuthorId = "sample-series" },
+                QualityProfile = new QualityProfile
+                {
+                    Items = new List<QualityProfileQualityItem>
+                    {
+                        new QualityProfileQualityItem { Quality = Quality.CbzChapters, Allowed = chaptersAllowed },
+                        new QualityProfileQualityItem { Quality = Quality.CBZ, Allowed = true }
+                    }
+                }
+            };
+
+            _looseSeries = Enumerable.Range(1, 5).Select(n =>
+            {
+                var book = new Book { Id = n, VolumeNumber = n, Monitored = true };
+                book.WithEdition(MediaType.Archive);
+                return book;
+            }).ToList();
+            _looseFileless = new HashSet<int> { 4, 5 };
+            _looseFanOnly = new HashSet<int>();
+
+            if (!v03Lands)
+            {
+                _looseFileless.Add(3);
+            }
+
+            _trackedDownload.RemoteBook.Author = author;
+            _trackedDownload.RemoteBook.MediaType = MediaType.Archive;
+            _trackedDownload.RemoteBook.Books = _looseSeries.Take(3).ToList();
+            _trackedDownload.DownloadItem.Title = "Sample Series (Digital) (group)";
+            _trackedDownload.DownloadItem.DownloadId = "abc123";
+
+            GivenGrabbedHistory(grabTitle);
+            Mocker.GetMock<NzbDrone.Core.Configuration.IConfigService>().SetupGet(s => s.BuildVolumesFromChapters).Returns(enabled);
+            Mocker.GetMock<IChapterWorkFolder>().Setup(s => s.For("abc123")).Returns(WorkFolder);
+
+            Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthorMetadataId(77)).Returns(() => _looseSeries);
+            Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthor(3)).Returns(() => _looseSeries);
+            Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionsByAuthor(3)).Returns(() => _looseSeries.Select(b => LooseEdition(b.Id)).ToList());
+            Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionsByBook(It.IsAny<int>())).Returns((int id) => new List<Edition> { LooseEdition(id) });
+
+            GivenPayloadFiles(payload ?? VolumeFiles.Concat(LooseFiles).ToArray());
+            GivenFolderImport(Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), v03Lands ? Landed(VolumeFiles[2], 3) : Kept(VolumeFiles[2], 3));
+
+            return (_looseSeries[3], _looseSeries[4]);
+        }
+
+        // The store as the import leaves it: a volume in _looseFileless has no file, one in _looseFanOnly only a fan copy.
+        private Edition LooseEdition(int bookId)
+        {
+            var files = new List<BookFile>();
+
+            if (_looseFanOnly.Contains(bookId))
+            {
+                files.Add(new BookFile { Id = 100 + bookId, Quality = new QualityModel(Quality.CbzFanTranslation) });
+            }
+            else if (!_looseFileless.Contains(bookId))
+            {
+                files.Add(new BookFile { Id = bookId, Quality = new QualityModel(Quality.CBZ) });
+            }
+
+            return new Edition { Id = 200 + bookId, BookId = bookId, MediaType = MediaType.Archive, Monitored = _looseSeries.Single(b => b.Id == bookId).Monitored, BookFiles = files };
+        }
+
+        private ImportResult Landed(string file, int bookId)
+        {
+            var path = Path.Combine(_trackedDownload.DownloadItem.OutputPath.FullPath, file);
+
+            return new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = path, Author = _trackedDownload.RemoteBook.Author, Book = _looseSeries.Single(b => b.Id == bookId) }));
+        }
+
+        private ImportResult Kept(string file, int bookId)
+        {
+            return TurnedAway(file, KeptRejection, bookId);
+        }
+
+        private ImportResult TurnedAway(string file, string rejection, int? bookId = null)
+        {
+            var path = Path.Combine(_trackedDownload.DownloadItem.OutputPath.FullPath, file);
+            var book = bookId.HasValue ? _looseSeries.Single(b => b.Id == bookId.Value) : null;
+
+            return new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = path, Author = _trackedDownload.RemoteBook.Author, Book = book }, new Rejection(rejection)), rejection);
+        }
+
+        // What the folder import reports: these results, then every loose chapter in the payload turned away.
+        private void GivenFolderImport(params ImportResult[] volumeResults)
+        {
+            var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+            var payload = Mocker.GetMock<IDiskProvider>().Object.GetFiles(outputPath, true).Select(Path.GetFileName).ToList();
+            var results = volumeResults.Concat(LooseFiles.Where(payload.Contains).Select(f => TurnedAway(f, VolumeRejection))).ToList();
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(outputPath, It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()))
+                .Returns(results);
+        }
+
+        private void GivenNothingBuilt(params (Book Book, string Reason)[] skipped)
+        {
+            GivenAssembledVolumes(new (Book Book, double First, double Last)[0], skipped);
+        }
+
+        private void VerifyNeverAssembled()
+        {
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
+        }
+
+        private void VerifyAssembledFor(params int[] volumes)
+        {
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(_trackedDownload.DownloadItem.OutputPath.FullPath,
+                        _trackedDownload.RemoteBook.Author,
+                        It.Is<List<Book>>(b => b.Select(x => x.Id).SequenceEqual(volumes)),
+                        WorkFolder,
+                        It.IsAny<double>()),
+                    Times.Once());
+        }
+
+        [Test]
+        public void loose_chapters_in_a_pack_build_the_missing_volumes_they_complete()
+        {
+            var (vol4, vol5) = GivenPackWithLooseChapters();
+            var built = GivenAssembledVolumes(new[] { (vol4, 141.0, 145.0), (vol5, 146.0, 150.0) });
+
+            Subject.Import(_trackedDownload);
+
+            VerifyAssembledFor(4, 5);
+
+            foreach (var volume in built)
+            {
+                Mocker.GetMock<IDownloadedBooksImportService>()
+                    .Verify(v => v.ProcessPath(volume.CbzPath, ImportMode.Move, _trackedDownload.RemoteBook.Author, _trackedDownload.DownloadItem, volume.Book), Times.Once());
+            }
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(_trackedDownload.DownloadItem.OutputPath.FullPath, ImportMode.Auto, _trackedDownload.RemoteBook.Author, _trackedDownload.DownloadItem, It.IsAny<Book>()), Times.Once());
+            Mocker.GetMock<IChapterWorkFolder>().Verify(v => v.Remove(WorkFolder), Times.AtLeastOnce());
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // The volumes are built after the folder import, so a volume the pack delivered as a file is not built too.
+        [Test]
+        public void the_folder_is_imported_before_any_volume_is_built()
+        {
+            var (vol4, _) = GivenPackWithLooseChapters();
+            var order = new List<string>();
+            GivenAssembled(vol4, 141, 145);
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(_trackedDownload.DownloadItem.OutputPath.FullPath, It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()))
+                .Callback(() => order.Add("folder"))
+                .Returns(new List<ImportResult> { Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3) });
+            Mocker.GetMock<IEditionService>()
+                .Setup(s => s.GetEditionsByAuthor(3))
+                .Callback(() => order.Add("missing volumes read"))
+                .Returns(() => _looseSeries.Select(b => LooseEdition(b.Id)).ToList());
+
+            Subject.Import(_trackedDownload);
+
+            order.Should().Equal("folder", "missing volumes read");
+        }
+
+        [Test]
+        public void only_the_series_missing_monitored_volumes_are_offered_to_the_builder()
+        {
+            GivenPackWithLooseChapters();
+            _looseSeries.Add(new Book { Id = 6, VolumeNumber = 6, Monitored = true });
+            _looseSeries.Add(new Book { Id = 7, VolumeNumber = 7, Monitored = true });
+            _looseSeries.Single(b => b.Id == 4).Monitored = false;
+            _looseFileless.Add(6);
+            _looseFanOnly.Add(7);
+            GivenNothingBuilt();
+
+            Subject.Import(_trackedDownload);
+
+            // Vol. 4 is unmonitored; 5 and 6 have no file; 7 holds only a fan copy, which an official chapter replaces.
+            VerifyAssembledFor(5, 6, 7);
+        }
+
+        [Test]
+        public void loose_chapters_that_complete_no_volume_do_not_fail_the_pack()
+        {
+            GivenPackWithLooseChapters();
+            GivenNothingBuilt();
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+        }
+
+        [Test]
+        public void with_the_feature_off_loose_chapters_are_not_built_and_do_not_fail_the_pack()
+        {
+            GivenPackWithLooseChapters(enabled: false);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_series_with_chapter_builds_off_builds_nothing_from_loose_chapters()
+        {
+            GivenPackWithLooseChapters();
+            _trackedDownload.RemoteBook.Author.BuildFromChapters = false;
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [TestCase("Sample Series v01-03 + 141-150 (2014-2025) (group)")]
+        [TestCase("Sample Series v01-03 + 141-150 (2014-2025) (Digital) (group scans)")]
+        public void loose_chapters_of_an_unofficial_release_are_not_built(string grabTitle)
+        {
+            GivenPackWithLooseChapters(grabTitle: grabTitle);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void loose_chapters_are_not_built_when_the_profile_does_not_take_chapter_builds()
+        {
+            GivenPackWithLooseChapters(chaptersAllowed: false);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_series_with_no_missing_volume_never_assembles()
+        {
+            GivenPackWithLooseChapters();
+            _looseFileless.Clear();
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            Mocker.GetMock<IChapterWorkFolder>().Verify(v => v.For(It.IsAny<string>()), Times.Never());
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_pack_without_loose_chapters_never_assembles()
+        {
+            GivenPackWithLooseChapters(payload: VolumeFiles);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // The grab's own title is what says the release is official; the client's folder name need not.
+        [Test]
+        public void a_download_added_by_hand_is_judged_by_the_clients_title()
+        {
+            var (vol4, _) = GivenPackWithLooseChapters();
+            Mocker.GetMock<IHistoryService>().Setup(s => s.FindByDownloadId(It.IsAny<string>())).Returns(new List<EntityHistory>());
+            GivenAssembled(vol4, 141, 145);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyAssembledFor(4, 5);
+
+            _trackedDownload.DownloadItem.Title = "Sample Series (group)";
+            Mocker.GetMock<IChapterVolumeAssembler>().Invocations.Clear();
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+        }
+
+        // A tokenless batch maps to every released volume; its volume files all landed, and the loose chapters
+        // beside them used to be the only thing between it and "done".
+        [Test]
+        public void a_batch_whose_volume_files_all_landed_is_done_despite_its_loose_chapters()
+        {
+            GivenPackWithLooseChapters(enabled: false);
+            _trackedDownload.RemoteBook.Books = _looseSeries.ToList();
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_payload_of_nothing_but_turned_away_loose_chapters_is_still_parked_as_import_failed()
+        {
+            GivenPackWithLooseChapters(enabled: false, payload: LooseFiles);
+            GivenFolderImport();
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.Select(m => m.Title).Should().BeEquivalentTo(LooseFiles);
+        }
+
+        // A leftover that is no loose chapter is judged as before, and the loose chapters are not what the
+        // queue shows for it.
+        [Test]
+        public void another_turned_away_file_still_parks_the_pack_and_is_the_only_one_reported()
+        {
+            const string special = "Sample Series Special Edition (2026) (Digital).cbz";
+            GivenPackWithLooseChapters(payload: VolumeFiles.Concat(LooseFiles).Append(special).ToArray());
+            GivenFolderImport(Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3), TurnedAway(special, VolumeRejection));
+            GivenNothingBuilt();
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.Select(m => m.Title).Should().BeEquivalentTo(VolumeFiles[0], VolumeFiles[1], special);
+        }
+
+        // A bare number a volume of the series could carry ("Sample Series 004") is not a loose chapter: turned
+        // away, it is a failed file as before.
+        [Test]
+        public void a_bare_number_inside_the_catalogue_is_not_forgiven_as_a_loose_chapter()
+        {
+            const string ambiguous = "Sample Series 004 (2017) (Digital) (group).cbz";
+            GivenPackWithLooseChapters(enabled: false, payload: VolumeFiles.Append(ambiguous).ToArray());
+            GivenFolderImport(Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3), TurnedAway(ambiguous, VolumeRejection));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // The grab mapped Vol. 4 from the title's chapters, and the files could not complete it: the pack did
+        // not deliver what it was grabbed for, and the queue says why.
+        [Test]
+        public void a_mapped_volume_the_loose_chapters_could_not_complete_parks_the_pack_with_the_reason()
+        {
+            var (vol4, vol5) = GivenPackWithLooseChapters();
+            _trackedDownload.RemoteBook.Books.Add(vol4);
+            GivenNothingBuilt((vol4, "Vol. 4: chapter 143 missing"), (vol5, "Vol. 5: chapter 150 has more than one file"));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().Contain("Vol. 4: chapter 143 missing");
+            _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().NotContain("Vol. 5: chapter 150 has more than one file");
+        }
+
+        // One more attempt at a pack an earlier build parked (TrackedDownloadService): nothing lands this time,
+        // every volume file is a kept sibling or already imported, but this download did land files before.
+        [Test]
+        public void a_retried_pack_whose_files_landed_in_an_earlier_attempt_is_imported()
+        {
+            GivenPackWithLooseChapters(enabled: false);
+            GivenFolderImport(Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Kept(VolumeFiles[2], 3));
+            Mocker.GetMock<IHistoryService>()
+                .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
+                .Returns(new List<EntityHistory>
+                {
+                    new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = LooseGrab, DownloadId = "abc123", BookId = 1 },
+                    new EntityHistory { EventType = EntityHistoryEventType.BookFileImported, DownloadId = "abc123", BookId = 3, AuthorId = 3 }
+                });
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // Final review (2026-12-08). What an earlier attempt of this download left in its history: the grab, and
+        // a file it put in the library.
+        private static readonly string[] TokenedLooseFiles = Enumerable.Range(141, 10).Select(c => $"Sample Series c{c} (2025) (Digital) (group).cbz").ToArray();
+
+        private void GivenLandedBefore()
+        {
+            Mocker.GetMock<IHistoryService>()
+                .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
+                .Returns(new List<EntityHistory>
+                {
+                    new EntityHistory { EventType = EntityHistoryEventType.Grabbed, SourceTitle = LooseGrab, DownloadId = "abc123", BookId = 1 },
+                    new EntityHistory { EventType = EntityHistoryEventType.BookFileImported, DownloadId = "abc123", BookId = 3, AuthorId = 3 }
+                });
+        }
+
+        // A pack an earlier attempt moved its volume files out of (a usenet download, a torrent past its seeding
+        // goal) holds nothing but its loose chapters when it is tried again. That is no chapter rip: it is not
+        // failed, blocklisted and removed from the client; its chapters are read.
+        [Test]
+        public void a_pack_with_only_its_loose_chapters_left_is_not_failed_as_a_chapter_rip()
+        {
+            var (vol4, vol5) = GivenPackWithLooseChapters(payload: TokenedLooseFiles);
+            GivenLandedBefore();
+            GivenFolderImport(TokenedLooseFiles.Select(f => TurnedAway(f, VolumeRejection)).ToArray());
+            GivenAssembledVolumes(new[] { (vol4, 141.0, 145.0), (vol5, 146.0, 150.0) });
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+            VerifyAssembledFor(4, 5);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // The same payload from a download that never put a file in the library is the chapter rip it always was.
+        [Test]
+        public void a_payload_of_chapter_files_that_never_landed_a_file_is_still_a_failed_chapter_rip()
+        {
+            GivenPackWithLooseChapters(payload: TokenedLooseFiles);
+            GivenFolderImport(TokenedLooseFiles.Select(f => TurnedAway(f, VolumeRejection)).ToArray());
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed("abc123", false, It.Is<string>(r => r.StartsWith("Chapter-numbered rip"))), Times.Once());
+            VerifyNeverAssembled();
+        }
+
+        // "As many files imported as volumes mapped" counts the mapped volumes. A volume built for a book the
+        // grab never mapped does not make up the numbers for a volume file that was turned away.
+        [Test]
+        public void a_turned_away_volume_file_is_not_hidden_by_volumes_built_for_other_books()
+        {
+            var (vol4, vol5) = GivenPackWithLooseChapters(v03Lands: false);
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2), TurnedAway(VolumeFiles[2], VolumeRejection, 3));
+            GivenAssembledVolumes(new[] { (vol4, 141.0, 145.0), (vol5, 146.0, 150.0) });
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.Select(m => m.Title).Should().BeEquivalentTo(VolumeFiles[2]);
+        }
+
+        // The pack was grabbed for Vols. 4 and 5 and could not build Vol. 4. Whatever else its chapters built
+        // (Vol. 6, which nobody mapped), the count never settles it as done.
+        [Test]
+        public void a_volume_the_pack_was_grabbed_for_is_not_hidden_by_other_built_volumes()
+        {
+            var (vol4, vol5) = GivenPackWithLooseChapters();
+            var vol6 = new Book { Id = 6, VolumeNumber = 6, Monitored = true };
+            vol6.WithEdition(MediaType.Archive);
+            _looseSeries.Add(vol6);
+            _looseFileless.Add(6);
+            _trackedDownload.RemoteBook.Books.Add(vol4);
+            _trackedDownload.RemoteBook.Books.Add(vol5);
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3));
+            GivenAssembledVolumes(new[] { (vol5, 146.0, 150.0), (vol6, 151.0, 155.0) }, (vol4, "Vol. 4: chapter 143 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().Contain("Vol. 4: chapter 143 missing");
+        }
+
+        // The retry of a pack whose volume files an earlier attempt moved away, when its loose chapters complete
+        // nothing: it is done, as it would have been had the volume files just landed. Parked again by nothing
+        // but its chapters it would be retried, and reported, on every restart.
+        [Test]
+        public void a_retried_pack_with_only_loose_chapters_left_that_complete_nothing_is_done()
+        {
+            GivenPackWithLooseChapters(enabled: false, payload: LooseFiles);
+            GivenLandedBefore();
+            GivenFolderImport();
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // The grab mapped Vol. 4 from the chapters its title announces, and the download carries none of them:
+        // its volume files all landed, but it did not deliver what it was grabbed for. Settled as done it would
+        // be grabbed again by the next search for Vol. 4.
+        [Test]
+        public void a_pack_grabbed_for_chapters_it_does_not_carry_is_parked_with_the_reason()
+        {
+            var (vol4, _) = GivenPackWithLooseChapters(payload: VolumeFiles);
+            _trackedDownload.RemoteBook.Books.Add(vol4);
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3));
+            GivenNothingBuilt((vol4, "Vol. 4: chapter 141 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            VerifyAssembledFor(4, 5);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().Contain("Vol. 4: chapter 141 missing");
+        }
+
+        // A volume inside the pack's own range was to come as a volume file. That the loose chapters do not
+        // complete it either is no news: a pack that lacks the file is done as a pack without loose chapters is.
+        [Test]
+        public void a_volume_of_the_packs_own_range_that_the_chapters_do_not_complete_does_not_park_the_pack()
+        {
+            GivenPackWithLooseChapters(v03Lands: false, payload: VolumeFiles.Take(2).Concat(LooseFiles).ToArray());
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2));
+            GivenNothingBuilt((_looseSeries[2], "Vol. 3: chapter 21 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // And when its file was turned away, the queue shows that file and its reason, not a missing chapter.
+        [Test]
+        public void a_turned_away_volume_file_is_never_reported_as_a_missing_chapter()
+        {
+            GivenPackWithLooseChapters(v03Lands: false);
+            GivenFolderImport(Landed(VolumeFiles[0], 1), Landed(VolumeFiles[1], 2), TurnedAway(VolumeFiles[2], VolumeRejection, 3));
+            GivenNothingBuilt((_looseSeries[2], "Vol. 3: chapter 21 missing"));
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.Select(m => m.Title).Should().BeEquivalentTo(VolumeFiles[2]);
+            _trackedDownload.StatusMessages.SelectMany(m => m.Messages).Should().NotContain("Vol. 3: chapter 21 missing");
+        }
+
+        // Final review (2026-12-09): a bare range in the title may be volumes as well ("001-008" where the
+        // catalogue ends at Vol. 5, taken for a pack because its files name volumes). A bare number inside it is
+        // no loose chapter either: three volumes the catalogue does not hold yet are never stitched into one as
+        // three chapters. Turned away they are failed files, and the builder is not asked.
+        [Test]
+        public void a_bare_number_inside_a_bare_titles_own_range_is_not_a_loose_chapter()
+        {
+            var beyond = Enumerable.Range(6, 3).Select(v => $"Sample Series {v:000} (2019) (Digital) (group).cbz").ToArray();
+            var (vol4, _) = GivenPackWithLooseChapters(grabTitle: "Sample Series 001-008 (2014-2019) (Digital) (group)", payload: VolumeFiles.Concat(beyond).ToArray());
+            GivenFolderImport(new[] { Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3) }.Concat(beyond.Select(f => TurnedAway(f, VolumeRejection))).ToArray());
+            GivenAssembled(vol4, 6, 8);
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // A bare number inside the pack's own range may be a volume the catalogue does not hold yet ("v01-08"
+        // for a series whose catalogue ends at Vol. 5). It is no loose chapter: turned away it is a failed
+        // file, and the builder is given the same floor, so it never stitches such a file into a volume.
+        [Test]
+        public void a_bare_number_inside_the_packs_own_range_is_not_a_loose_chapter()
+        {
+            const string ambiguous = "Sample Series 006 (2019) (Digital) (group).cbz";
+            var (vol4, _) = GivenPackWithLooseChapters(grabTitle: "Sample Series v01-08 + 141-150 (2014-2025) (Digital) (group)", payload: VolumeFiles.Concat(LooseFiles).Append(ambiguous).ToArray());
+            GivenFolderImport(Kept(VolumeFiles[0], 1), Kept(VolumeFiles[1], 2), Landed(VolumeFiles[2], 3), TurnedAway(ambiguous, VolumeRejection));
+            GivenAssembled(vol4, 141, 145);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), 8), Times.Once());
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.StatusMessages.Select(m => m.Title).Should().Contain(ambiguous);
+        }
+
+        // The client's own title counts as the grabbed one does: here it names the range.
+        [Test]
+        public void the_clients_title_also_says_how_far_the_packs_volumes_reach()
+        {
+            var (vol4, _) = GivenPackWithLooseChapters();
+            _trackedDownload.DownloadItem.Title = "Sample Series v01-08 (2014-2025) (Digital) (group)";
+            GivenAssembled(vol4, 141, 145);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), 8), Times.Once());
+        }
+
+        // Neither title names a volume past the catalogue's last (Vol. 5): the catalogue is the floor.
+        [Test]
+        public void without_a_higher_volume_in_a_title_the_catalogue_is_the_floor()
+        {
+            var (vol4, _) = GivenPackWithLooseChapters();
+            GivenAssembled(vol4, 141, 145);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), 5), Times.Once());
+        }
+
+        [Test]
+        public void a_light_novel_download_never_reads_loose_chapters()
+        {
+            GivenPackWithLooseChapters();
+            _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "sample-series~ln";
+
+            Subject.Import(_trackedDownload);
+
+            VerifyNeverAssembled();
+        }
+
+        [Test]
+        public void the_work_folder_is_removed_when_building_from_loose_chapters_throws()
+        {
+            GivenPackWithLooseChapters();
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Setup(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()))
+                .Throws(new IOException("disk full"));
+
+            Assert.Throws<IOException>(() => Subject.Import(_trackedDownload));
+
+            Mocker.GetMock<IChapterWorkFolder>().Verify(v => v.Remove(WorkFolder), Times.AtLeastOnce());
         }
     }
 }

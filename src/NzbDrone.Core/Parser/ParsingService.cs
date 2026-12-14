@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Books;
@@ -209,17 +210,32 @@ namespace NzbDrone.Core.Parser
 
                 if (parsedBookInfo.ChapterRange == null && enabled)
                 {
-                    ReadChapterRange(parsedBookInfo, author);
+                    var quality = parsedBookInfo.Quality;
+
+                    // Final review (2026-12-09): a bare range read here that may as well be volumes was never
+                    // read -- the title the parser already took goes on to the lookup below, as it did.
+                    if (ReadChapterRange(parsedBookInfo, author) && !CanBeChapters(parsedBookInfo.ChapterRange, author))
+                    {
+                        parsedBookInfo.ChapterRange = null;
+                        parsedBookInfo.Quality = quality;
+                    }
                 }
 
                 if (parsedBookInfo.ChapterRange != null)
                 {
-                    if (enabled)
+                    if (enabled && CanBeChapters(parsedBookInfo.ChapterRange, author))
                     {
                         return GetChapterBooks(parsedBookInfo.ChapterRange, author);
                     }
 
-                    // Off: not a chapter release as far as the decision is concerned.
+                    // Off, or a bare range that may as well be volumes: not a chapter release as far as the
+                    // decision is concerned. Final review: nor is such a bare range graded CBZ (chapters) any
+                    // longer -- the decision grades it from its title, as it did before bare ranges were read.
+                    if (parsedBookInfo.ChapterRange.Bare && parsedBookInfo.Quality?.Quality == Quality.CbzChapters)
+                    {
+                        parsedBookInfo.Quality = new QualityModel(Quality.Unknown);
+                    }
+
                     parsedBookInfo.ChapterRange = null;
                     return result;
                 }
@@ -306,6 +322,8 @@ namespace NzbDrone.Core.Parser
 
                 if (packBooks.Count > 0)
                 {
+                    packBooks.AddRange(GetPackChapterBooks(parsedBookInfo, author, authorBooks, packBooks));
+
                     return packBooks;
                 }
 
@@ -372,6 +390,14 @@ namespace NzbDrone.Core.Parser
             return result;
         }
 
+        // Bare chapter ranges (2026-12-09): a tokened range is chapters whatever its numbers; a bare one only
+        // past the catalogue's highest volume (ChapterVolumePlanner.BareRangeCanBeChapters).
+        private bool CanBeChapters(ChapterRange range, Author author)
+        {
+            return !range.Bare ||
+                   ChapterVolumePlanner.BareRangeCanBeChapters(range, ChapterVolumePlanner.HighestVolume(_bookService.GetBooksByAuthor(author.Id)));
+        }
+
         private List<Book> GetChapterBooks(ChapterRange range, Author author)
         {
             var mediaType = MediaTypes.OfQuality(Quality.CbzChapters);
@@ -402,6 +428,42 @@ namespace NzbDrone.Core.Parser
             _logger.Debug("Chapter release ({0}) completes {1} volume(s) of {2}, {3} of them missing", range, planned.Count, author, missing.Count);
 
             return missing.Select(p => p.Book).ToList();
+        }
+
+        // Loose chapters in a pack (2026-12-08): the release groups put the chapters of the newest, not yet
+        // collected volumes beside a pack's volume files and say so in its title ("Series v01-33 + 141-150
+        // (2014-2025) (Digital) (group)"). Such a pack is also a release of the missing volumes those chapters
+        // complete -- often the only one for months -- so it maps to them too, and the import builds them
+        // (CompletedDownloadService). Under the chapter builder's own conditions: a manga series that builds
+        // volumes, an official release, a profile that takes CBZ (chapters). And only for numbers no volume of
+        // the series can carry: "v01-05,07-09" lists volumes, and reads the same way.
+        private List<Book> GetPackChapterBooks(ParsedBookInfo parsedBookInfo, Author author, List<Book> authorBooks, List<Book> packBooks)
+        {
+            var chapters = parsedBookInfo.PackChapters;
+
+            if (chapters == null ||
+                !chapters.IsDigital ||
+                chapters.IsScanlation ||
+                parsedBookInfo.VolumeEnd >= 9999 ||
+                !ChapterVolumePlanner.IsEnabled(author, _configService) ||
+                chapters.Start <= ChapterVolumePlanner.HighestVolume(authorBooks) ||
+                !(author.QualityProfileFor(MediaTypes.OfQuality(Quality.CbzChapters))?.Allows(Quality.CbzChapters) ?? false))
+            {
+                return new List<Book>();
+            }
+
+            // Past the pack's own range only: a volume inside it is one of the pack's volume files.
+            var mapped = packBooks.Select(b => b.Id).ToHashSet();
+            var built = GetChapterBooks(chapters, author)
+                .Where(b => b.VolumeNumber > parsedBookInfo.VolumeEnd.Value && !mapped.Contains(b.Id))
+                .ToList();
+
+            if (built.Any())
+            {
+                _logger.Debug("Pack for {0} announces {1}: also maps to volume(s) {2}", author, chapters, string.Join(", ", built.Select(b => MangaVolumeParser.Format(b.VolumeNumber))));
+            }
+
+            return built;
         }
 
         // A title read as this series' chapter release: its name, aliases and anchor name stripped, in the
@@ -577,6 +639,17 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
+            // Search spellings (2026-12-04): RSS (no search criteria) has no searched series, and the generic regexes
+            // split "Wedlock Toxin v01-11 (2024-2026) ..." at the first hyphen into "Wedlock Toxin v01". So first try
+            // the series name the manga parser reads from the title, against entry names and aliases, exactly. A
+            // search keeps its own path above, unchanged.
+            var readAuthor = searchCriteria == null ? FindAuthorBySeriesReading(parsedBookInfo) : null;
+
+            if (readAuthor != null)
+            {
+                return readAuthor;
+            }
+
             // Light novels (2026-09, final review I4): the manga and the light novel of one name are
             // different entries (CleanName "<clean>" / "<clean>~ln"), so a name lookup is per library.
             // A release whose class is already known to be ebook / audio -- its parsed quality, or
@@ -604,6 +677,89 @@ namespace NzbDrone.Core.Parser
             }
 
             return author;
+        }
+
+        // Search spellings (2026-12-04): an entry whose stored CleanName, or one of whose aliases, equals the clean key of
+        // the series read from the title (or of that reading minus its parenthetical). Per library, in the lookup's own
+        // order, and only when exactly one entry matches. An alias equal to the ENTRY's name minus its parenthetical is
+        // skipped (stored aliases from before the base-name fix); the entry's stripped name itself is never compared, so
+        // "Re:Dawn v05" does not land on "Re:Dawn (Short story collections)". GetAllAuthors is the 30-second cached list.
+        private Author FindAuthorBySeriesReading(ParsedBookInfo parsedBookInfo)
+        {
+            if (parsedBookInfo.ReleaseTitle.IsNullOrWhiteSpace() ||
+                !MangaVolumeParser.TryParseSeries(parsedBookInfo.ReleaseTitle, out var reading))
+            {
+                return null;
+            }
+
+            // Search spellings final fix (2026-12-04): the reading minus its parentheticals is a key only when each one
+            // removed is a year or a format word -- "(3-in-1 Edition)" names an omnibus line, not the main one.
+            var strippable = ReadingParenthetical.Matches(reading).All(m => YearOrFormatWord.IsMatch(m.Groups[1].Value));
+            var keys = new[] { reading.CleanAuthorName(), strippable ? MangaVolumeParser.StripParentheticals(reading).CleanAuthorName() : null }
+                .Where(k => k.IsNotNullOrWhiteSpace())
+                .Distinct()
+                .ToList();
+
+            if (keys.Count == 0)
+            {
+                return null;
+            }
+
+            var authors = _authorService.GetAllAuthors() ?? new List<Author>();
+            var libraries = LooksLikeLightNovelRelease(parsedBookInfo)
+                ? new[] { LibraryType.LightNovel, LibraryType.Manga }
+                : new[] { LibraryType.Manga, LibraryType.LightNovel };
+
+            foreach (var library in libraries)
+            {
+                var suffix = LibraryTypes.Suffix(library);
+                var matches = authors.Where(a => a.CleanName != null &&
+                                                 a.CleanName.EndsWith(LibraryTypes.LightNovelSuffix, StringComparison.Ordinal) == (library == LibraryType.LightNovel) &&
+                                                 (keys.Any(k => a.CleanName == k + suffix) || AliasMatches(a, keys)))
+                                     .Take(2)
+                                     .ToList();
+
+                if (matches.Count == 1)
+                {
+                    return matches[0];
+                }
+
+                if (matches.Count > 1)
+                {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
+        private static readonly Regex ReadingParenthetical = new Regex(@"\(([^)]*)\)", RegexOptions.Compiled);
+        private static readonly Regex YearOrFormatWord = new Regex(@"^\s*(?:\d{4}|light novel|novel|manga|digital|comics?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static bool AliasMatches(Author author, List<string> keys)
+        {
+            var meta = author.Metadata?.Value;
+
+            if (meta?.Aliases == null)
+            {
+                return false;
+            }
+
+            // An alias that adds no word to the entry's name (its base name, a prefix) is a shorter series' name.
+            // Search spellings final fix (2026-12-04): the cheap key compare runs first; the name checks only on a hit.
+            return meta.Aliases.Any(alias =>
+            {
+                var aliasKey = alias.IsNotNullOrWhiteSpace() ? alias.CleanAuthorName() : null;
+
+                if (aliasKey.IsNullOrWhiteSpace() || !keys.Contains(aliasKey))
+                {
+                    return false;
+                }
+
+                return meta.Name.IsNullOrWhiteSpace() ||
+                       (aliasKey != MangaVolumeParser.StripParentheticals(meta.Name).CleanAuthorName() &&
+                        !AuthorSearchCriteria.AddsNoWordsTo(alias, meta.Name));
+            });
         }
 
         private static HashSet<string> KnownNames(Author author)

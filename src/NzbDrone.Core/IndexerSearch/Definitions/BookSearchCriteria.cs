@@ -124,6 +124,10 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
             ? $"{GetQueryTitle(SearchName)}+{FormatVolume(true)}"
             : null;
 
+        // Search spellings final fix (2026-12-04): the series name alone, spelled as the volume queries above spell it
+        // (the recall tier's range-pack query).
+        public string SearchNameQuery => GetQueryTitle(SearchName);
+
         // Recall variants from the series' stored alternate titles (romaji / licensed variants,
         // populated from AniList synonyms): releases named "Kaijuu 8-gou v05" never match the
         // English-title queries. Capped at two so a synonym-heavy entry can't balloon the search.

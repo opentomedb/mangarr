@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NzbDrone.Core.Books.Chapters;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
@@ -13,14 +14,22 @@ namespace NzbDrone.Core.DecisionEngine
     {
         private readonly IConfigService _configService;
         private readonly IDelayProfileService _delayProfileService;
+        private readonly HashSet<int> _carriedAsVolumes;
 
         public delegate int CompareDelegate(DownloadDecision x, DownloadDecision y);
         public delegate int CompareDelegate<TSubject, TValue>(DownloadDecision x, DownloadDecision y);
 
-        public DownloadDecisionComparer(IConfigService configService, IDelayProfileService delayProfileService)
+        // decisions: the releases being ranked against each other (one series'). CompareBuiltFromChapters reads
+        // from them which volumes some release carries as a volume.
+        public DownloadDecisionComparer(IConfigService configService, IDelayProfileService delayProfileService, IEnumerable<DownloadDecision> decisions = null)
         {
             _configService = configService;
             _delayProfileService = delayProfileService;
+            _carriedAsVolumes = (decisions ?? Enumerable.Empty<DownloadDecision>())
+                .Select(d => d.RemoteBook)
+                .Where(r => r.ParsedBookInfo.Quality?.Quality != Quality.CbzFanTranslation && r.ParsedBookInfo.Quality?.Quality != Quality.CbzChapters)
+                .SelectMany(r => r.Books.Select(b => b.Id).Except(BuiltFromChapters(r)))
+                .ToHashSet();
         }
 
         public int Compare(DownloadDecision x, DownloadDecision y)
@@ -29,6 +38,7 @@ namespace NzbDrone.Core.DecisionEngine
             {
                 CompareFanTranslation,
                 CompareQuality,
+                CompareBuiltFromChapters,
                 CompareCustomFormatScore,
                 CompareProtocol,
                 CompareIndexerPriority,
@@ -72,6 +82,22 @@ namespace NzbDrone.Core.DecisionEngine
         private int CompareFanTranslation(DownloadDecision x, DownloadDecision y)
         {
             return CompareBy(x.RemoteBook, y.RemoteBook, remoteBook => remoteBook.ParsedBookInfo.Quality.Quality != Quality.CbzFanTranslation);
+        }
+
+        // Loose chapters in a pack (2026-12-08, final review): a pack maps the volumes past its own range from
+        // the loose chapters its title announces, and builds them -- under the quality its title is graded as,
+        // so it ties with a real copy and would win on book count. When another release in the comparison
+        // carries one of those volumes as a volume (not a fan copy, not a chapter release), that is the better
+        // copy of it: the pack goes behind every release that builds no such volume. One fixed key per
+        // release, so the order stays consistent; with nobody carrying the volume the pack ranks as before.
+        private int CompareBuiltFromChapters(DownloadDecision x, DownloadDecision y)
+        {
+            return CompareBy(x.RemoteBook, y.RemoteBook, remoteBook => !BuiltFromChapters(remoteBook).Any(_carriedAsVolumes.Contains));
+        }
+
+        private static IEnumerable<int> BuiltFromChapters(RemoteBook remoteBook)
+        {
+            return ChapterVolumePlanner.MappedFromPackChapters(remoteBook.ParsedBookInfo, remoteBook.Books).Select(b => b.Id);
         }
 
         private int CompareQuality(DownloadDecision x, DownloadDecision y)

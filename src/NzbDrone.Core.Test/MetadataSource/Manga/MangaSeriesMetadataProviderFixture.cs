@@ -2677,5 +2677,23 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             Subject.GetSeries("Lone Ascension", 0, resolveVolumeDetails: true, LibraryType.Manga).OriginTotal.Should().Be(11);
         }
+
+        // Search spellings (2026-12-04, spec goal 1b): the English line's own catalogue rows reach the answer's
+        // alternate titles, with no AniList match at all; a 'search' row never does.
+        [Test]
+        public void an_english_lines_alias_rows_become_alt_titles()
+        {
+            GivenAniList(null);
+            GivenCatalogueLine("Wedlocktoxin", LibraryType.Manga, Line(66, "Wedlocktoxin", 13));
+            Mocker.GetMock<IGcdMetadataService>()
+                  .Setup(s => s.GetAliasRows(66))
+                  .Returns(new List<GcdAlias>
+                  {
+                      new GcdAlias { Alias = "Wedlock Toxin", Kind = "official" },
+                      new GcdAlias { Alias = "wedlock toxin key", Kind = "search" }
+                  });
+
+            Subject.GetSeries("Wedlocktoxin", 0, resolveVolumeDetails: false, LibraryType.Manga).AltTitles.Should().Equal("Wedlock Toxin");
+        }
     }
 }

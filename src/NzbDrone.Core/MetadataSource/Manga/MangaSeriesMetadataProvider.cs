@@ -10,6 +10,7 @@ using NzbDrone.Common.Cache;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MetadataSource.Audible;
 using NzbDrone.Core.MetadataSource.Gcd;
 using NzbDrone.Core.Parser;
@@ -344,41 +345,62 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // first. Non-latin synonyms are useless as indexer query terms and are dropped; duplicates of
         // the display name (mere punctuation/case variants) add nothing; capped so a synonym-heavy
         // AniList entry can't balloon every search.
-        public static List<string> BuildAltTitles(string displayName, AniListSeries ani)
+        // Search spellings (2026-12-04, spec goal 1b): the English line's own catalogue rows follow
+        // AniList's titles inside the same cap -- title kinds only (a 'line' row is the line's name, a
+        // 'search' row a folder-lookup key) and Latin-script only, like AniList's. A title that is only
+        // the parenthetical of the display name or of another title ("Short Story Collection" beside
+        // "Re:Dawn (Short story collections)") would claim every series' "Short Story Collection v01",
+        // so it is never one; compared on the parser's key, a plural "s" aside.
+        // Fix round 1 (2026-12-04): nor is the display name without its parenthetical ("Re:Dawn"): that is the
+        // main line's name and would take every main-line "Re:Dawn v05" (StrippedNameKey).
+        // Search spellings final fix (2026-12-04): kind 'alias' is not read -- on English lines it carries sibling and
+        // sequel line names ("<Name>:re"), author names and redirect noise (IsCatalogueSpelling for the rest).
+        private static readonly HashSet<string> CatalogueTitleKinds = new HashSet<string> { "official", "romanized", "correction" };
+        private static readonly Regex Parenthetical = new Regex(@"\(([^()]+)\)", RegexOptions.Compiled);
+
+        public static List<string> BuildAltTitles(string displayName, AniListSeries ani, IEnumerable<GcdAlias> catalogueAliases = null)
         {
             var result = new List<string>();
-
-            if (ani == null)
-            {
-                return result;
-            }
-
             var seen = new HashSet<string> { TitleMatcher.Normalize(displayName) };
 
             // The parser's own key (CleanAuthorName) is not TitleFold's: "Ranma 1/2" and "Ranma ½"
             // share TitleMatcher's key (ranma12) but not the parser's (ranma12 / ranma), so a
             // candidate is only a duplicate when BOTH keys have been seen (review F3, 2026-09-24).
             var cleanSeen = new HashSet<string> { displayName.CleanAuthorName() };
+            var wordSeen = new HashSet<string> { TitleMatcher.WordKey(displayName) };
 
             var candidates = new List<string>();
-            if (ani.EnglishTitle.IsNotNullOrWhiteSpace())
+            if (ani?.EnglishTitle.IsNotNullOrWhiteSpace() == true)
             {
                 candidates.Add(ani.EnglishTitle);
             }
 
-            if (ani.RomajiTitle.IsNotNullOrWhiteSpace())
+            if (ani?.RomajiTitle.IsNotNullOrWhiteSpace() == true)
             {
                 candidates.Add(ani.RomajiTitle);
             }
 
-            if (ani.Synonyms != null)
+            if (ani?.Synonyms != null)
             {
                 candidates.AddRange(ani.Synonyms);
             }
 
+            candidates.AddRange((catalogueAliases ?? Enumerable.Empty<GcdAlias>())
+                .Where(a => a != null && CatalogueTitleKinds.Contains(a.Kind) && IsCatalogueSpelling(a, displayName))
+                .Select(a => a.Alias));
+
+            var qualifiers = new[] { displayName }.Concat(candidates)
+                .Where(t => t.IsNotNullOrWhiteSpace())
+                .SelectMany(t => Parenthetical.Matches(t).Select(m => QualifierKey(m.Groups[1].Value)))
+                .Where(k => k.Length > 0)
+                .ToHashSet();
+            var baseKey = StrippedNameKey(displayName);
+
             foreach (var candidate in candidates)
             {
-                if (!TryAddAltTitle(candidate, seen, cleanSeen, false, out var title))
+                if (qualifiers.Contains(QualifierKey(candidate)) ||
+                    (baseKey.Length > 0 && candidate.CleanAuthorName() == baseKey) ||
+                    !TryAddAltTitle(candidate, seen, cleanSeen, wordSeen, false, out var title))
                 {
                     continue;
                 }
@@ -394,11 +416,47 @@ namespace NzbDrone.Core.MetadataSource.Manga
             return result;
         }
 
+        // Search spellings final fix (2026-12-04): a catalogue row whose words are all in the display name is the parent
+        // line's name or a prefix of it, no other spelling (AuthorSearchCriteria.AddsNoWordsTo, the rule the series
+        // search and RSS use). Ruling 1d: a non-English 'official' row names a foreign edition ("Bloomfall", fr), so it is
+        // kept only as a spacing / punctuation variant of the display name (the parser's key equal: "Wedlock Toxin", de,
+        // for "Wedlocktoxin"). A row with no language counts as English.
+        private static bool IsCatalogueSpelling(GcdAlias row, string displayName)
+        {
+            if (row.Alias.IsNullOrWhiteSpace() ||
+                (displayName.IsNotNullOrWhiteSpace() && AuthorSearchCriteria.AddsNoWordsTo(row.Alias, displayName)))
+            {
+                return false;
+            }
+
+            return row.Kind != "official" ||
+                   EditionLanguages.BaseCode(row.Language) == EditionLanguages.English ||
+                   row.Alias.CleanAuthorName() == displayName.CleanAuthorName();
+        }
+
+        private static string QualifierKey(string title)
+        {
+            var key = title.CleanAuthorName();
+
+            return key.EndsWith('s') ? key.Substring(0, key.Length - 1) : key;
+        }
+
+        // Search spellings fix round 1 (2026-12-04): the parser's key of a name with its parentheticals removed
+        // ("Re:Dawn (Short story collections)" -> "redawn"); empty when the name has none.
+        public static string StrippedNameKey(string name)
+        {
+            return name.IsNotNullOrWhiteSpace() && Parenthetical.IsMatch(name)
+                ? Parenthetical.Replace(name, " ").CleanAuthorName()
+                : string.Empty;
+        }
+
         // Preferred Edition (2026-09-24, ruling S2): the one candidate test both alt-title builders share.
         // Trimmed, 4-80 characters, mostly Latin unless allowNative (a native-script edition's native title (ja / ko / zh)),
         // and new by at least one of the two keys (review F3: TitleMatcher's and the parser's). Both
         // keys are always recorded -- the second add must run even when the first is new.
-        private static bool TryAddAltTitle(string candidate, HashSet<string> seen, HashSet<string> cleanSeen, bool allowNative, out string title)
+        // Search spellings (2026-12-04, spec goal 1a): and a third, the word key (TitleMatcher.WordKey) -- a
+        // spacing variant ("Wedlock Toxin" next to "Wedlocktoxin") is new by it alone and kept.
+        private static bool TryAddAltTitle(string candidate, HashSet<string> seen, HashSet<string> cleanSeen, HashSet<string> wordSeen, bool allowNative, out string title)
         {
             title = null;
 
@@ -416,8 +474,9 @@ namespace NzbDrone.Core.MetadataSource.Manga
 
             var newKey = seen.Add(TitleMatcher.Normalize(trimmed));
             var newCleanKey = cleanSeen.Add(trimmed.CleanAuthorName());
+            var newWordKey = wordSeen.Add(TitleMatcher.WordKey(trimmed));
 
-            if (!newKey && !newCleanKey)
+            if (!newKey && !newCleanKey && !newWordKey)
             {
                 return false;
             }
@@ -450,13 +509,15 @@ namespace NzbDrone.Core.MetadataSource.Manga
             var result = new List<string>();
             var seen = new HashSet<string> { TitleMatcher.Normalize(displayName) };
             var cleanSeen = new HashSet<string> { displayName.CleanAuthorName() };
+            var wordSeen = new HashSet<string> { TitleMatcher.WordKey(displayName) };
             var native = EditionLanguages.IsNativeScript(editionLanguage);
             var anchor = identityName?.Trim();
             var anchorIsTitle = anchor.IsNotNullOrWhiteSpace() && IsAltTitleShape(anchor, native) && !ListArticle.IsMatch(anchor);
             var anchorsTurn = false;
 
             bool AnchorPending() => anchorIsTitle && !anchorsTurn &&
-                                    !(seen.Contains(TitleMatcher.Normalize(anchor)) && cleanSeen.Contains(anchor.CleanAuthorName()));
+                                    !(seen.Contains(TitleMatcher.Normalize(anchor)) && cleanSeen.Contains(anchor.CleanAuthorName()) &&
+                                      wordSeen.Contains(TitleMatcher.WordKey(anchor)));
 
             void Add(string candidate)
             {
@@ -467,7 +528,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     return;
                 }
 
-                if (TryAddAltTitle(candidate, seen, cleanSeen, native, out var title))
+                if (TryAddAltTitle(candidate, seen, cleanSeen, wordSeen, native, out var title))
                 {
                     result.Add(title);
                 }
@@ -487,7 +548,8 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     Add(row.Alias);
                 }
 
-                foreach (var row in list.Where(a => a.Kind != "official" && a.Kind != "romanized"))
+                // OpenTome alias policy 2 (2026-12-01): a 'search' row is a folder-lookup key, never a title.
+                foreach (var row in list.Where(a => a.Kind != "official" && a.Kind != "romanized" && a.Kind != "search"))
                 {
                     Add(row.Alias);
                 }
@@ -1059,9 +1121,12 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // Preferred Edition (2026-09-24, spec §2.2 Aliases): an edition's alternate titles lead with its
             // own language's rows -- read once, for the record keys here and the answer's AltTitles. Its
             // blurbs are judged in its language.
+            // Search spellings (2026-12-04, spec goal 1b): an English line's rows join AniList's titles, read once
+            // here for both builds.
             var editionAliases = editionLine == null ? null : _gcdMetadataService.GetAliasRows(editionLine.GcdSeriesId);
+            var englishAliases = editionLine == null && gcd != null ? _gcdMetadataService.GetAliasRows(gcd.GcdSeriesId) : null;
             var recordKeys = editionLine == null
-                ? BuildAltTitles(displayName, ani)
+                ? BuildAltTitles(displayName, ani, englishAliases)
                 : BuildEditionAltTitles(displayName, identityName, editionAliases, editionLanguage, ani);
 
             // Description round (KR/CN consumer, the maintainer 2026-09-29): a fallback series' per-volume blurbs and
@@ -1734,7 +1799,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 RatingValue = ratingValue,
                 Volumes = volumes,
                 OriginTotal = originTotal,
-                AltTitles = editionLine == null ? BuildAltTitles(displayName, ani) : BuildEditionAltTitles(displayName, identityName, editionAliases, editionLanguage, ani),
+                AltTitles = editionLine == null ? BuildAltTitles(displayName, ani, englishAliases) : BuildEditionAltTitles(displayName, identityName, editionAliases, editionLanguage, ani),
                 ParentName = parentName,
                 AniListId = pinnedId,
                 DisplayFetchFailed = displayFetchFailed,

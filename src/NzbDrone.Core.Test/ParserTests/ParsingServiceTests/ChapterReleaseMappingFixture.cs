@@ -25,6 +25,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     {
         private const string Title = "Weddingvenom c001-073 (Digital) (empyrealarrow)";
 
+        // The pack with loose chapters (2026-12-08) its tests share, below: Vol. 9 = chapters 72-81.
+        private const string PackWithChapters = "Weddingvenom v01-08 + 072-081 (2021-2026) (Digital) (group)";
+
         private static readonly (int Volume, int First, int Last)[] Layout =
         {
             (1, 1, 6), (2, 7, 15), (3, 16, 24), (4, 25, 33), (5, 34, 42),
@@ -120,6 +123,90 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             remoteBook.ParsedBookInfo.ChapterRange.End.Should().Be(73);
             remoteBook.ParsedBookInfo.Quality.Quality.Should().Be(Quality.CbzChapters);
             remoteBook.MediaType.Should().Be(MediaType.Archive);
+        }
+
+        // Bare chapter ranges (2026-12-09): "Series 001-081 (Digital)" is chapters only where it cannot be
+        // volumes: its end lies past the catalogue's highest volume (nine here).
+        [Test]
+        public void a_bare_range_past_the_last_volume_maps_to_the_volume_it_completes()
+        {
+            GivenOwned(8);
+
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom 001-081 (2021-2026) (Digital) (empyrealarrow) [Completed]", _author, new List<Book>());
+
+            Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).Should().Equal(9);
+            parsed.ChapterRange.Should().NotBeNull();
+        }
+
+        // "001-006" would complete Vol. 1 as chapters 1-6, and "001-009" too; both may as well be volumes.
+        [TestCase("Weddingvenom 001-006 (2021) (Digital) (group)")]
+        [TestCase("Weddingvenom 001-009 (2021-2026) (Digital) (group)")]
+        public void a_bare_range_that_may_as_well_be_volumes_is_no_chapter_release(string title)
+        {
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria(title, _author, new List<Book>());
+
+            Subject.GetBooks(parsed, _author).Should().BeEmpty();
+            parsed.ChapterRange.Should().BeNull();
+
+            // Final review: nor is it graded CBZ (chapters) any longer; the decision grades it from its title.
+            parsed.Quality.Quality.Should().Be(Quality.Unknown);
+        }
+
+        // A catalogue with no numbered volume says nothing about what a bare range can be.
+        [Test]
+        public void a_bare_range_is_no_chapter_release_on_a_catalogue_without_numbered_volumes()
+        {
+            foreach (var book in _books)
+            {
+                book.VolumeNumber = 0;
+            }
+
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom 001-081 (2021-2026) (Digital) (empyrealarrow)", _author, new List<Book>());
+
+            Subject.GetBooks(parsed, _author).Should().BeEmpty();
+            parsed.ChapterRange.Should().BeNull();
+        }
+
+        // The floor is for bare ranges only: a tokened range below it is chapters as it always was.
+        [Test]
+        public void a_tokened_range_below_the_last_volume_still_maps()
+        {
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom c001-006 (Digital) (empyrealarrow)", _author, new List<Book>());
+
+            Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).Should().Equal(1);
+        }
+
+        // Final review: a title the generic parser already took (RSS) is read for a chapter range here. A bare
+        // range refused here was never read -- the title lookup goes on as it did, with the parser's own quality.
+        [Test]
+        public void a_refused_bare_range_read_at_mapping_leaves_the_title_lookup_as_it_was()
+        {
+            var parsed = new ParsedBookInfo
+            {
+                AuthorName = "Weddingvenom",
+                BookTitle = "Weddingvenom, Vol. 1",
+                ReleaseTitle = "Weddingvenom 001-006 (2021) (Digital) (group)",
+                Quality = new QualityModel(Quality.CBZ)
+            };
+            Mocker.GetMock<IBookService>().Setup(s => s.FindByTitle(_author.AuthorMetadataId, "Weddingvenom, Vol. 1")).Returns(_books[0]);
+
+            Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).Should().Equal(1);
+            parsed.ChapterRange.Should().BeNull();
+            parsed.Quality.Quality.Should().Be(Quality.CBZ);
+        }
+
+        // RSS (no search criteria) does not take a bare batch: the generic parser splits its title at the dash
+        // ("Weddingvenom 001" / "081"), which names no series, and only a chapter token sends an unknown title
+        // to the series' names (GetChapterReleaseAuthor). The searches read it; they run with the series known.
+        [Test]
+        public void rss_leaves_a_bare_range_batch_unknown()
+        {
+            GivenOwned(8);
+
+            var remoteBook = MapRss("Weddingvenom 001-081 (2021-2026) (Digital) (group) [Completed]");
+
+            remoteBook.Author.Should().BeNull();
+            remoteBook.Books.Should().BeEmpty();
         }
 
         // Fan translations (2026-11-05): a volume holding only a fan copy is still missing an official one.
@@ -309,6 +396,186 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             remoteBook.Author.Should().BeNull();
             parsed.ChapterRange.Should().BeNull();
+        }
+
+        // Loose chapters in a pack (2026-12-08): a pack whose title announces loose chapters after its volume
+        // range ("v01-08 + 072-081") is also a release of the missing volumes those chapters complete -- the
+        // only copy of a new volume is often there, months before its own rip. Vol. 9 = chapters 72-81.
+        private void GivenProfile(bool chaptersAllowed = true)
+        {
+            _author.QualityProfile = new NzbDrone.Core.Profiles.Qualities.QualityProfile
+            {
+                UpgradeAllowed = true,
+                Cutoff = Quality.CBZ.Id,
+                Items = new List<NzbDrone.Core.Profiles.Qualities.QualityProfileQualityItem>
+                {
+                    new NzbDrone.Core.Profiles.Qualities.QualityProfileQualityItem { Quality = Quality.CbzChapters, Allowed = chaptersAllowed },
+                    new NzbDrone.Core.Profiles.Qualities.QualityProfileQualityItem { Quality = Quality.CBZ, Allowed = true }
+                }
+            };
+        }
+
+        private List<double> PackVolumes(string title)
+        {
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria(title, _author, new List<Book>());
+
+            parsed.Should().NotBeNull();
+            parsed.ChapterRange.Should().BeNull();
+            parsed.Quality.Quality.Should().NotBe(Quality.CbzChapters);
+
+            return Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).ToList();
+        }
+
+        [Test]
+        public void a_pack_announcing_loose_chapters_also_maps_to_the_missing_volume_they_complete()
+        {
+            GivenOwned(8);
+            GivenProfile();
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
+        }
+
+        [Test]
+        public void a_pack_announcing_loose_chapters_fills_a_missing_volume_as_far_as_the_pack_rule_is_concerned()
+        {
+            GivenOwned(8);
+            GivenProfile();
+
+            var parsed = Parser.Parser.ParseBookTitleWithSearchCriteria(PackWithChapters, _author, new List<Book>());
+            var remoteBook = new RemoteBook { ParsedBookInfo = parsed, Author = _author, Books = Subject.GetBooks(parsed, _author), MediaType = MediaType.Archive };
+
+            PackFillRule.FillsMissingVolume(remoteBook).Should().BeTrue();
+
+            var plain = Parser.Parser.ParseBookTitleWithSearchCriteria("Weddingvenom v01-08 (2021-2026) (Digital) (group)", _author, new List<Book>());
+            var plainBook = new RemoteBook { ParsedBookInfo = plain, Author = _author, Books = Subject.GetBooks(plain, _author), MediaType = MediaType.Archive };
+
+            plainBook.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+            PackFillRule.FillsMissingVolume(plainBook).Should().BeFalse();
+        }
+
+        [Test]
+        public void rss_maps_a_pack_announcing_loose_chapters_the_same_way()
+        {
+            GivenOwned(8);
+            GivenProfile();
+            Mocker.GetMock<IAuthorService>().Setup(s => s.FindByName(It.IsAny<string>(), It.IsAny<LibraryType>())).Returns(_author);
+
+            var remoteBook = MapRss(PackWithChapters);
+
+            remoteBook.Author.Should().Be(_author);
+            remoteBook.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
+        }
+
+        // 72-80 leaves chapter 81 out: Vol. 9 is not complete, so the pack is the volume pack it always was.
+        [Test]
+        public void loose_chapters_that_leave_the_volume_incomplete_map_nothing_more()
+        {
+            GivenOwned(8);
+            GivenProfile();
+
+            PackVolumes("Weddingvenom v01-08 + 072-080 (2021-2026) (Digital) (group)").Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        [Test]
+        public void a_volume_already_on_disk_is_not_mapped_from_the_loose_chapters()
+        {
+            GivenOwned(9);
+            GivenProfile();
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        [Test]
+        public void an_unmonitored_volume_is_not_mapped_from_the_loose_chapters()
+        {
+            GivenOwned(8);
+            GivenProfile();
+            _books.Single(b => b.VolumeNumber == 9).Monitored = false;
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        // 62-81 also completes Vol. 8 (62-71), which the pack already carries as a volume file.
+        [Test]
+        public void a_volume_inside_the_packs_own_range_is_never_added_twice()
+        {
+            GivenOwned(7);
+            GivenProfile();
+
+            PackVolumes("Weddingvenom v01-08 + 062-081 (2021-2026) (Digital) (group)").Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
+        }
+
+        [Test]
+        public void loose_chapters_map_nothing_more_with_the_feature_off()
+        {
+            GivenOwned(8);
+            GivenProfile();
+            GivenFeature(false);
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        [Test]
+        public void loose_chapters_map_nothing_more_for_a_series_with_chapter_builds_off()
+        {
+            GivenOwned(8);
+            GivenProfile();
+            _author.BuildFromChapters = false;
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        [Test]
+        public void loose_chapters_map_nothing_more_when_the_profile_does_not_take_chapter_builds()
+        {
+            GivenOwned(8);
+            GivenProfile(chaptersAllowed: false);
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        [Test]
+        public void loose_chapters_map_nothing_more_without_a_profile()
+        {
+            GivenOwned(8);
+
+            PackVolumes(PackWithChapters).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        // Fan scans and compilations are never built from: only "(Digital)" with no scan marker is official.
+        [TestCase("Weddingvenom v01-08 + 072-081 (2021-2026) (group)")]
+        [TestCase("Weddingvenom v01-08 + 072-081 (2021-2026) (Digital) (group scans)")]
+        [TestCase("Weddingvenom v01-08 + 072-081 (Digital-Compilation) (group)")]
+        public void loose_chapters_of_an_unofficial_pack_map_nothing_more(string title)
+        {
+            GivenOwned(8);
+            GivenProfile();
+
+            PackVolumes(title).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+        }
+
+        // "v01-05,07-09" lists volumes: a number a volume of the series could carry is never read as a chapter,
+        // though chapters 7-9 sit inside Vol. 2's list.
+        [Test]
+        public void a_second_volume_range_is_not_read_as_chapters()
+        {
+            GivenOwned(1);
+            GivenProfile();
+
+            PackVolumes("Weddingvenom v01-05,07-09 (2021-2026) (Digital) (group)").Should().Equal(1, 2, 3, 4, 5);
+        }
+
+        // A tokenless batch names no chapters, whatever it holds: its mapping is unchanged.
+        [Test]
+        public void an_unbounded_batch_maps_as_before()
+        {
+            GivenOwned(8);
+            GivenProfile();
+            _books.ForEach(b => b.ReleaseDate = new System.DateTime(2020, 1, 1));
+
+            var parsed = new ParsedBookInfo { AuthorName = "Weddingvenom", BookTitle = "Weddingvenom", VolumeStart = 1, VolumeEnd = 9999, Quality = new QualityModel(Quality.CBZ) };
+
+            Subject.GetBooks(parsed, _author).Select(b => b.VolumeNumber).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
         }
     }
 }

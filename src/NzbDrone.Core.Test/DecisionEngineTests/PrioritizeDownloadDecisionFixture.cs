@@ -96,6 +96,119 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.PrioritizeDecisions(Enumerable.Reverse(decisions).ToList()).First().RemoteBook.ParsedBookInfo.Quality.Quality.Should().Be(Quality.CBZ);
         }
 
+        // Loose chapters in a pack (2026-12-08, final review): a pack maps the volumes past its own range from the
+        // loose chapters its title announces ("v01-04 + 141-150"), and builds them. A release that carries such a
+        // volume as a volume is the better copy of it and goes first, whatever book counts and indexer priorities
+        // say; with no such release the pack ranks as it always did.
+        private List<Book> GivenVolumes(int count)
+        {
+            return Enumerable.Range(1, count).Select(n =>
+            {
+                var book = GivenBook(n);
+                book.VolumeNumber = n;
+
+                return book;
+            }).ToList();
+        }
+
+        private RemoteBook GivenChapterPack(List<Book> mapped, int volumeEnd, int indexerPriority = 25)
+        {
+            var pack = GivenRemoteBook(mapped, new QualityModel(Quality.CBZ), indexerPriority: indexerPriority);
+            pack.ParsedBookInfo.VolumeStart = 1;
+            pack.ParsedBookInfo.VolumeEnd = volumeEnd;
+            pack.ParsedBookInfo.PackChapters = new ChapterRange { Start = 141, End = 150, IsDigital = true };
+
+            return pack;
+        }
+
+        private RemoteBook GivenSingle(Book book, Quality quality, int indexerPriority = 25)
+        {
+            var single = GivenRemoteBook(new List<Book> { book }, new QualityModel(quality), indexerPriority: indexerPriority);
+            single.ParsedBookInfo.VolumeNumber = book.VolumeNumber;
+
+            return single;
+        }
+
+        private void FirstShouldBe(RemoteBook expected, params RemoteBook[] releases)
+        {
+            var decisions = releases.Select(r => new DownloadDecision(r)).ToList();
+
+            Subject.PrioritizeDecisions(decisions).First().RemoteBook.Should().BeSameAs(expected);
+            Subject.PrioritizeDecisions(Enumerable.Reverse(decisions).ToList()).First().RemoteBook.Should().BeSameAs(expected);
+        }
+
+        [Test]
+        public void a_release_carrying_a_volume_goes_before_a_pack_that_would_build_it_from_chapters()
+        {
+            var series = GivenVolumes(5);
+            var chapterPack = GivenChapterPack(series, 4, indexerPriority: 1);
+            var single = GivenSingle(series[4], Quality.CBZ, indexerPriority: 50);
+
+            FirstShouldBe(single, chapterPack, single);
+        }
+
+        [Test]
+        public void a_pack_carrying_every_volume_goes_before_a_pack_that_would_build_the_last_from_chapters()
+        {
+            var series = GivenVolumes(5);
+            var chapterPack = GivenChapterPack(series, 4, indexerPriority: 1);
+            var fullPack = GivenRemoteBook(series, new QualityModel(Quality.CBZ), indexerPriority: 50);
+            fullPack.ParsedBookInfo.VolumeStart = 1;
+            fullPack.ParsedBookInfo.VolumeEnd = 5;
+
+            FirstShouldBe(fullPack, chapterPack, fullPack);
+        }
+
+        // Vol. 5 is carried by nobody: the pack is the only way to it, and pack-first stands (it covers more volumes).
+        [Test]
+        public void a_pack_that_builds_a_volume_no_other_release_carries_keeps_its_place()
+        {
+            var series = GivenVolumes(5);
+            var chapterPack = GivenChapterPack(series, 4);
+            var single = GivenSingle(series[1], Quality.CBZ);
+
+            FirstShouldBe(chapterPack, chapterPack, single);
+        }
+
+        // A fan copy of Vol. 5 is not that volume as a volume: it does not push the official pack behind the
+        // unrelated single it would otherwise beat on indexer priority.
+        [Test]
+        public void a_fan_translation_of_the_volume_does_not_push_the_pack_back()
+        {
+            var series = GivenVolumes(5);
+            var chapterPack = GivenChapterPack(series, 4, indexerPriority: 1);
+            var fan = GivenSingle(series[4], Quality.CbzFanTranslation, indexerPriority: 1);
+            var unrelated = GivenSingle(series[1], Quality.CBZ, indexerPriority: 50);
+
+            FirstShouldBe(chapterPack, chapterPack, fan, unrelated);
+        }
+
+        // Nor does another release that would only build it: a chapter release of the same volume.
+        [Test]
+        public void a_chapter_release_of_the_volume_does_not_push_the_pack_back()
+        {
+            var series = GivenVolumes(5);
+            var chapterPack = GivenChapterPack(series, 4, indexerPriority: 1);
+            var chapters = GivenSingle(series[4], Quality.CbzChapters, indexerPriority: 1);
+            chapters.ParsedBookInfo.VolumeNumber = null;
+            chapters.ParsedBookInfo.ChapterRange = new ChapterRange { Start = 141, End = 150, IsDigital = true };
+            var unrelated = GivenSingle(series[1], Quality.CBZ, indexerPriority: 50);
+
+            foreach (var release in new[] { chapterPack, chapters, unrelated })
+            {
+                release.Author.QualityProfile = new QualityProfile
+                {
+                    Items = new List<QualityProfileQualityItem>
+                    {
+                        new QualityProfileQualityItem { Quality = Quality.CbzChapters, Allowed = true },
+                        new QualityProfileQualityItem { Quality = Quality.CBZ, Allowed = true }
+                    }
+                };
+            }
+
+            FirstShouldBe(chapterPack, chapterPack, chapters, unrelated);
+        }
+
         [Test]
         public void should_put_reals_before_non_reals()
         {

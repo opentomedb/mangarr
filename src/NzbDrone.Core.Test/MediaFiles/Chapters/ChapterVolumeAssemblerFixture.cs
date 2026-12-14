@@ -639,6 +639,98 @@ namespace NzbDrone.Core.Test.MediaFiles.Chapters
             pages[0].Bytes.Should().Equal(PageBytes(72, 1));
         }
 
+        // Loose chapters in a pack (2026-12-08): the release groups name a loose chapter with a bare number. In a
+        // pack they sit beside the volume files, and the files are still what says which chapters exist.
+        private void GivenBareChapters(int first, int last)
+        {
+            for (var c = first; c <= last; c++)
+            {
+                GivenChapter(c, name: $"Sample Series {c:000} (2025) (Digital) (group).cbz");
+            }
+        }
+
+        [Test]
+        public void bare_numbered_chapter_files_beside_volume_files_build_the_volume()
+        {
+            GivenBareChapters(72, 81);
+            File.WriteAllBytes(Path.Combine(_download, "Sample Series v08 (2024) (Digital) (group).cbz"), new byte[] { 1, 2, 3 });
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(9) }, _work);
+
+            result.Skipped.Should().BeEmpty();
+            result.Volumes.Should().HaveCount(1);
+            result.Volumes[0].First.Should().Be(72);
+            result.Volumes[0].Last.Should().Be(81);
+
+            var pages = Pages(result.Volumes[0].CbzPath);
+            pages.Should().HaveCount(21);
+            pages[0].Bytes.Should().Equal(PageBytes(72, 1));
+            pages[19].Bytes.Should().Equal(PageBytes(81, 2));
+        }
+
+        // Vols. 1-2 = chapters 1-3 and 4-6: "Sample Series 001" could be Vol. 1 itself, so it is no chapter.
+        [Test]
+        public void a_bare_number_a_volume_could_carry_is_not_a_chapter()
+        {
+            _series = new List<Book> { Volume(1, 1, 3), Volume(2, 4, 6) };
+            GivenBareChapters(1, 3);
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(1) }, _work);
+
+            result.Volumes.Should().BeEmpty();
+            result.Skipped.Should().Equal("Vol. 1: chapter 1 missing");
+        }
+
+        // Final review (2026-12-08): the pack's own range reaches past the catalogue ("v01-90" where the catalogue
+        // ends at Vol. 10), so "Sample Series 072" may be Vol. 72. It is no chapter, and nothing is built from it.
+        [Test]
+        public void a_bare_number_inside_the_packs_own_range_is_not_a_chapter()
+        {
+            GivenBareChapters(72, 81);
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(9) }, _work, 90);
+
+            result.Volumes.Should().BeEmpty();
+            result.Skipped.Should().Equal("Vol. 9: chapter 72 missing");
+        }
+
+        // The catalogue's own last volume still counts when the floor handed in is lower.
+        [Test]
+        public void a_floor_below_the_catalogues_last_volume_changes_nothing()
+        {
+            _series = new List<Book> { Volume(1, 1, 3), Volume(2, 4, 6) };
+            GivenBareChapters(1, 3);
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(1) }, _work, 0.5);
+
+            result.Volumes.Should().BeEmpty();
+            result.Skipped.Should().Equal("Vol. 1: chapter 1 missing");
+        }
+
+        [Test]
+        public void a_bare_numbered_file_of_another_series_is_not_a_chapter()
+        {
+            GivenBareChapters(72, 80);
+            GivenChapter(81, name: "Other Series 081 (2025) (Digital) (group).cbz");
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(9) }, _work);
+
+            result.Volumes.Should().BeEmpty();
+            result.Skipped.Should().Equal("Vol. 9: chapter 81 missing");
+        }
+
+        [Test]
+        public void a_bare_and_a_tokened_file_for_one_chapter_are_two_files_for_it()
+        {
+            GivenBareChapters(72, 81);
+            GivenChapter(75);
+
+            var result = Subject.Assemble(_download, _author, new List<Book> { Vol(9) }, _work);
+
+            result.Volumes.Should().BeEmpty();
+            result.Skipped.Should().Equal("Vol. 9: chapter 75 has more than one file");
+        }
+
         private class RecordingAssembler : ChapterVolumeAssembler
         {
             public RecordingAssembler(IDiskProvider diskProvider, IEditionService editionService, IBookService bookService, IMapCoversToLocal mediaCoverService, ILocalizationService localizationService, NLog.Logger logger)

@@ -14,7 +14,6 @@ using NzbDrone.Core.Books.Chapters;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Organizer;
-using NzbDrone.Core.Parser;
 using NzbDrone.Core.Qualities;
 using SixLabors.ImageSharp;
 
@@ -41,7 +40,8 @@ namespace NzbDrone.Core.MediaFiles.Chapters
 
     public interface IChapterVolumeAssembler
     {
-        ChapterAssemblyResult Assemble(string downloadPath, Author author, List<Book> books, string workFolder);
+        // bareNumberFloor: see ChapterVolumePlanner.BareNumberFloor; 0 for a chapter release, which names no volume.
+        ChapterAssemblyResult Assemble(string downloadPath, Author author, List<Book> books, string workFolder, double bareNumberFloor = 0);
     }
 
     // Volumes built from chapter packs (2026-10-21): turns the chapter files a download actually holds into
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.MediaFiles.Chapters
             _logger = logger;
         }
 
-        public ChapterAssemblyResult Assemble(string downloadPath, Author author, List<Book> books, string workFolder)
+        public ChapterAssemblyResult Assemble(string downloadPath, Author author, List<Book> books, string workFolder, double bareNumberFloor = 0)
         {
             var result = new ChapterAssemblyResult();
             var mediaType = MediaTypes.OfQuality(Quality.CbzChapters);
@@ -101,7 +101,10 @@ namespace NzbDrone.Core.MediaFiles.Chapters
                 .GroupBy(e => e.BookId)
                 .Select(g => new Book { Id = g.Key, VolumeNumber = volumeNumbers.TryGetValue(g.Key, out var number) ? number : 0, Editions = g.ToList() });
 
-            var files = ChapterFiles(downloadPath, language);
+            // A bare number is a chapter only above the catalogue's last volume and above the floor the caller
+            // hands in (the last volume the pack's own titles name: ChapterVolumePlanner.BareNumberFloor).
+            var highestVolume = volumeNumbers.Values.Where(n => n > 0).DefaultIfEmpty(0).Max();
+            var files = ChapterFiles(downloadPath, author, highestVolume > 0 ? Math.Max(highestVolume, bareNumberFloor) : 0);
             var listedHere = HalvesOf(editions.Where(e => bookIds.Contains(e.BookId)));
             var listedElsewhere = HalvesOf(editions.Where(e => !bookIds.Contains(e.BookId)));
             var available = files.Keys.Where(c => listedHere.Contains(c) || !listedElsewhere.Contains(c)).ToList();
@@ -184,7 +187,9 @@ namespace NzbDrone.Core.MediaFiles.Chapters
 
         // Every chapter archive in the download by its chapter number (the LAST chapter token of its name;
         // a file with none, or with a volume token, is not a chapter). Several files can claim one number.
-        private Dictionary<double, List<string>> ChapterFiles(string downloadPath, string language)
+        // Loose chapters in a pack (2026-12-08): a bare-numbered file is a chapter too, where its number cannot
+        // be a volume of the series (ChapterVolumePlanner.LooseChapterOf).
+        private Dictionary<double, List<string>> ChapterFiles(string downloadPath, Author author, double highestVolume)
         {
             var paths = _diskProvider.FolderExists(downloadPath)
                 ? _diskProvider.GetFiles(downloadPath, true).Where(p => !IsMacMetadata(Path.GetRelativePath(downloadPath, p))).ToList()
@@ -192,7 +197,7 @@ namespace NzbDrone.Core.MediaFiles.Chapters
 
             return paths
                 .Where(p => ChapterExtensions.Contains(Path.GetExtension(p)))
-                .Select(p => (Path: p, Chapter: ChapterReleaseParser.ParseFile(Path.GetFileName(p), language)))
+                .Select(p => (Path: p, Chapter: ChapterVolumePlanner.LooseChapterOf(p, author, highestVolume)))
                 .Where(x => x.Chapter.HasValue)
                 .GroupBy(x => Key(x.Chapter.Value))
                 .ToDictionary(g => g.Key, g => g.Select(x => x.Path).OrderBy(p => p, StringComparer.Ordinal).ToList());

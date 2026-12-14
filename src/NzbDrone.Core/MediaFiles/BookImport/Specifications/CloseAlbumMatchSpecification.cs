@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NLog;
 using NzbDrone.Core.DecisionEngine;
@@ -14,6 +15,15 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
         public CloseBookMatchSpecification(Logger logger)
         {
             _logger = logger;
+        }
+
+        // Search spellings (2026-12-04): matches the rejection below as rendered into ImportResult.Errors, and
+        // only when the volume number itself was what differed.
+        public static bool IsVolumeMatchRejection(string message)
+        {
+            return message != null &&
+                   message.StartsWith("Volume match is not close enough", StringComparison.OrdinalIgnoreCase) &&
+                   message.Contains("volume", StringComparison.Ordinal);
         }
 
         public Decision IsSatisfiedBy(LocalEdition item, DownloadClientItem downloadClientItem)

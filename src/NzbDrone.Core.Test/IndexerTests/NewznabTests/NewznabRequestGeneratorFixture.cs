@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             results.Tiers.Should().Be(2);
 
             var recallTier = results.GetTier(1).ToList();
-            recallTier.Should().HaveCount(2);
+            recallTier.Should().HaveCount(3);
 
             // bare padded number, no v token
             var bareQuery = recallTier[0].First().Url.Query;
@@ -114,6 +114,72 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             var aliasQuery = recallTier[1].First().Url.Query;
             aliasQuery.Should().Contain("Kaijuu");
             aliasQuery.Should().Contain("v05");
+
+            // Search spellings (2026-12-04): the bare series name, last -- finds a range pack
+            recallTier[2].First().Url.Query.Should().EndWith("&q=Golem%20No%208");
+        }
+
+        // Search spellings (2026-12-04, goal 4): a one-volume gap must be able to find "Wedlocktoxin v01-11".
+        [Test]
+        public void volume_recall_tier_also_sends_the_bare_series_name()
+        {
+            var criteria = new BookSearchCriteria
+            {
+                Author = new Books.Author { Name = "Wedlocktoxin" },
+                BookTitle = "Wedlocktoxin Vol. 9",
+                VolumeNumber = 9,
+                MediaType = MediaType.Archive
+            };
+
+            var recallTier = Subject.GetSearchRequests(criteria).GetTier(1).ToList();
+
+            recallTier.Select(r => r.First().Url.Query).Should().Contain(q => q.EndsWith("&q=Wedlocktoxin"));
+        }
+
+        // Search spellings final fix (2026-12-04): the bare series name answers with the whole series, so it is paged
+        // like a pack search (a few pages); the volume-specific recall queries keep the full paging.
+        [Test]
+        public void volume_recall_bare_series_name_is_paged_like_a_pack_search()
+        {
+            var criteria = new BookSearchCriteria
+            {
+                Author = new Books.Author { Name = "Wedlocktoxin" },
+                BookTitle = "Wedlocktoxin Vol. 9",
+                VolumeNumber = 9,
+                MediaType = MediaType.Archive
+            };
+
+            var recallTier = Subject.GetSearchRequests(criteria).GetTier(1).Select(r => r.ToList()).ToList();
+
+            recallTier.Single(r => r.First().Url.Query.EndsWith("&q=Wedlocktoxin")).Should().HaveCount(3);
+            recallTier.Single(r => r.First().Url.Query.EndsWith("&q=Wedlocktoxin%2009")).Should().HaveCount(Subject.MaxPages);
+        }
+
+        // Search spellings final fix (2026-12-04): the bare series name is the name the search's volume queries use -- a
+        // non-English series' light-novel audio search is for the English audiobook, so it sends the English name.
+        [Test]
+        public void volume_recall_bare_series_name_is_the_volume_queries_name()
+        {
+            Subject.Settings.Categories = new[] { 7030, 3030 };
+
+            var author = new Books.Author { Name = "Lame Arc en Ligne" };
+            author.Metadata.Value.EditionLanguage = "fr";
+            author.Metadata.Value.AnchorName = "Blade Arc Online";
+
+            var criteria = new BookSearchCriteria
+            {
+                Author = author,
+                BookTitle = "Lame Arc en Ligne Vol. 21",
+                VolumeNumber = 21,
+                MediaType = MediaType.Audio
+            };
+
+            var results = Subject.GetSearchRequests(criteria);
+            var queries = results.GetAllTiers().SelectMany(t => t).Select(r => r.Url.Query).ToList();
+
+            queries.Should().Contain(q => q.EndsWith("&q=Blade%20Arc%20Online%20v21"));
+            results.GetTier(results.Tiers - 1).Last().First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online");
+            queries.Should().NotContain(q => q.Contains("Lame"));
         }
 
         // Light-novel audio (2026-09-18, D4/D7): the subtitle tier is gated on an Audio search, so a
@@ -142,9 +208,10 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             primaryTier[1].First().Url.Query.Should().EndWith("&q=Golem%20No%208%20v5");
 
             var recallTier = results.GetTier(1).ToList();
-            recallTier.Should().HaveCount(2);
+            recallTier.Should().HaveCount(3);
             recallTier[0].First().Url.Query.Should().EndWith("&q=Golem%20No%208%2005");
             recallTier[1].First().Url.Query.Should().EndWith("&q=Kaijuu%208%20gou%20v05");
+            recallTier[2].First().Url.Query.Should().EndWith("&q=Golem%20No%208");
         }
 
         // Light-novel audio (2026-09-18, D4): the subtitle tier comes first and demotes the v<NN>
@@ -215,8 +282,9 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             volumeTier[0].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online%20v21");
 
             var recallTier = results.GetTier(2).ToList();
-            recallTier.Should().HaveCount(1);
+            recallTier.Should().HaveCount(2);
             recallTier[0].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online%2021");
+            recallTier[1].First().Url.Query.Should().EndWith("&q=Blade%20Arc%20Online");
         }
 
         [Test]
@@ -408,6 +476,23 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             results.Tiers.Should().Be(1);
             results.GetTier(0).Should().HaveCount(1);
             results.GetTier(0).First().First().Url.Query.Should().EndWith("&q=Starlight%20Courier");
+        }
+
+        // Search spellings (2026-12-04): usenet indexers carry daily API allowances, so no alias query.
+        [Test]
+        public void series_search_sends_no_alias_query_on_newznab()
+        {
+            var results = Subject.GetSearchRequests(new AuthorSearchCriteria
+            {
+                Author = new Books.Author
+                {
+                    Name = "Wedlocktoxin",
+                    Metadata = new Books.AuthorMetadata { Name = "Wedlocktoxin", Aliases = new System.Collections.Generic.List<string> { "Wedlock Toxin" } }
+                }
+            });
+
+            results.GetAllTiers().SelectMany(r => r).Select(r => r.Url.Query).Select(u => u.Substring(u.IndexOf("&q="))).Distinct()
+                .Should().ContainSingle().Which.Should().EndWith("&q=Wedlocktoxin");
         }
     }
 }

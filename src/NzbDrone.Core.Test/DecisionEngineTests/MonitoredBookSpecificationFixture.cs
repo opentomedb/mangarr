@@ -5,6 +5,7 @@ using NUnit.Framework;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.DecisionEngine.Specifications.RssSync;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 
@@ -191,6 +192,39 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             // weekly probe and interactive searches reach pending audio.
             _parseResultSingle.MediaType = MediaType.Audio;
             _monitoredBookSpecification.IsSatisfiedBy(_parseResultSingle, new AuthorSearchCriteria()).Accepted.Should().BeTrue();
+        }
+
+        // Search spellings (2026-12-04): RSS takes a bounded pack that fills a monitored, fileless volume.
+        private RemoteBook PackOfEleven(int firstMonitored)
+        {
+            var books = new List<Book>();
+
+            for (var v = 1; v <= 11; v++)
+            {
+                var book = new Book { Id = 100 + v, Monitored = v >= firstMonitored };
+                book.WithEdition(MediaType.Archive, v >= firstMonitored ? null : new List<BookFile> { new BookFile() }, monitored: v >= firstMonitored);
+                books.Add(book);
+            }
+
+            return new RemoteBook
+            {
+                Author = _fakeAuthor,
+                Books = books,
+                MediaType = MediaType.Archive,
+                ParsedBookInfo = new ParsedBookInfo { VolumeStart = 1, VolumeEnd = 11 }
+            };
+        }
+
+        [Test]
+        public void rss_pack_filling_monitored_fileless_volumes_is_accepted_though_others_are_unmonitored()
+        {
+            _monitoredBookSpecification.IsSatisfiedBy(PackOfEleven(9), null).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void rss_pack_of_only_unmonitored_volumes_is_still_rejected()
+        {
+            _monitoredBookSpecification.IsSatisfiedBy(PackOfEleven(99), null).Accepted.Should().BeFalse();
         }
     }
 }

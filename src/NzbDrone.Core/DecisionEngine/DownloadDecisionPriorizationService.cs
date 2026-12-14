@@ -26,7 +26,9 @@ namespace NzbDrone.Core.DecisionEngine
             return decisions.Where(c => c.RemoteBook.DownloadAllowed)
                             .GroupBy(c => c.RemoteBook.Author.Id, (authorId, downloadDecisions) =>
                                 {
-                                    return downloadDecisions.OrderByDescending(decision => decision, new DownloadDecisionComparer(_configService, _delayProfileService));
+                                    var ranked = downloadDecisions.ToList();
+
+                                    return ranked.OrderByDescending(decision => decision, new DownloadDecisionComparer(_configService, _delayProfileService, ranked));
                                 })
                             .SelectMany(c => c)
                             .Union(decisions.Where(c => !c.RemoteBook.DownloadAllowed))

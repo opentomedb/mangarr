@@ -3,6 +3,90 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.11
+
+### Upgrading
+
+- No migration and no settings change. Three things happen after the update without any switch. A download
+  sitting in the queue as import-failed only because of loose chapter files, or because one of its files is
+  the same size as the copy already in the library, is retried once; when everything it was grabbed for has
+  arrived it leaves the queue like any finished download, so with "Remove Completed Downloads" on for the
+  download client it is then removed there as any completed download is. Searches can send a few more
+  queries than before (a search no longer stops at the first query that found only other volumes, and a
+  torrent indexer is asked for one alternative spelling); an indexer set to "Series Query Only" still gets
+  the series query alone. Alternative titles from the catalogue appear at each series' next refresh.
+
+### Grabs
+
+- **A search keeps going when its first query found only other volumes.** Searches run their queries in
+  fallback tiers and stopped at the first tier with any result, so one unrelated hit (a "Vol. 7" for a
+  Vol. 11 search) kept the better queries from ever running. A tier now ends the search only when a hit
+  names the wanted volume, a range holding it, or no volume at all.
+- **Spelling variants are searched and recognised.** A series whose releases spell its name differently
+  ("Emberfall" vs "Ember Fall") is now found both ways: the series search on a torrent indexer adds
+  one alternative spelling (never on usenet, never on an indexer set to Series Query Only), the RSS feed
+  recognises a release by the series name in its title, and a single missing volume's search also asks for
+  the bare series name (a few pages at most) so a range pack that holds it can turn up. Chapter releases and
+  hits for other series no longer end a volume search early.
+- **RSS grabs a pack that fills a gap.** A range pack seen on the RSS feed is grabbed when it holds a
+  monitored volume with no file, as a search already did. An omnibus or other edition-qualified pack ("(3-in-1
+  Edition)") is never read as the regular series.
+- **A pack running past the catalogue is no longer stuck as import-failed.** When every monitored volume a
+  pack filled got its file, leftover files numbered beyond the series' last catalogue volume (a newer
+  volume the catalogue does not list yet) no longer keep the download in the queue as failed. Each one is
+  logged; files inside the catalogue's range that did not import still fail the download as before.
+- **Loose chapters in a volume pack build the newest volumes.** Release groups often ship the chapters of
+  volumes that have no rip yet beside a pack's volume files, named with a bare number ("Series 141 (2025)
+  (Digital).cbz") and announced in the title ("Series v01-33 + 141-150"). With "Build volumes from
+  chapters" on for the series and "CBZ (chapters)" allowed in its profile, such a pack is now grabbed for a
+  monitored volume those chapters complete, and at import that volume is built from them (graded "CBZ
+  (chapters)", replaced by the real volume when one appears). A release that carries the volume itself is
+  always taken first. A bare number counts as a chapter only when it is higher than the series' last
+  catalogue volume and than the last volume the pack's own title names, and the file otherwise carries
+  nothing but the series name and tags; official ("(Digital)") releases only. A pack grabbed for chapters it
+  turns out not to hold stays in the queue with the missing chapter named. A pack already sitting in the
+  queue as import-failed because of such chapter files is retried once after the update, and those files no
+  longer fail a pack whose volumes all arrived.
+- **A series named in brackets is recognised in usenet's dotted spelling.** Usenet posts spell a release with
+  dots and square brackets ("[Series.Name].v13.[2026].[Digital].[Group].cbz"). When the series' own name is
+  written in brackets, the dotted name looked like a bracketed website address and was thrown away with it,
+  so the volume showed as "Unable to parse release" and could not be grabbed. The name is now kept whenever
+  it is one of the series' names; real website prefixes are still removed.
+- **Another work is no longer taken for a series named in brackets.** A title that leads with the bracketed
+  name and then names something else ("[Series Name] Side Story v02", or a guidebook batch) was read as the
+  bracketed series' own volume or batch. The bracket now counts as the series only when the title names
+  nothing else.
+- **A chapter batch named with a bare range builds volumes too.** The groups that rip official chapters name
+  a whole-series batch "Series 001-166 (2022-2024) (Digital) (Group)", with no "c" before the numbers. That
+  was not read as chapters, so a volume whose chapters all sat in such a batch stayed missing even with
+  Build volumes from chapters on. A range written with three digits now counts as chapters when it runs past
+  the last volume in the series' catalogue; a shorter one ("01-20") stays a pack of volumes. A download taken
+  this way whose files turn out to be marked as volumes ("v01"), none of them as a chapter, is a pack of
+  volumes after all: it is imported as one, not failed.
+- **A chapter file whose title starts with a number is read as its chapter.** Some groups put the chapter's
+  own title in the file name ("Series c154 - 12 Days Later (2024) (Digital).cbz"). When that title opened
+  with a number, the file read as a range of chapters ("154 to 12") and was left out, so the volume holding
+  that chapter was never built. A dash set off by spaces, a number lower than the chapter's own and then
+  words is now read as the title. A higher number may be the end of a range and is still read as one.
+- **A pack is not left in the queue by a file the library already has at the same size.** A pack that filled
+  its missing volume stayed in the queue as import-failed when another of its files was exactly the size of
+  the copy already in the library ("Has the same filesize as existing file"). That file now counts as
+  delivered, like any other volume the library already holds. A pack left in the queue this way by an
+  earlier build is retried once after the update, when every monitored volume it covers has its file; it
+  then leaves the queue like any finished download, so a download client set to remove completed downloads
+  removes it.
+
+### Catalogue
+
+- **Search keys are no longer shown as titles.** OpenTome catalogues from 2026-12-01 mark the lowercase
+  forms used to match folder names as search keys. They stay in folder matching but no longer appear among
+  an edition's alternative titles or in the AniList title search.
+- **The catalogue's own spellings become alternative titles.** A series' official, romanized and corrected
+  titles from the OpenTome catalogue are added as alternative titles at the next refresh, when they are
+  spelled in Latin script and add a word the series name lacks (a foreign-language title only when it is
+  the same name spaced or punctuated differently). Sequel, parent-series and other related names the
+  catalogue lists are not used, so a sequel's packs are never taken for the main series.
+
 ## 0.1.0-beta.10
 
 ### Upgrading

@@ -16,6 +16,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
     [TestFixture]
     public class GcdEditionReadsFixture : CoreTest<GcdMetadataService>
     {
+        private void ExecuteOnArtifact(string folder, string sql)
+        {
+            var path = Path.Combine(TempFolder, folder, "metadata", GcdMetadataService.ArtifactName);
+            using var conn = new SQLiteConnection(new SQLiteConnectionStringBuilder { DataSource = path }.ConnectionString);
+            conn.Open();
+            conn.Execute(sql);
+        }
+
         private void GivenArtifact(bool v0)
         {
             var appData = Path.Combine(TempFolder, v0 ? "v0" : "old");
@@ -126,6 +134,27 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
             GivenArtifact(v0: true);
 
             Subject.FindSeriesByTitle("Charge on Giant", LibraryType.Manga).GcdSeriesId.Should().Be(1001);
+        }
+
+        // OpenTome alias policy 2 (2026-12-01): kind 'search' rows are folder-lookup keys. The alias list the AniList
+        // retry and the ISBN record check read (GetAliases) leaves them out; the folder lookup still finds the line by one.
+        [Test]
+        public void get_aliases_leaves_out_search_keys_and_the_folder_lookup_still_uses_them()
+        {
+            GivenArtifact(v0: true);
+            ExecuteOnArtifact("v0", "INSERT INTO series_alias (gcd_series_id, alias, language, kind) VALUES (1004, 'les titans en guerre', 'fr', 'search')");
+
+            Subject.GetAliases(1004).Should().NotContain("les titans en guerre");
+            Subject.GetAliases(1004).Should().Contain("L'Attaque des Titans");
+            Subject.FindSeriesByTitle("les titans en guerre", LibraryType.Manga, new[] { "fr" }).GcdSeriesId.Should().Be(1004);
+        }
+
+        [Test]
+        public void get_aliases_reads_an_artifact_without_kinds_as_before()
+        {
+            GivenArtifact(v0: false);
+
+            Subject.GetAliases(1004).Should().Equal("Charge on Giant", "L'Attaque des Titans");
         }
 
         [Test]

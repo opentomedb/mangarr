@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.MetadataSource.BookInfo;
+using NzbDrone.Core.MetadataSource.Manga;
 
 namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 {
@@ -54,6 +55,88 @@ namespace NzbDrone.Core.Test.MetadataSource.BookInfo
 
             BookInfoProxy.AliasesWithProviderName(aliases, "Rokushin Tensa", "Rokushin Tensa").Should().Equal("Rokushin Tensa: Jobless Reincarnation");
             BookInfoProxy.AliasesWithProviderName(aliases, "rokushin tensa - jobless reincarnation", "Rokushin Tensa").Should().Equal("Rokushin Tensa: Jobless Reincarnation");
+        }
+
+        // Search spellings (2026-12-04, spec goal 1a): the provider's name differing from the kept name only by a
+        // space is the spelling releases carry ("Wedlock Toxin v01-11"), so it still leads.
+        [Test]
+        public void provider_name_word_variant_leads()
+        {
+            BookInfoProxy.AliasesWithProviderName(new List<string> { "X" }, "Wedlock Toxin", "Wedlocktoxin")
+                .Should().Equal("Wedlock Toxin", "X");
+        }
+
+        // Search spellings (2026-12-04, spec goal 1c): the catalogue line's name is an alias whether or not AniList
+        // matched this pass; an entry bound to neither still gets no provider name (it is the de-slugged echo).
+        [Test]
+        public void catalogue_line_name_is_an_alias_without_anilist_match()
+        {
+            var series = new MangaSeriesMetadata
+            {
+                DisplayName = "Re:Dawn (Short Story Collection)",
+                AltTitles = new List<string>(),
+                MatchedVia = null,
+                TomeLineId = "rl_redawn_ss_en"
+            };
+
+            BookInfoProxy.SeriesAliases(series, "Re:Dawn (Short story collections)").Should().Contain("Re:Dawn (Short Story Collection)");
+
+            series.TomeLineId = null;
+
+            BookInfoProxy.SeriesAliases(series, "Re:Dawn (Short story collections)").Should().BeEmpty();
+        }
+
+        // Search spellings fix round 1 (2026-12-04): a line named like the kept name minus its parenthetical is the
+        // main line's name, never an alias of the short-story entry.
+        [Test]
+        public void a_line_named_like_the_kept_names_base_is_not_an_alias()
+        {
+            var series = new MangaSeriesMetadata
+            {
+                DisplayName = "Re:Dawn",
+                AltTitles = new List<string>(),
+                TomeLineId = "rl_redawn_en"
+            };
+
+            BookInfoProxy.SeriesAliases(series, "Re:Dawn (Short story collections)").Should().BeEmpty();
+        }
+
+        // Search spellings fix round 1 (2026-12-04): only an English line's name is offered without an AniList match;
+        // an edition line's display name may be native script or the edition's own title, as before.
+        [Test]
+        public void an_edition_lines_name_is_not_an_alias_without_anilist_match()
+        {
+            var series = new MangaSeriesMetadata
+            {
+                DisplayName = "La Toxine Nuptiale",
+                AltTitles = new List<string>(),
+                MatchedVia = null,
+                TomeLineId = "rl_wedlock_fr",
+                EditionLanguage = "fr"
+            };
+
+            BookInfoProxy.SeriesAliases(series, "Wedlocktoxin").Should().BeEmpty();
+        }
+
+        // Search spellings final fix (2026-12-04): a catalogue line name whose words are all in the kept name is the
+        // parent line's ("Blade Arc Online" bound to "Blade Arc Online: Girls' Ops"), never an alias of this entry;
+        // one that adds a word still is.
+        [Test]
+        public void a_catalogue_line_name_adding_no_word_to_the_kept_name_is_not_an_alias()
+        {
+            var series = new MangaSeriesMetadata
+            {
+                DisplayName = "Blade Arc Online",
+                AltTitles = new List<string>(),
+                MatchedVia = null,
+                TomeLineId = "rl_bladearc_en"
+            };
+
+            BookInfoProxy.SeriesAliases(series, "Blade Arc Online: Girls' Ops").Should().BeEmpty();
+
+            series.DisplayName = "Blade Arc Online: Girls' Ops Side";
+
+            BookInfoProxy.SeriesAliases(series, "Blade Arc Online: Girls' Ops").Should().Equal("Blade Arc Online: Girls' Ops Side");
         }
     }
 }

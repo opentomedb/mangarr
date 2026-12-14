@@ -6,6 +6,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Events;
 using NzbDrone.Core.Datastore;
@@ -913,6 +914,326 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Mocker.GetMock<IDownloadedBooksImportService>()
                 .Verify(v => v.ProcessPath(Path.Combine(root, kaijuFile), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
             trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        // Loose chapters in a pack (2026-12-08): a pack whose volume files were all delivered was parked as
+        // ImportFailed by the loose chapter files beside them ("Sample Series 141 (2025) (Digital) (group).cbz",
+        // which identification can only turn away). A build that reads those files gives such a download one
+        // more import attempt after a restart, as a download parked only by "already imported" files gets.
+        private const string LoosePackGrab = "Sample Series v01-03 + 141-150 (2014-2025) (Digital) (group)";
+        private const string SiblingKept = "Pack sibling kept: the CBZ file already on disk is as good";
+        private const string AlreadyImported = "Book already imported at 12/08/2026 22:10:00";
+        private const string VolumeRejection = "Volume match is not close enough: 41.2% vs 80% [volume]";
+
+        private static TrackedDownloadStatusMessage Message(string file, string rejection)
+        {
+            return new TrackedDownloadStatusMessage(file, new List<string> { rejection });
+        }
+
+        // The series has Vols. 1-5; the grab mapped the books given (by volume number) under this source title.
+        private List<EntityHistory> GivenLoosePackGrab(string sourceTitle, params int[] mapped)
+        {
+            var author = new Author { Id = 5, AuthorMetadataId = 77, Metadata = new AuthorMetadata { Name = "Sample Series", ForeignAuthorId = "sample-series" } };
+            var series = Enumerable.Range(1, 5).Select(n => new Book { Id = n, VolumeNumber = n, Title = $"Sample Series, Vol. {n}", Monitored = _mappedVolumesMonitored }).ToList();
+            var books = series.Where(b => mapped.Contains(b.Id)).ToList();
+            var history = books
+                .Select(b => new EntityHistory { DownloadId = "35238", SourceTitle = sourceTitle, AuthorId = 5, BookId = b.Id, EventType = EntityHistoryEventType.Grabbed, Author = author, Book = b })
+                .ToList();
+
+            Mocker.GetMock<IHistoryService>().Setup(s => s.FindByDownloadId("35238")).Returns(history);
+            Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthorMetadataId(77)).Returns(series);
+            GivenMapsTo(new RemoteBook { Author = author, Books = books, ParsedBookInfo = new ParsedBookInfo() });
+
+            return history;
+        }
+
+        private TrackedDownload TrackParkedPack(params TrackedDownloadStatusMessage[] messages)
+        {
+            return TrackParkedPack(false, messages);
+        }
+
+        // landedBefore: an earlier import attempt of this download put a file in the library.
+        private TrackedDownload TrackParkedPack(bool landedBefore, params TrackedDownloadStatusMessage[] messages)
+        {
+            return TrackParkedPack(LoosePackGrab, landedBefore, messages);
+        }
+
+        private TrackedDownload TrackParkedPack(string grabTitle, bool landedBefore, params TrackedDownloadStatusMessage[] messages)
+        {
+            var history = GivenLoosePackGrab(grabTitle, 1, 2, 3);
+
+            if (landedBefore)
+            {
+                history.Add(new EntityHistory { DownloadId = "35238", SourceTitle = "Sample Series v01 (2014) (Digital) (group).cbz", AuthorId = 5, BookId = 1, EventType = EntityHistoryEventType.BookFileImported });
+            }
+
+            Mocker.GetMock<IDownloadHistoryService>()
+                .Setup(s => s.GetLatestDownloadHistoryItem("35238"))
+                .Returns(new DownloadHistory
+                {
+                    EventType = DownloadHistoryEventType.DownloadImportIncomplete,
+                    Data = new Dictionary<string, string> { { "statusMessages", messages.ToList().ToJson() } }
+                });
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+
+            return Subject.TrackDownload(client, LightNovelItem("Sample Series (Digital) (group)"));
+        }
+
+        [Test]
+        public void a_pack_parked_by_kept_siblings_and_loose_chapters_gets_one_more_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series v02 (2015) (Digital) (group).cbz", AlreadyImported),
+                Message("Sample Series 141 (2025) (Digital) (group).cbz", VolumeRejection),
+                Message("Sample Series c142 (2025) (Digital) (group).cbz", "Couldn't find similar volume for Sample Series"));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+            trackedDownload.StatusMessages.Should().HaveCount(4);
+        }
+
+        // The state a build before this one left most often: every volume file imported on the first attempt,
+        // so the only messages stored are the loose chapters that parked the pack.
+        [Test]
+        public void a_pack_whose_volume_files_all_landed_is_retried_for_the_loose_chapters_that_parked_it()
+        {
+            var trackedDownload = TrackParkedPack(
+                true,
+                Message("Sample Series 141 (2025) (Digital) (group).cbz", VolumeRejection),
+                Message("Sample Series 142 (2025) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+        }
+
+        // A payload of nothing but loose chapters that never put a file in the library would be parked again
+        // by the same messages, and so retried (and reported) on every restart: it stays parked.
+        [Test]
+        public void a_payload_of_nothing_but_loose_chapters_that_never_landed_a_file_stays_parked()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series 141 (2025) (Digital) (group).cbz", VolumeRejection),
+                Message("Sample Series 142 (2025) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Without a loose chapter the park is the pack rule's own: none of its files landed, and the
+        // ImportFailed row is what holds a re-grab.
+        [Test]
+        public void a_pack_parked_by_kept_siblings_alone_stays_parked()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series v02 (2015) (Digital) (group).cbz", SiblingKept));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // A sibling of the same size (2026-12-13): a build before this one parked a pack that filled its missing
+        // volume when one of the other files was, byte count for byte count, the copy the library already holds
+        // ("Has the same filesize as existing file"). A build that counts that file as delivered gives such a
+        // download one more import attempt after a restart, so it leaves the queue without a hand.
+        private const string SameSize = "Has the same filesize as existing file";
+
+        private bool _mappedVolumesMonitored;
+
+        // Every mapped volume is monitored and holds a file of every kind, or holds none.
+        private void GivenMonitoredVolumes(bool withFiles)
+        {
+            _mappedVolumesMonitored = true;
+            Mocker.GetMock<IEditionService>()
+                .Setup(s => s.GetEditionsByBook(It.IsAny<int>()))
+                .Returns((int id) => new[] { MediaType.Archive, MediaType.Ebook, MediaType.Audio }
+                    .Select(t => new Edition { BookId = id, MediaType = t, Monitored = true, BookFiles = withFiles ? new List<BookFile> { new BookFile { Id = id } } : new List<BookFile>() })
+                    .ToList());
+        }
+
+        [Test]
+        public void a_pack_parked_by_a_sibling_of_the_same_size_gets_one_more_import_attempt_once_a_file_landed()
+        {
+            try
+            {
+                GivenMonitoredVolumes(withFiles: true);
+
+                var trackedDownload = TrackParkedPack(
+                    true,
+                    Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                    new TrackedDownloadStatusMessage("Sample Series v02 (2015) (Digital) (group).cbz", new List<string> { SameSize, SiblingKept }));
+
+                trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+            }
+            finally
+            {
+                _mappedVolumesMonitored = false;
+            }
+        }
+
+        // Final review (2026-12-13): with a monitored volume of the mapping still without a file, the import
+        // parks the pack again whatever its messages say -- another attempt on every restart, each with its
+        // history rows and its notification. The retry is for a pack the attempt can finish.
+        [Test]
+        public void a_pack_parked_by_a_sibling_of_the_same_size_stays_parked_while_a_monitored_volume_of_it_has_no_file()
+        {
+            try
+            {
+                GivenMonitoredVolumes(withFiles: false);
+
+                var trackedDownload = TrackParkedPack(
+                    true,
+                    Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                    new TrackedDownloadStatusMessage("Sample Series v02 (2015) (Digital) (group).cbz", new List<string> { SameSize, SiblingKept }));
+
+                trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            }
+            finally
+            {
+                _mappedVolumesMonitored = false;
+            }
+        }
+
+        // None of its files landed: the pack lied about the volume it fills, and the row is what holds a re-grab.
+        [Test]
+        public void a_pack_parked_by_a_sibling_of_the_same_size_that_never_landed_a_file_stays_parked()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series v02 (2015) (Digital) (group).cbz", SameSize));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Kept siblings alone, with a file landed: parked by a monitored volume the pack left without a file,
+        // which another attempt cannot change. Not retried on every restart.
+        [Test]
+        public void a_pack_parked_by_kept_siblings_alone_stays_parked_though_a_file_landed()
+        {
+            var trackedDownload = TrackParkedPack(
+                true,
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series v02 (2015) (Digital) (group).cbz", SiblingKept));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_pack_parked_by_a_sibling_of_the_same_size_and_another_turned_away_file_stays_parked()
+        {
+            var trackedDownload = TrackParkedPack(
+                true,
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SameSize),
+                Message("Sample Series Special Edition (2026) (Digital).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_pack_parked_by_loose_chapters_beside_a_sibling_of_the_same_size_gets_one_more_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SameSize),
+                Message("Sample Series 141 (2025) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+        }
+
+        [Test]
+        public void a_parked_pack_with_another_turned_away_file_stays_parked()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series 141 (2025) (Digital) (group).cbz", VolumeRejection),
+                Message("Sample Series Special Edition (2026) (Digital).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // "Sample Series 004" may be Vol. 4 itself: a number a volume of the series could carry is no loose chapter.
+        [Test]
+        public void a_bare_number_inside_the_catalogue_earns_no_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series 004 (2017) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Final review (2026-12-08): the pack's own range reaches past the catalogue ("v01-08" for a series whose
+        // catalogue ends at Vol. 5), so "Sample Series 006" may be Vol. 6. The import judges it a failed file,
+        // not a loose chapter, and a retry would only park the pack again -- after every restart.
+        [Test]
+        public void a_bare_number_inside_the_packs_own_range_earns_no_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                "Sample Series v01-08 + 141-150 (2014-2025) (Digital) (group)",
+                false,
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series 006 (2019) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Final review (2026-12-09): a bare range in the grabbed title ("001-008" where the catalogue ends at
+        // Vol. 5) may be volumes as well, so "Sample Series 006" is a failed file there too, and never retried.
+        [Test]
+        public void a_bare_number_inside_a_bare_titles_own_range_earns_no_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                "Sample Series 001-008 (2014-2019) (Digital) (group)",
+                false,
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", SiblingKept),
+                Message("Sample Series 006 (2019) (Digital) (group).cbz", VolumeRejection));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        [Test]
+        public void a_download_parked_only_by_already_imported_files_still_gets_its_import_attempt()
+        {
+            var trackedDownload = TrackParkedPack(
+                Message("Sample Series v01 (2014) (Digital) (group).cbz", AlreadyImported),
+                Message("Sample Series v02 (2015) (Digital) (group).cbz", AlreadyImported));
+
+            trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+        }
+
+        // The client's title bounds a mapping inherited from the grab ("Series - Volumes 1 to 20" against a
+        // whole-series fan-out). A volume the grab's own title mapped from its loose chapters lies past that
+        // range by construction, and must stay mapped: it is what the pack was grabbed for.
+        [Test]
+        public void a_volume_the_grab_mapped_from_its_loose_chapters_survives_the_client_titles_range()
+        {
+            GivenLoosePackGrab(LoosePackGrab, 1, 2, 3, 4);
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var trackedDownload = Subject.TrackDownload(client, LightNovelItem(LoosePackGrab));
+
+            trackedDownload.RemoteBook.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3, 4);
+        }
+
+        [Test]
+        public void a_whole_series_mapping_is_bounded_by_the_client_titles_range_as_before()
+        {
+            GivenLoosePackGrab("Sample Series (Digital) (group)", 1, 2, 3, 4, 5);
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var trackedDownload = Subject.TrackDownload(client, LightNovelItem(LoosePackGrab));
+
+            trackedDownload.RemoteBook.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3);
+        }
+
+        // A bounded grab without loose chapters maps nothing past its range; a book past the client's range
+        // there is over-expansion, and is dropped as before.
+        [Test]
+        public void a_grab_without_loose_chapters_is_bounded_by_the_client_titles_range_as_before()
+        {
+            GivenLoosePackGrab("Sample Series v01-04 (2014-2025) (Digital) (group)", 1, 2, 3, 4);
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var trackedDownload = Subject.TrackDownload(client, LightNovelItem("Sample Series v01-03 (2014-2025) (Digital) (group)"));
+
+            trackedDownload.RemoteBook.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3);
         }
     }
 }

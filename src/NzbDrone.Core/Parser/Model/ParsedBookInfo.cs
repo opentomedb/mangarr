@@ -26,6 +26,12 @@ namespace NzbDrone.Core.Parser.Model
         // ("Series c001-073 (Digital)"); null for every other release.
         public ChapterRange ChapterRange { get; set; }
 
+        // Loose chapters in a pack (2026-12-08): the chapters a volume pack's title announces after its
+        // volume range ("Series v01-33 + 141-150 (Digital)" = 141-150); null for every other release. The
+        // release stays a volume pack -- ChapterRange is null -- and maps to the missing volumes these
+        // chapters complete as well (ParsingService.GetBooks).
+        public ChapterRange PackChapters { get; set; }
+
         public string ReleaseGroup { get; set; }
         public string ReleaseHash { get; set; }
         public string ReleaseVersion { get; set; }

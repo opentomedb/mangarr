@@ -20,6 +20,7 @@ using NzbDrone.Core.Books;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Http;
+using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MetadataSource.Goodreads;
@@ -216,6 +217,10 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         // leaves that name out, so when the stored name is kept (ResolveDisplayName) the provider's title -- AniList's
         // English one, the name releases carry -- was an alias nowhere. It leads the list unless it is the kept
         // name or already there (compared as the parser compares names).
+        // Search spellings (2026-12-04, spec goal 1a): ...and by words (TitleMatcher.WordKey) -- "Wedlock Toxin"
+        // keys like "Wedlocktoxin" for the parser but is the spelling an indexer's word search needs, so it is
+        // left out only when both keys were already there. Fix round 1: never when it is the kept name without its
+        // parenthetical ("Re:Dawn" for "Re:Dawn (Short story collections)") -- that is the main line's name.
         public static List<string> AliasesWithProviderName(List<string> aliases, string providerName, string keptName)
         {
             var result = aliases ?? new List<string>();
@@ -226,13 +231,35 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
 
             var clean = providerName.CleanAuthorName();
+            var words = TitleMatcher.WordKey(providerName);
+            var names = new[] { keptName }.Concat(result).ToList();
+            var baseKey = MangaSeriesMetadataProvider.StrippedNameKey(keptName);
 
-            if (clean == keptName.CleanAuthorName() || result.Any(a => a.CleanAuthorName() == clean))
+            if ((baseKey.Length > 0 && clean == baseKey) ||
+                (names.Any(n => n.CleanAuthorName() == clean) && names.Any(n => TitleMatcher.WordKey(n) == words)))
             {
                 return result;
             }
 
             return new[] { providerName.Trim() }.Concat(result).ToList();
+        }
+
+        // Search spellings (2026-12-04, spec goal 1c): the provider's name is offered as an alias when AniList matched
+        // this pass OR the entry is bound to a catalogue line -- the name is then the line's ("Re:Dawn (Short Story
+        // Collection)" for an entry stored as "...(Short story collections)"), and a light novel's line seldom has an
+        // AniList match. An entry bound to neither gets none: its provider name is the de-slugged id echoed back.
+        // Fix round 1: English lines only -- an edition line's display name may be native script or the edition's
+        // own title, so an edition-bound entry keeps the AniList-match rule.
+        // Search spellings final fix (2026-12-04): the line's name with no AniList match is left out when its words are
+        // all in the kept name -- the parent line's name ("Blade Arc Online" for "...: Girls' Ops"), as for catalogue rows.
+        public static List<string> SeriesAliases(MangaSeriesMetadata series, string keptName)
+        {
+            var englishLine = series.TomeLineId.IsNotNullOrWhiteSpace() && EditionLanguages.IsEnglish(series.EditionLanguage);
+            var addsWords = series.DisplayName.IsNotNullOrWhiteSpace() && keptName.IsNotNullOrWhiteSpace() &&
+                            !AuthorSearchCriteria.AddsNoWordsTo(series.DisplayName, keptName);
+            var bound = series.MatchedVia != null || (englishLine && addsWords);
+
+            return AliasesWithProviderName(series.AltTitles, bound ? series.DisplayName : null, keptName);
         }
 
         // Preferred Edition (2026-09-24, spec §1/§4): which edition this resolve is for. An existing series
@@ -479,7 +506,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 Overview = stored?.Overview ?? KeptOnDisplayMiss(series, existing?.Metadata?.Value?.Overview) ?? series.Overview,
                 Status = stored?.Status ?? series.Status,
                 TotalVolumes = stored?.TotalVolumes ?? series.OriginTotal,
-                Aliases = stored?.Aliases?.Any() == true ? stored.Aliases : AliasesWithProviderName(series.AltTitles, series.MatchedVia == null ? null : series.DisplayName, displayName),
+                Aliases = stored?.Aliases?.Any() == true ? stored.Aliases : SeriesAliases(series, displayName),
                 Ratings = seriesRating.JsonClone(),
                 ParentName = series.ParentName,
                 ParentForeignAuthorId = series.ParentName.IsNullOrWhiteSpace() ? null : ForeignAuthorIdFor(series.ParentName, library),

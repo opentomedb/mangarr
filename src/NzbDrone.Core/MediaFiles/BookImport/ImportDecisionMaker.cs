@@ -50,6 +50,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport
 
     public class ImportDecisionMaker : IMakeImportDecision
     {
+        private const string NoSimilarVolumeTemplate = "Couldn't find similar volume for {0}";
+
         private readonly IEnumerable<IImportDecisionEngineSpecification<LocalBook>> _trackSpecifications;
         private readonly IEnumerable<IImportDecisionEngineSpecification<LocalEdition>> _bookSpecifications;
         private readonly IMediaFileService _mediaFileService;
@@ -256,13 +258,19 @@ namespace NzbDrone.Core.MediaFiles.BookImport
             }
         }
 
+        // Search spellings (2026-12-04): CompletedDownloadService reads this rejection (a file past the catalogue).
+        public static bool IsNoSimilarVolumeRejection(string message)
+        {
+            return message != null && message.StartsWith("Couldn't find similar volume", StringComparison.OrdinalIgnoreCase);
+        }
+
         private ImportDecision<LocalEdition> GetDecision(LocalEdition localEdition, DownloadClientItem downloadClientItem)
         {
             ImportDecision<LocalEdition> decision = null;
 
             if (localEdition.Edition == null)
             {
-                decision = new ImportDecision<LocalEdition>(localEdition, new Rejection(new ServerText("Couldn't find similar volume for {0}", localEdition)));
+                decision = new ImportDecision<LocalEdition>(localEdition, new Rejection(new ServerText(NoSimilarVolumeTemplate, localEdition)));
             }
             else
             {

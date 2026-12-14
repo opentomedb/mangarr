@@ -37,6 +37,40 @@ namespace NzbDrone.Core.MetadataSource.Manga
             return sb.ToString();
         }
 
+        // Search spellings (2026-12-04): Normalize's key with the word breaks kept -- every run of other
+        // characters is one space ("Wedlock-Toxin!" -> "wedlock toxin"). An indexer's free-text search
+        // matches words, so "Wedlock Toxin" is a different spelling from "Wedlocktoxin" while "No. 8" and
+        // "No 8" are the same one.
+        public static string WordKey(string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return string.Empty;
+            }
+
+            var sb = new StringBuilder(title.Length);
+            var gap = false;
+
+            foreach (var c in TitleFold.Fold(title).ToLowerInvariant())
+            {
+                if (!IsKeyChar(c))
+                {
+                    gap = true;
+                    continue;
+                }
+
+                if (gap && sb.Length > 0)
+                {
+                    sb.Append(' ');
+                }
+
+                sb.Append(c);
+                gap = false;
+            }
+
+            return sb.ToString();
+        }
+
         // Python's isalnum (OpenTome's key()): letters, decimal digits, and the numeric letters /
         // other numbers the fold left as they were -- a No / Nl character with no NFKC form, e.g.
         // the ideographic zero 〇 (U+3007).

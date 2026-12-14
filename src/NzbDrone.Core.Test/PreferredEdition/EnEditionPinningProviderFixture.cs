@@ -129,7 +129,9 @@ namespace NzbDrone.Core.Test.PreferredEdition
             Mocker.GetMock<IEditionResolver>().VerifyNoOtherCalls();
             Mocker.GetMock<IGcdMetadataService>().Verify(s => s.FindSeriesByTomeId(It.IsAny<string>()), Times.Never());
             Mocker.GetMock<IGcdMetadataService>().Verify(s => s.GetWorkLines(It.IsAny<string>()), Times.Never());
-            Mocker.GetMock<IGcdMetadataService>().Verify(s => s.GetAliasRows(It.IsAny<int>()), Times.Never());
+
+            // Search spellings (2026-12-04, spec goal 1b): it reads its own English line's alias rows (10, 20), no other line's.
+            Mocker.GetMock<IGcdMetadataService>().Verify(s => s.GetAliasRows(It.Is<int>(id => id != 10 && id != 20)), Times.Never());
             Mocker.GetMock<IGcdMetadataService>().Verify(s => s.FindSeriesByTitle(It.IsAny<string>(), It.IsAny<LibraryType>(), It.IsAny<IReadOnlyList<string>>()), Times.Never());
             Mocker.GetMock<IGcdMetadataService>().Verify(s => s.Markets(), Times.Never());
 

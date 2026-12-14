@@ -154,6 +154,60 @@ namespace NzbDrone.Core.Test.ParserTests
             ChapterReleaseParser.ParseFile(fileName, "en").Should().BeNull();
         }
 
+        // Chapter files that carry the chapter's own title (2026-12-09): the title may open with a number
+        // ("c154 - 12 Days Later"). A dash set off by spaces, a number below the chapter's own, then words is a
+        // title, not a range end -- read as one, the file held several chapters and was left out, and its volume
+        // was never built.
+        [TestCase("Sample Series c154 - 12 Days Later (2024) (Digital) (group).cbz", 154)]
+        [TestCase("Sample Series c154 - 12-Day War (2024) (Digital) (group).cbz", 154)]
+        [TestCase("Sample Series c112 - 100 Days Later (2024) (Digital) (group).cbz", 112)]
+        [TestCase("Sample Series c012.5 - 3 Wishes (2024) (Digital) (group).cbz", 12.5)]
+        [TestCase("Sample Series c012 - 1,000 Years (2024) (Digital) (group).cbz", 12)]
+        [TestCase("Sample Series c112 - 100% Effort (2024) (Digital) (group).cbz", 112)]
+        [TestCase("Sample Series c050 - 9:15 PM (2024) (Digital) (group).cbz", 50)]
+        [TestCase("Sample.Series.c154.-.12.Days.Later.(2024).(Digital).(group).cbz", 154)]
+        public void chapter_file_whose_title_opens_with_a_number_is_that_one_chapter(string fileName, double expected)
+        {
+            ChapterReleaseParser.ParseFile(fileName, "en").Should().Be(expected);
+        }
+
+        // A range stays a range: written tight whatever follows it, set off by spaces with only tags after it, or
+        // with the chapter token repeated. A lone number after a spaced dash says too little to be a title.
+        [TestCase("Series c001-006 Extras (Digital).cbz")]
+        [TestCase("Series c001 - 006 (Digital).cbz")]
+        [TestCase("Series c001 - c006 Extras (Digital).cbz")]
+        [TestCase("Series c154 - 12 (2024) (Digital).cbz")]
+        [TestCase("Series c154 - 12.cbz")]
+        [TestCase("Series c154 - 12 2024 (Digital).cbz")]
+        public void ranged_file_is_not_one_chapter_whatever_follows_it(string fileName)
+        {
+            ChapterReleaseParser.ParseFile(fileName, "en").Should().BeNull();
+        }
+
+        // Final review (2026-12-09): a range never runs backwards, so only a number BELOW the chapter's own is
+        // surely no range end. One above it may be one ("c001 - 006 Extras" is six chapters, whatever word
+        // follows), and the file stays a ranged one: left out, never stitched in as its first chapter.
+        [TestCase("Series c001 - 006 Extras (Digital).cbz")]
+        [TestCase("Series c010 - 011 The Duel (2024) (Digital) (group).cbz")]
+        [TestCase("Series_c001_-_006_Omake.cbz")]
+        [TestCase("Series c120 - 125 END.cbz")]
+        [TestCase("Sample Series c012 - 100 Days Later (2024) (Digital) (group).cbz")]
+        public void a_number_above_the_chapters_own_may_be_a_range_end_whatever_follows_it(string fileName)
+        {
+            ChapterReleaseParser.ParseFile(fileName, "en").Should().BeNull();
+        }
+
+        // ... and where a market puts its chapter word after the number ("第12 - 15話"), the number is the
+        // token's own, in either order: never a title's.
+        [TestCase("シリーズ 第12 - 15話 (Digital).cbz", "ja")]
+        [TestCase("シリーズ 第15 - 12話 (Digital).cbz", "ja")]
+        [TestCase("系列 第12 - 15话.cbz", "zh")]
+        [TestCase("시리즈 12 - 15화.cbz", "ko")]
+        public void a_spaced_range_of_another_market_stays_a_range(string fileName, string language)
+        {
+            ChapterReleaseParser.ParseFile(fileName, language).Should().BeNull();
+        }
+
         // The batch bridge must not swallow a chapter release as a 1-9999 whole-series pack.
         [Test]
         public void chapter_release_searched_for_its_series_is_a_chapter_range_not_a_batch()
@@ -167,6 +221,71 @@ namespace NzbDrone.Core.Test.ParserTests
             result.ChapterRange.End.Should().Be(73);
             result.VolumeStart.Should().BeNull();
             result.VolumeEnd.Should().BeNull();
+            result.VolumeNumber.Should().BeNull();
+            result.Quality.Quality.Should().Be(Quality.CbzChapters);
+        }
+
+        // Bare chapter ranges (2026-12-09): the groups that rip official chapters name a whole-series or
+        // ranged chapter batch with a bare range ("Series 001-166 (2022-2024) (Digital) (group) [Completed]"),
+        // while its files carry the token ("Series c131 ..."). The title reads as one of the series' names,
+        // one range and only tags, and says so (Bare): a bare range may as well be volumes, which is the
+        // caller's to rule out.
+        [TestCase("Weddingvenom 001-073 (2021-2023) (Digital) (empyrealarrow)", "Weddingvenom", 1, 73)]
+        [TestCase("Weddingvenom 074-081 (2024) (Digital) (empyrealarrow) [Completed]", "Weddingvenom", 74, 81)]
+        [TestCase("【HOSHI NO UTA】 001-166 (2022-2024) (Digital) (Oak) [Completed]", "[Hoshi no Uta]", 1, 166)]
+        public void bare_range_after_the_series_name_is_a_bare_chapter_range(string title, string series, double start, double end)
+        {
+            var range = ChapterReleaseParser.ParseTitle(title, series, NoAliases, "en");
+
+            range.Should().NotBeNull();
+            range.Start.Should().Be(start);
+            range.End.Should().Be(end);
+            range.Bare.Should().BeTrue();
+            range.IsDigital.Should().BeTrue();
+            range.IsScanlation.Should().BeFalse();
+        }
+
+        [Test]
+        public void a_tokened_range_is_not_bare()
+        {
+            ChapterReleaseParser.ParseTitle("Weddingvenom c001-073 (Digital) (empyrealarrow)", "Weddingvenom", NoAliases, "en")
+                .Bare.Should().BeFalse();
+        }
+
+        // Another word, another series, one number, years, a reversed range, or any volume token: not one. Nor
+        // a range of one or two digits (final review): that is how a volume pack is named bare ("Series 01-20"),
+        // while the chapter rippers pad to three ("001-130 as v01-13").
+        [TestCase("Weddingvenom 001-073 Side Stories (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom Gaiden 001-073 (Digital)", "Weddingvenom")]
+        [TestCase("Other Series 001-073 (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom 073 (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom 2021-2023 (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom 073-001 (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom 001-042 as v01-v05 (Digital-Compilation) (group)", "Weddingvenom")]
+        [TestCase("Weddingvenom v01-08 + 072-081 (2021-2026) (Digital) (group)", "Weddingvenom")]
+        [TestCase("Weddingvenom 001-073 (v01-v09) (Digital)", "Weddingvenom")]
+        [TestCase("Weddingvenom 01-81 (2021-2026) (Digital) (group)", "Weddingvenom")]
+        [TestCase("Weddingvenom 1-81 (2021-2026) (Digital) (group)", "Weddingvenom")]
+        public void not_a_bare_chapter_range(string title, string series)
+        {
+            ChapterReleaseParser.ParseTitle(title, series, NoAliases, "en").Should().BeNull();
+        }
+
+        [Test]
+        public void bare_range_batch_searched_for_its_series_is_a_bare_chapter_range()
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
+                "【HOSHI NO UTA】 001-166 (2022-2024) (Digital) (Oak) [Completed]",
+                new Author { Name = "[Hoshi no Uta]" },
+                new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("[Hoshi no Uta]");
+            result.ChapterRange.Should().NotBeNull();
+            result.ChapterRange.Start.Should().Be(1);
+            result.ChapterRange.End.Should().Be(166);
+            result.ChapterRange.Bare.Should().BeTrue();
+            result.VolumeStart.Should().BeNull();
             result.VolumeNumber.Should().BeNull();
             result.Quality.Quality.Should().Be(Quality.CbzChapters);
         }
@@ -243,6 +362,115 @@ namespace NzbDrone.Core.Test.ParserTests
         public void a_plain_cbz_stays_cbz()
         {
             QualityParser.ParseQuality("Weddingvenom v01 (Digital) (empyrealarrow).cbz").Quality.Should().Be(Quality.CBZ);
+        }
+
+        // Loose chapters in a pack (2026-12-08): the release groups name a loose chapter with a bare number
+        // right after the series' name ("Series 141 (2025) (Digital) (group).cbz"). The parser only reads the
+        // number; whether it can be a chapter of the series is the caller's question.
+        [TestCase("Sample Series 141 (2025) (Digital) (group).cbz", "Sample Series", 141)]
+        [TestCase("Sample Series 082 (2025) (Digital) (group).cbz", "Sample Series", 82)]
+        [TestCase("Sample Series - Night Reign 146 (2025) (Digital) (group).cbz", "Sample Series: Night Reign", 146)]
+        [TestCase("Sample Series 073.5 (2025) (Digital).cbz", "Sample Series", 73.5)]
+        [TestCase("[group] Sample Series 141 [Digital].cbz", "Sample Series", 141)]
+        [TestCase("Sample_Series_141_(2025)_(Digital).cbz", "Sample Series", 141)]
+        [TestCase("Sample.Series.141.(2025).(Digital).(group).cbz", "Sample Series", 141)]
+        [TestCase("Golem No. 8 012 (2021) (Digital).cbz", "Golem No. 8", 12)]
+        public void bare_numbered_file_parses_its_number(string fileName, string series, double expected)
+        {
+            ChapterReleaseParser.ParseBareFile(fileName, series, NoAliases).Should().Be(expected);
+        }
+
+        [Test]
+        public void bare_numbered_file_is_read_under_an_alias_too()
+        {
+            ChapterReleaseParser.ParseBareFile("Sanpuru Shirizu 141 (2025) (Digital).cbz", "Sample Series", new[] { "Sanpuru Shirizu" }).Should().Be(141);
+            ChapterReleaseParser.ParseBareFile("Sanpuru Shirizu - Sample Series 141 (2025) (Digital).cbz", "Sample Series", new[] { "Sanpuru Shirizu" }).Should().Be(141);
+        }
+
+        [TestCase("Sample Series v33 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series c141 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series Chapter 141 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series Special Edition (2026) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 141 Extra (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series Extra 141 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Other Series 141 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 141-150 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 141 142 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Golem No. 8 (2021) (Digital).cbz", "Golem No. 8")]
+        [TestCase("141 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series １４１ (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 10th (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 12345 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("Sample Series 141 v2 (2025) (Digital).cbz", "Sample Series")]
+        [TestCase("", "Sample Series")]
+        public void not_a_bare_numbered_file(string fileName, string series)
+        {
+            ChapterReleaseParser.ParseBareFile(fileName, series, NoAliases).Should().BeNull();
+        }
+
+        // A pack's title says which loose chapters ride along, right after its volume range.
+        [TestCase("Sample Series v01-33 + 141-150 (2014-2025) (Digital) (group)", 141, 150)]
+        [TestCase("Sanpuru Shirizu / Sample Series v01-14,082-095 (2019-2026) (Digital) (group)", 82, 95)]
+        [TestCase("Sample Series v01-22,095-107 (2014-2021) (Digital) (group-repack+other)", 95, 107)]
+        [TestCase("Sample.Series.v01-14.+.082-095.(2019-2026).(Digital).(group)", 82, 95)]
+        [TestCase("Sample Series v01-v14 + 082 (2026) (Digital)", 82, 82)]
+        [TestCase("Sample Series Vol. 1-14 + c082-c095 (Digital)", 82, 95)]
+        [TestCase("Sample Series v01-14 & Ch. 82-95 (Digital)", 82, 95)]
+        [TestCase("Sample Series v01-14 + 082-095.5 (Digital)", 82, 95.5)]
+        public void pack_title_parses_the_loose_chapters_it_announces(string title, double start, double end)
+        {
+            var range = ChapterReleaseParser.ParsePackChapters(title);
+
+            range.Should().NotBeNull();
+            range.Start.Should().Be(start);
+            range.End.Should().Be(end);
+            range.IsDigital.Should().BeTrue();
+            range.IsScanlation.Should().BeFalse();
+        }
+
+        [Test]
+        public void pack_title_in_words_parses_the_loose_chapters_it_announces()
+        {
+            var range = ChapterReleaseParser.ParsePackChapters("Sample Series - Volumes 1 to 25 and Chapters 114 to 123");
+
+            range.Start.Should().Be(114);
+            range.End.Should().Be(123);
+            range.IsDigital.Should().BeFalse();
+        }
+
+        [TestCase("Sample Series v01-33 (2014-2025) (Digital) (group)")]
+        [TestCase("Sample Series v33 + 141-150 (2025) (Digital) (group)")]
+        [TestCase("Sample Series 141-150 (2025) (Digital) (group)")]
+        [TestCase("Sample Series v01-33 (2014-2025) + 141-150 (Digital)")]
+        [TestCase("Sample Series v01-33 + 150-141 (Digital)")]
+        [TestCase("Sample Series v01-33 + extras (Digital)")]
+        [TestCase("Sample Series v01-33 + １４１ (Digital)")]
+        [TestCase("Sample Series v01-33 + 141st Anniversary Book (Digital)")]
+        [TestCase("")]
+        [TestCase(null)]
+        public void pack_title_without_announced_chapters(string title)
+        {
+            ChapterReleaseParser.ParsePackChapters(title).Should().BeNull();
+        }
+
+        [Test]
+        public void pack_chapters_carry_the_titles_scan_and_digital_markers()
+        {
+            ChapterReleaseParser.ParsePackChapters("Sample Series v01-05 + 043-058 (Digital) (scans)").IsScanlation.Should().BeTrue();
+            ChapterReleaseParser.ParsePackChapters("Sample Series c001-042 as v01-v05 + c043-058 (Digital-Compilation) (group)").IsDigital.Should().BeFalse();
+        }
+
+        [TestCase("Sample Series v01-33 + 141-150 (2014-2025) (Digital) (group)", true)]
+        [TestCase("Sample Series (Digital) (group)", true)]
+        [TestCase("Sample Series v01-33 (2014-2025) (group)", false)]
+        [TestCase("Sample Series v01-33 (Digital) (group scans)", false)]
+        [TestCase("Sample Series v01-13 (Digital-Compilation) (group)", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        public void official_means_digital_and_no_scan_marker(string title, bool expected)
+        {
+            ChapterReleaseParser.IsOfficial(title).Should().Be(expected);
         }
     }
 }

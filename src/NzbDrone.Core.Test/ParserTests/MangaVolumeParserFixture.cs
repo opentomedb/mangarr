@@ -222,15 +222,43 @@ namespace NzbDrone.Core.Test.ParserTests
             MangaVolumeParser.ExpandDualTitles(series).Should().Equal(series);
         }
 
+        // Final review (2026-12-09): the contents of a leading bracket are a series candidate only when no name
+        // stands before the volume ("[Hoshi No Uta] v13": the bracket IS the series). Where one does, the
+        // bracket is a tag, or the lead of another work's name ("[Hoshi No Uta] Encore v02"), and is not offered.
         [Test]
-        public void should_offer_leading_bracket_contents_as_last_series_candidate()
+        public void should_offer_leading_bracket_contents_only_when_no_name_stands_before_the_volume()
         {
-            var candidates = MangaVolumeParser.GetSeriesCandidates("[Manga] Kyoto Wraith v01 (2015)");
-            candidates.First().Should().Be("Kyoto Wraith");
-            candidates.Last().Should().Be("Manga");
+            MangaVolumeParser.GetSeriesCandidates("[Manga] Kyoto Wraith v01 (2015)")
+                .Should().Equal("Kyoto Wraith");
+
+            MangaVolumeParser.GetSeriesCandidates("[Hoshi No Uta] Encore v02 (2026) (Digital) (ShelfLife)")
+                .Should().Equal("Encore");
 
             MangaVolumeParser.GetSeriesCandidates("[Hoshi No Uta] v13 (2026) (Digital) (ShelfLife)")
                 .Should().Equal("Hoshi No Uta");
+
+            // A tag before the volume is no name: the bracket is still offered, last.
+            MangaVolumeParser.GetSeriesCandidates("[Hoshi No Uta] - (2026) v13 (Digital) (ShelfLife)")
+                .Last().Should().Be("Hoshi No Uta");
+        }
+
+        // The same for a tokenless batch: the bracket is the series only when the tags leave no other name.
+        [Test]
+        public void should_offer_leading_bracket_contents_of_a_batch_only_when_the_title_names_nothing_else()
+        {
+            MangaVolumeParser.GetBatchSeriesCandidates("[Hoshi No Uta] Encore (2020-2026) (Digital) (ShelfLife)")
+                .Should().Equal("Encore");
+
+            MangaVolumeParser.GetBatchSeriesCandidates("[Hoshi No Uta] (2020-2026) (Digital) (ShelfLife)")
+                .Should().Equal("Hoshi No Uta");
+        }
+
+        // The dotted usenet spelling of the same name: the bracketed series is still the last candidate.
+        [Test]
+        public void should_offer_dotted_leading_bracket_contents_as_last_series_candidate()
+        {
+            MangaVolumeParser.GetSeriesCandidates("[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost")
+                .Last().Should().Be("Hoshi No Uta");
         }
 
         [Test]

@@ -10,6 +10,11 @@ namespace NzbDrone.Core.Parser.Model
         public bool IsDigital { get; set; }
         public bool IsScanlation { get; set; }
 
+        // Bare chapter ranges (2026-12-09): read from a range with no chapter token ("Series 001-166
+        // (Digital)"). Such a range may as well be volumes; ParsingService.GetBooks keeps it only where
+        // it cannot be.
+        public bool Bare { get; set; }
+
         public override string ToString()
         {
             return Start == End

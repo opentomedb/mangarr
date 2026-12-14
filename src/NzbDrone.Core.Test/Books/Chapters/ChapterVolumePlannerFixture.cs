@@ -4,6 +4,8 @@ using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Chapters;
+using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.BookTests.Chapters
@@ -359,6 +361,142 @@ namespace NzbDrone.Core.Test.BookTests.Chapters
             };
 
             ChapterVolumePlanner.TrustedSpans(books, MediaType.Archive).Should().BeEmpty();
+        }
+
+        // Loose chapters in a pack (2026-12-08): a file is one loose chapter of the series when its name says so
+        // with a chapter token, or -- the release groups' own naming -- with a bare number right after the
+        // series' name that no volume of the series can carry (above its highest catalogue volume).
+        private static Author SampleSeries(params string[] aliases)
+        {
+            return new Author { Metadata = new AuthorMetadata { Name = "Sample Series", ForeignAuthorId = "sample-series", Aliases = aliases.ToList() } };
+        }
+
+        [TestCase("Sample Series 141 (2025) (Digital) (group).cbz", 35, 141)]
+        [TestCase("Sample Series 036 (2025) (Digital) (group).cbz", 35, 36)]
+        [TestCase("Sample Series c012 (2020) (Digital).cbz", 35, 12)]
+        [TestCase("Sample Series Chapter 12 (2020) (Digital).cbz", 0, 12)]
+        public void a_loose_chapter_file_names_its_chapter(string fileName, double highestVolume, double expected)
+        {
+            ChapterVolumePlanner.LooseChapterOf(fileName, SampleSeries(), highestVolume).Should().Be(expected);
+            ChapterVolumePlanner.IsLooseChapterFile(fileName, SampleSeries(), highestVolume).Should().BeTrue();
+        }
+
+        // A number a volume of the series could carry is never read as a chapter: "Series 012" may be Vol. 12.
+        [TestCase("Sample Series 035 (2025) (Digital) (group).cbz", 35)]
+        [TestCase("Sample Series 012 (2020) (Digital) (group).cbz", 35)]
+        [TestCase("Sample Series 141 (2025) (Digital) (group).cbz", 0)]
+        [TestCase("Sample Series v33 (2025) (Digital) (group).cbz", 35)]
+        [TestCase("Other Series 141 (2025) (Digital) (group).cbz", 35)]
+        [TestCase("Sample Series Special Edition (2026) (Digital).cbz", 35)]
+        public void a_file_that_is_no_loose_chapter(string fileName, double highestVolume)
+        {
+            ChapterVolumePlanner.LooseChapterOf(fileName, SampleSeries(), highestVolume).Should().BeNull();
+            ChapterVolumePlanner.IsLooseChapterFile(fileName, SampleSeries(), highestVolume).Should().BeFalse();
+        }
+
+        [Test]
+        public void a_bare_number_is_read_under_an_alias_and_the_anchor_name()
+        {
+            var author = SampleSeries("Sanpuru Shirizu");
+            author.Metadata.Value.AnchorName = "Sample Series: The Start";
+
+            ChapterVolumePlanner.LooseChapterOf("Sanpuru Shirizu 141 (2025) (Digital).cbz", author, 35).Should().Be(141);
+            ChapterVolumePlanner.LooseChapterOf("Sample Series - The Start 141 (2025) (Digital).cbz", author, 35).Should().Be(141);
+        }
+
+        // "#12" and the like: a chapter-patterned name the builder cannot number is still a loose chapter file.
+        [Test]
+        public void a_chapter_patterned_file_without_a_readable_number_is_still_a_loose_chapter_file()
+        {
+            ChapterVolumePlanner.LooseChapterOf("Sample Series #12.cbz", SampleSeries(), 35).Should().BeNull();
+            ChapterVolumePlanner.IsLooseChapterFile("Sample Series #12.cbz", SampleSeries(), 35).Should().BeTrue();
+        }
+
+        [Test]
+        public void no_series_means_no_bare_reading()
+        {
+            ChapterVolumePlanner.LooseChapterOf("Sample Series 141 (2025) (Digital).cbz", null, 35).Should().BeNull();
+            ChapterVolumePlanner.LooseChapterOf("Sample Series c141 (2025) (Digital).cbz", null, 35).Should().Be(141);
+        }
+
+        // Final review (2026-12-08): a bare number is a chapter only where it cannot be a volume, and a title of
+        // the download may name volumes the catalogue does not hold yet ("v01-40" where the catalogue ends at
+        // Vol. 35). A catalogue with no numbered volume says nothing, whatever the titles say.
+        [TestCase(35, "Sample Series v01-33 + 141-150 (2014-2025) (Digital) (group)", "Sample Series (Digital) (group)", 35)]
+        [TestCase(35, "Sample Series v01-40 (2014-2026) (Digital) (group)", null, 40)]
+        [TestCase(35, "Sample Series (Digital) (group)", "Sample Series - Volumes 1 to 38", 38)]
+        [TestCase(35, "Sample Series v36 (2026) (Digital) (group)", "", 36)]
+        [TestCase(35, null, null, 35)]
+        [TestCase(0, "Sample Series v01-40 (2014-2026) (Digital) (group)", null, 0)]
+        public void a_bare_number_must_exceed_the_last_volume_the_catalogue_or_a_title_names(double catalogue, string grabbed, string client, double expected)
+        {
+            ChapterVolumePlanner.BareNumberFloor(catalogue, SampleSeries(), grabbed, client).Should().Be(expected);
+        }
+
+        [Test]
+        public void the_floor_needs_no_title()
+        {
+            ChapterVolumePlanner.BareNumberFloor(35, SampleSeries()).Should().Be(35);
+            ChapterVolumePlanner.BareNumberFloor(35, SampleSeries(), null).Should().Be(35);
+        }
+
+        // Final review (2026-12-09): so may a bare range a title gives after the series' name. "001-015" where
+        // the catalogue ends at Vol. 10 may be fifteen volumes under bare numbers, and five of them are never
+        // stitched into one as five chapters. A range with a chapter token names chapters, and no volume; a
+        // range after another name is not this series'; a series that is not known reads nothing.
+        [TestCase(10, "Sample Series 001-015 (2021-2026) (Digital) (group)", null, 15)]
+        [TestCase(10, "Sample Series (Digital) (group)", "Sample Series 001-015 (2021-2026) (Digital) (group)", 15)]
+        [TestCase(10, "Sample Series 001-008 (2021-2026) (Digital) (group)", null, 10)]
+        [TestCase(10, "Sample Series c001-015 (2021-2026) (Digital) (group)", null, 10)]
+        [TestCase(10, "Other Work 001-015 (2021-2026) (Digital) (group)", null, 10)]
+        [TestCase(0, "Sample Series 001-015 (2021-2026) (Digital) (group)", null, 0)]
+        public void a_bare_number_must_exceed_a_bare_range_a_title_gives(double catalogue, string grabbed, string client, double expected)
+        {
+            ChapterVolumePlanner.BareNumberFloor(catalogue, SampleSeries(), grabbed, client).Should().Be(expected);
+        }
+
+        [Test]
+        public void the_floor_reads_no_bare_range_without_the_series()
+        {
+            ChapterVolumePlanner.BareNumberFloor(10, null, "Sample Series 001-015 (2021-2026) (Digital) (group)").Should().Be(10);
+        }
+
+        // Final review (2026-12-08): the volumes a pack maps from the loose chapters its title announces are the
+        // mapped ones past the title's own volume range; nothing else of a pack's mapping lies there.
+        private static ParsedBookInfo Titled(string title)
+        {
+            var info = new ParsedBookInfo();
+            MangaVolumeParser.ParseVolume(title, info);
+
+            return info;
+        }
+
+        private static List<Book> Volumes(params int[] numbers)
+        {
+            return numbers.Select(n => new Book { Id = n, VolumeNumber = n }).ToList();
+        }
+
+        [Test]
+        public void the_volumes_past_a_packs_range_are_mapped_from_its_loose_chapters()
+        {
+            ChapterVolumePlanner.MappedFromPackChapters(Titled("Sample Series v01-03 + 141-150 (2014-2025) (Digital) (group)"), Volumes(1, 2, 3, 4, 5))
+                .Select(b => b.VolumeNumber).Should().Equal(4, 5);
+        }
+
+        [TestCase("Sample Series v01-05 (2014-2025) (Digital) (group)")]
+        [TestCase("Sample Series v05 (2025) (Digital) (group)")]
+        [TestCase("Sample Series (Digital) (group)")]
+        [TestCase("Sample Series 141-150 (2025) (Digital) (group)")]
+        public void a_title_that_announces_no_loose_chapters_maps_nothing_from_them(string title)
+        {
+            ChapterVolumePlanner.MappedFromPackChapters(Titled(title), Volumes(1, 2, 3, 4, 5)).Should().BeEmpty();
+        }
+
+        [Test]
+        public void no_title_and_no_mapping_map_nothing_from_loose_chapters()
+        {
+            ChapterVolumePlanner.MappedFromPackChapters(null, Volumes(4, 5)).Should().BeEmpty();
+            ChapterVolumePlanner.MappedFromPackChapters(Titled("Sample Series v01-03 + 141-150 (Digital) (group)"), null).Should().BeEmpty();
         }
     }
 }

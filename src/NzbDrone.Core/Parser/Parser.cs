@@ -372,11 +372,6 @@ namespace NzbDrone.Core.Parser
 
                 var simpleTitle = SimpleTitleRegex.Replace(releaseTitle);
 
-                simpleTitle = WebsitePrefixRegex.Replace(simpleTitle);
-                simpleTitle = WebsitePostfixRegex.Replace(simpleTitle);
-
-                simpleTitle = CleanTorrentSuffixRegex.Replace(simpleTitle);
-
                 // Manga search bridge: scene releases like "Series vN (Year) (Group)" carry no
                 // author, and the fuzzy author/book match below can't bridge "v25" to the edition
                 // title "Vol. 25". When the release's own series (parsed from its title) matches
@@ -432,7 +427,26 @@ namespace NzbDrone.Core.Parser
                         AddKey(anchorName);
                         AddKey(MangaVolumeParser.StripParentheticals(anchorName));
                     }
+                }
 
+                // A series named in brackets and spelled with dots, as usenet does ("[Hoshi.No.Uta].v13.[2026].[Digital]"),
+                // reads as a bracketed website prefix ("[site.co.uk]") and went with it, leaving no series to match:
+                // "Unable to parse release" (2026-12-09). What the website rule would remove stays when it is one of
+                // this series' own names, so the cleaning runs here, once those names are known.
+                var withoutWebsitePrefix = WebsitePrefixRegex.Replace(simpleTitle);
+                var websitePrefix = simpleTitle.Substring(0, simpleTitle.Length - withoutWebsitePrefix.Length);
+
+                if (!IsAcceptedSeries(websitePrefix.Trim(' ', '-', '[', ']')))
+                {
+                    simpleTitle = withoutWebsitePrefix;
+                }
+
+                simpleTitle = WebsitePostfixRegex.Replace(simpleTitle);
+
+                simpleTitle = CleanTorrentSuffixRegex.Replace(simpleTitle);
+
+                if (editionSearch)
+                {
                     releaseTitle = EditionVolumeTokens.Rewrite(releaseTitle, editionLanguage, IsAcceptedSeries);
                     simpleTitle = EditionVolumeTokens.Rewrite(simpleTitle, editionLanguage, IsAcceptedSeries);
                 }

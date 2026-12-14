@@ -39,7 +39,8 @@ namespace NzbDrone.Core.MetadataSource.Gcd
         List<string> GetAliases(int gcdSeriesId);
 
         // Preferred Edition (2026-09-24). Every read is guarded: an artifact without the column or
-        // table answers null / empty, never throws -- the English path never calls these.
+        // table answers null / empty, never throws -- the English path never calls these, except
+        // GetAliasRows (Search spellings 2026-12-04: an English line's own alias rows).
 
         // The line with this OpenTome id, following id_redirect (entity release_line) for a retired id.
         // Null when neither.
@@ -536,13 +537,26 @@ namespace NzbDrone.Core.MetadataSource.Gcd
             public int Lines { get; set; }
         }
 
+        // OpenTome alias policy 2 (2026-12-01): a kind 'search' row is a normalize() form -- the key FindSeriesByTitle
+        // matches a folder name with, never a title -- so the alias list (the AniList retry's terms, the ISBN record
+        // check's names) leaves it out. An artifact without series_alias.kind reads as before.
         public List<string> GetAliases(int gcdSeriesId)
         {
-            return Query(conn => conn.Query<string>(
-                    "SELECT alias FROM series_alias WHERE gcd_series_id = @id ORDER BY rowid",
-                    new { id = gcdSeriesId })
-                .Where(a => a.IsNotNullOrWhiteSpace())
-                .ToList()) ?? new List<string>();
+            return Query(conn =>
+            {
+                try
+                {
+                    return conn.Query<string>(
+                        "SELECT alias FROM series_alias WHERE gcd_series_id = @id AND (kind IS NULL OR kind <> 'search') ORDER BY rowid",
+                        new { id = gcdSeriesId }).ToList();
+                }
+                catch (SQLiteException)
+                {
+                    return conn.Query<string>(
+                        "SELECT alias FROM series_alias WHERE gcd_series_id = @id ORDER BY rowid",
+                        new { id = gcdSeriesId }).ToList();
+                }
+            })?.Where(a => a.IsNotNullOrWhiteSpace()).ToList() ?? new List<string>();
         }
 
         public GcdSeries FindSeriesByTomeId(string tomeId)

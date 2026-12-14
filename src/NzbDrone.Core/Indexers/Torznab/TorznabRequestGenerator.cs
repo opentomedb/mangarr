@@ -10,6 +10,9 @@ namespace NzbDrone.Core.Indexers.Torznab
         {
         }
 
+        // Search spellings (2026-12-04): torrent indexers have no daily API allowance to spend.
+        protected override bool SendsSeriesAlias => true;
+
         protected override bool SupportsBookSearch
         {
             get

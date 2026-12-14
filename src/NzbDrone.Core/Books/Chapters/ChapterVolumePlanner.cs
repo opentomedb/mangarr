@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.Books.Chapters
 {
@@ -215,6 +218,115 @@ namespace NzbDrone.Core.Books.Chapters
                    author.Library == LibraryType.Manga &&
                    config.BuildVolumesFromChapters &&
                    author.BuildFromChapters;
+        }
+
+        // Loose chapters in a pack (2026-12-08): the release groups put the chapters of the newest, not yet
+        // collected volumes beside a pack's volume files, named with a bare number ("Sample Series 141 (2025)
+        // (Digital) (group).cbz"). A bare number may as well be a volume, so it is read as a chapter only
+        // where it cannot be one: above the series' highest catalogue volume number (0 = a catalogue with no
+        // numbered volume, which says nothing). A name with a chapter token is a chapter whatever its number.
+        // Null: not one loose chapter of this series, as far as its name says.
+        public static double? LooseChapterOf(string fileName, Author author, double highestVolume)
+        {
+            var name = Path.GetFileName(fileName);
+            var meta = author?.Metadata?.Value;
+            var tokened = ChapterReleaseParser.ParseFile(name, EditionLanguages.ReleaseLanguage(meta));
+
+            if (tokened.HasValue || meta == null || highestVolume <= 0)
+            {
+                return tokened;
+            }
+
+            var bare = ChapterReleaseParser.ParseBareFile(name, meta.Name, (meta.Aliases ?? new List<string>()).Append(meta.AnchorName));
+
+            return bare > highestVolume ? bare : null;
+        }
+
+        // A file a volume pack carries beside its volumes that can only be a loose chapter: chapter-patterned
+        // (MangaVolumeParser.IsChapterOnlyFile, "#12" and the like included), or a bare number as above.
+        public static bool IsLooseChapterFile(string fileName, Author author, double highestVolume)
+        {
+            return MangaVolumeParser.IsChapterOnlyFile(fileName) || LooseChapterOf(fileName, author, highestVolume).HasValue;
+        }
+
+        // Final review (2026-12-08): the volumes a pack maps from the loose chapters its title announces
+        // ("v01-33 + 141-150"). By construction (ParsingService.GetBooks) they are the mapped ones past the
+        // title's own volume range, and nothing else of a pack's mapping lies there. They are what such a
+        // pack builds instead of carries: the import owes them, and a release that carries one as a volume
+        // is the better copy of it.
+        public static List<Book> MappedFromPackChapters(ParsedBookInfo pack, IEnumerable<Book> mapped)
+        {
+            if (pack?.PackChapters == null || !pack.VolumeEnd.HasValue || mapped == null)
+            {
+                return new List<Book>();
+            }
+
+            return mapped.Where(b => b.VolumeNumber > pack.VolumeEnd.Value).ToList();
+        }
+
+        // Final review (2026-12-08): the number a bare-numbered file of a download must exceed to be read as a
+        // loose chapter (LooseChapterOf's highestVolume). The catalogue's highest volume, or -- higher -- the
+        // last volume a title of the download names: "v01-40" where the catalogue ends at Vol. 35 may carry
+        // Vols. 36-40 under bare numbers, and five volumes are never stitched into one as five chapters. A
+        // title without a volume token names none; a catalogue with no numbered volume (0) says nothing,
+        // whatever the titles say.
+        // Final review (2026-12-09): a bare range a title gives after one of the series' names ("001-015" where
+        // the catalogue ends at Vol. 10) may be volumes just as well, so its end counts too. One method for the
+        // import and for the download it parked, read again after a restart. A series that is not known reads
+        // no range.
+        public static double BareNumberFloor(double highestCatalogueVolume, Author author, params string[] titles)
+        {
+            if (highestCatalogueVolume <= 0)
+            {
+                return 0;
+            }
+
+            var floor = highestCatalogueVolume;
+            var meta = author?.Metadata?.Value;
+
+            foreach (var title in titles ?? Array.Empty<string>())
+            {
+                var named = new ParsedBookInfo();
+                MangaVolumeParser.ParseVolume(title, named);
+
+                var last = named.VolumeEnd ?? named.VolumeNumber;
+
+                if (last.HasValue && last.Value < 9999)
+                {
+                    floor = Math.Max(floor, last.Value);
+                }
+
+                var range = meta == null
+                    ? null
+                    : ChapterReleaseParser.ParseTitle(title, meta.Name, (meta.Aliases ?? new List<string>()).Append(meta.AnchorName), EditionLanguages.ReleaseLanguage(meta));
+
+                if (range != null && range.Bare)
+                {
+                    floor = Math.Max(floor, range.End);
+                }
+            }
+
+            return floor;
+        }
+
+        // Bare chapter ranges (2026-12-09): a range with no chapter token ("Series 001-166 (Digital)") is
+        // chapters only where it cannot be volumes -- its end lies past the highest volume the series' catalogue
+        // holds, as for a bare-numbered file (LooseChapterOf). A catalogue with no numbered volume (0) says
+        // nothing. One rule for the decision (ParsingService.GetBooks) and, final review, for the import
+        // (CompletedDownloadService.BuildsFromChapters), which reads the grabbed title again.
+        public static bool BareRangeCanBeChapters(ChapterRange range, double highestVolume)
+        {
+            return highestVolume > 0 && range.End > highestVolume;
+        }
+
+        // The highest numbered volume the series' catalogue holds; 0 when it has none.
+        public static double HighestVolume(IEnumerable<Book> books)
+        {
+            return (books ?? Enumerable.Empty<Book>())
+                .Where(b => b.VolumeNumber > 0)
+                .Select(b => b.VolumeNumber)
+                .DefaultIfEmpty(0)
+                .Max();
         }
 
         private static bool IsWhole(double chapter)

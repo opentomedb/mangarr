@@ -361,6 +361,108 @@ namespace NzbDrone.Core.Test.ParserTests
             result.VolumeNumber.Should().Be(expectedVolume);
         }
 
+        // Usenet spells the same release with dots and square brackets throughout
+        // ("[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost"). A dotted name of two or three
+        // words in brackets reads as a bracketed website prefix ("[site.co.uk]") and was removed with it, so no
+        // series was left to match and the volume showed as "Unable to parse release". What the website rule
+        // would remove stays when it is one of the searched series' own names.
+        [TestCase("[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost", "[Hoshi no Uta]", 13)]
+        [TestCase("[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost", "Hoshi no Uta", 13)]
+        [TestCase("[Kyoto.Wraith].v07.[2021].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost", "Kyoto Wraith", 7)]
+        [TestCase("Kyoto.Wraith - v07 (2021) (Digital) (ShelfLife)", "Kyoto Wraith", 7)]
+        public void should_bridge_series_name_that_reads_as_a_website_prefix(string title, string authorName, int expectedVolume)
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(title, Author(authorName), new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be(authorName);
+            result.VolumeNumber.Should().Be(expectedVolume);
+            result.VolumeStart.Should().BeNull();
+            result.Quality.Quality.Should().Be(Quality.CBZ);
+        }
+
+        [Test]
+        public void should_bridge_alias_that_reads_as_a_website_prefix()
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
+                "[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost",
+                AuthorWithAliases("Song of the Stars", "[Hoshi no Uta]"),
+                new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("Song of the Stars");
+            result.VolumeNumber.Should().Be(13);
+        }
+
+        [Test]
+        public void should_bridge_tokenless_batch_whose_series_name_reads_as_a_website_prefix()
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
+                "[Hoshi.No.Uta].[2020-2026].[Digital].[ShelfLife]",
+                Author("[Hoshi no Uta]"),
+                new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("[Hoshi no Uta]");
+            result.VolumeStart.Should().Be(1);
+            result.VolumeEnd.Should().Be(9999);
+        }
+
+        // The website rule itself is untouched: a real site prefix still goes, bracketed or not, and a
+        // website-shaped name of another series is still no match for the searched one.
+        [TestCase("www.example.org - Kyoto Wraith v07 (2021) (Digital) (ShelfLife)")]
+        [TestCase("[ www.example.org ] - Kyoto Wraith v07 (2021) (Digital) (ShelfLife)")]
+        [TestCase("[example.co.uk] Kyoto Wraith v07 (2021) (Digital) (ShelfLife)")]
+        public void should_still_drop_a_website_prefix(string title)
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(title, Author("Kyoto Wraith"), new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("Kyoto Wraith");
+            result.BookTitle.Should().Be("Kyoto Wraith");
+            result.VolumeNumber.Should().Be(7);
+        }
+
+        [Test]
+        public void should_not_bridge_website_shaped_name_of_unrelated_series()
+        {
+            Parser.Parser.ParseBookTitleWithSearchCriteria(
+                    "[Hoshi.No.Uta].v13.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost",
+                    Author("Kyoto Wraith"),
+                    new List<Book>())
+                .Should().BeNull();
+        }
+
+        // Final review (2026-12-09): the three cases above pass whether the website prefix goes or stays, since
+        // the name before the volume is found either way. A tokenless batch is read whole, so there the prefix
+        // decides: kept, the title reads "www example org - Kyoto Wraith" and is no batch of the series.
+        [Test]
+        public void should_still_drop_a_website_prefix_from_a_tokenless_batch()
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
+                "www.example.org - Kyoto Wraith (2020-2023) (Digital) (ShelfLife)",
+                Author("Kyoto Wraith"),
+                new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("Kyoto Wraith");
+            result.VolumeStart.Should().Be(1);
+            result.VolumeEnd.Should().Be(9999);
+        }
+
+        // Final review (2026-12-09): a bracketed name is the series only when nothing else in the title names
+        // one. Another work that leads with it ("[Hoshi No Uta] Encore v02") is not the searched series, in
+        // either spelling, as a volume or as a tokenless batch -- it used to bridge as the series' own Vol. 2.
+        [TestCase("[Hoshi.No.Uta].Encore.v02.[2026].[Digital].[ShelfLife].cbz-[N-Z-B]-xpost")]
+        [TestCase("[Hoshi No Uta] Encore v02 (2026) (Digital) (ShelfLife)")]
+        [TestCase("[Hoshi.No.Uta].Encore.[2020-2026].[Digital].[ShelfLife]")]
+        [TestCase("[Hoshi No Uta] Encore (2020-2026) (Digital) (ShelfLife)")]
+        public void should_not_bridge_another_work_that_leads_with_the_bracketed_series_name(string title)
+        {
+            Parser.Parser.ParseBookTitleWithSearchCriteria(title, Author("[Hoshi no Uta]"), new List<Book>())
+                .Should().BeNull();
+        }
+
         // A leading scene tag must still not be mistaken for the series of an unrelated release.
         [Test]
         public void should_not_bridge_bracket_tag_of_unrelated_series()
@@ -409,6 +511,24 @@ namespace NzbDrone.Core.Test.ParserTests
 
             result.Should().NotBeNull();
             result.AuthorName.Should().Be("That Time I Got Reborn as a Puddle");
+            result.VolumeStart.Should().Be(1);
+            result.VolumeEnd.Should().BeGreaterOrEqualTo(999);
+        }
+
+        // Bare chapter ranges, final review (2026-12-09): a two-digit bare range after a dual title is how a
+        // volume pack is named, so it is still the whole-series batch it was; the chapter reading takes three
+        // digits and does not come before the batch bridge here.
+        [Test]
+        public void should_still_bridge_a_dual_title_batch_with_a_two_digit_bare_range()
+        {
+            var result = Parser.Parser.ParseBookTitleWithSearchCriteria(
+                "Hoshi no Uta / Song of the Stars 01-28 (Digital) (group)",
+                AuthorWithAliases("Song of the Stars", "Hoshi no Uta"),
+                new List<Book>());
+
+            result.Should().NotBeNull();
+            result.AuthorName.Should().Be("Song of the Stars");
+            result.ChapterRange.Should().BeNull();
             result.VolumeStart.Should().Be(1);
             result.VolumeEnd.Should().BeGreaterOrEqualTo(999);
         }

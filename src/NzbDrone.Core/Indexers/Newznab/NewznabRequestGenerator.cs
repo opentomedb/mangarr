@@ -174,7 +174,13 @@ namespace NzbDrone.Core.Indexers.Newznab
 
                 recallQueries.AddRange(searchCriteria.AliasQueries);
 
-                if (recallQueries.Any())
+                // Search spellings (2026-12-04): the bare series name too, so a one-volume gap can find a range
+                // pack ("Name v01-11"); results are still judged against the one wanted volume.
+                // Final fix (2026-12-04): spelled as this search's volume queries spell it (SearchNameQuery), and paged
+                // like a pack search -- it answers with the whole series.
+                var seriesQuery = searchCriteria.VolumeNumber > 0 ? searchCriteria.SearchNameQuery : null;
+
+                if (recallQueries.Any() || seriesQuery != null)
                 {
                     pageableRequests.AddTier();
 
@@ -184,6 +190,14 @@ namespace NzbDrone.Core.Indexers.Newznab
                             CategoriesFor(searchCriteria),
                             "search",
                             $"&q={NewsnabifyTitle(recallQuery)}"));
+                    }
+
+                    if (seriesQuery != null)
+                    {
+                        pageableRequests.Add(GetPagedRequests(Math.Min(MaxPages, PackMaxPages),
+                            CategoriesFor(searchCriteria),
+                            "search",
+                            $"&q={NewsnabifyTitle(seriesQuery)}"));
                     }
                 }
             }
@@ -223,7 +237,22 @@ namespace NzbDrone.Core.Indexers.Newznab
                 CategoriesFor(searchCriteria),
                 "search",
                 $"&q={NewsnabifyTitle(searchCriteria.AuthorQuery)}"));
+
+            // Search spellings (2026-12-04): torrent indexers get one extra query, the first searchable other
+            // spelling, in the same tier. Usenet keeps its daily allowance; a series-query-only indexer
+            // (a private tracker) keeps its traffic exactly.
+            if (SendsSeriesAlias && !Settings.SeriesQueryOnly && searchCriteria is AuthorSearchCriteria series &&
+                series.SeriesAliasQuery != null)
+            {
+                chain.Add(GetPagedRequests(MaxPages,
+                    CategoriesFor(searchCriteria),
+                    "search",
+                    $"&q={NewsnabifyTitle(series.SeriesAliasQuery)}"));
+            }
         }
+
+        // Search spellings (2026-12-04): whether the series search sends one alias query (torrent indexers).
+        protected virtual bool SendsSeriesAlias => false;
 
         // Monthly packs are archives: the non-audio categories, one tier, a few pages (packs are few).
         public virtual IndexerPageableRequestChain GetPackSearchRequests(PackSearchCriteria searchCriteria)

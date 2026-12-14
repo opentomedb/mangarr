@@ -44,6 +44,7 @@ namespace NzbDrone.Core.Download
         private readonly IDiskProvider _diskProvider;
         private readonly ICoveredVolumeService _coveredVolumeService;
         private readonly IEditionService _editionService;
+        private readonly IBookService _bookService;
         private readonly IChapterVolumeAssembler _chapterVolumeAssembler;
         private readonly IConfigService _configService;
         private readonly IChapterWorkFolder _chapterWorkFolder;
@@ -59,6 +60,7 @@ namespace NzbDrone.Core.Download
                                         IDiskProvider diskProvider,
                                         ICoveredVolumeService coveredVolumeService,
                                         IEditionService editionService,
+                                        IBookService bookService,
                                         IChapterVolumeAssembler chapterVolumeAssembler,
                                         IConfigService configService,
                                         IChapterWorkFolder chapterWorkFolder,
@@ -74,6 +76,7 @@ namespace NzbDrone.Core.Download
             _diskProvider = diskProvider;
             _coveredVolumeService = coveredVolumeService;
             _editionService = editionService;
+            _bookService = bookService;
             _chapterVolumeAssembler = chapterVolumeAssembler;
             _configService = configService;
             _chapterWorkFolder = chapterWorkFolder;
@@ -146,12 +149,20 @@ namespace NzbDrone.Core.Download
 
             // Volumes built from chapter packs (2026-10-21): an official chapter release of a series that builds
             // volumes is assembled instead (below); with the feature off it is the chapter rip it always was.
-            var buildFromChapters = BuildsFromChapters(trackedDownload);
+            // Bare chapter ranges (2026-12-09): one whose title is a bare range and whose files name volumes is a
+            // pack of volumes after all, and takes the ordinary import.
+            var chapterRelease = BuildsFromChapters(trackedDownload);
+            var volumePackAfterAll = chapterRelease && IsVolumePackUnderABareRange(trackedDownload, mediaFiles);
+            var buildFromChapters = chapterRelease && !volumePackAfterAll;
 
+            // Final review (2026-12-08): a download that already put a file in the library is no chapter rip. An
+            // earlier attempt moved its volume files out (a usenet download, a torrent past its seeding goal),
+            // and what is left of the pack -- its loose chapters -- is read below, never failed and removed.
             if (!buildFromChapters &&
                 chapterFiles.Count >= 3 &&
                 chapterFiles.Count >= mediaFiles.Count * 0.8 &&
-                mediaFiles.None(f => MangaVolumeParser.ParseSingleVolume(Path.GetFileNameWithoutExtension(f)) > 0))
+                mediaFiles.None(f => MangaVolumeParser.ParseSingleVolume(Path.GetFileNameWithoutExtension(f)) > 0) &&
+                !LandedBefore(trackedDownload))
             {
                 var reason = new ServerText("Chapter-numbered rip: {0} of {1} comic files are per-chapter, no volume files", chapterFiles.Count, mediaFiles.Count);
                 trackedDownload.Warn(reason);
@@ -195,7 +206,10 @@ namespace NzbDrone.Core.Download
             // grabs (Books.Count != 1) pass null and keep the existing per-file identification --
             // except an Audio, light-novel grab whose title names ONE of its mapped volumes
             // (KnownBook, 2026-09-18).
-            var knownBook = KnownBook(trackedDownload, mediaFiles, payloadType);
+            // Final review (2026-12-09): not under a bare range taken for a pack of volumes after all. The
+            // volumes such a grab maps are a chapter plan -- the ones its range could complete -- not what its
+            // title names, so a lone file is judged by its own name and never forced onto the plan's one volume.
+            var knownBook = volumePackAfterAll ? null : KnownBook(trackedDownload, mediaFiles, payloadType);
 
             // A lone chapter-named file must never be force-matched as the grabbed volume;
             // let per-file identification judge (and reject) it instead.
@@ -237,11 +251,178 @@ namespace NzbDrone.Core.Download
 
             var importResults = _downloadedTracksImportService.ProcessPath(outputPath, ImportMode.Auto, trackedDownload.RemoteBook?.Author, trackedDownload.DownloadItem, knownBook);
 
+            // Loose chapters in a pack (2026-12-08): the release groups put the chapters of the newest, not yet
+            // collected volumes beside a pack's volume files. After the folder import -- so a volume the pack
+            // delivered as a file is never built as well -- the series' missing volumes those chapters complete
+            // are built and imported too. A pack grabbed for a volume its title's chapters complete goes the
+            // same way though it carries no such file: the builder says which chapter is missing, and the
+            // pack is not done (final review).
+            var bareNumberFloor = new Lazy<double>(() => BareNumberFloor(trackedDownload));
+
+            if (importResults.Any() &&
+                (mediaFiles.Any(f => IsLooseChapter(f, remoteAuthor, bareNumberFloor)) || GrabbedForLooseChapters(trackedDownload).Any()))
+            {
+                ImportLooseChapterVolumes(trackedDownload, outputPath, importResults, bareNumberFloor.Value);
+                return;
+            }
+
             ProcessImportResults(trackedDownload, importResults, outputPath);
         }
 
-        private void ProcessImportResults(TrackedDownload trackedDownload, List<ImportResult> importResults, string outputPath)
+        // A file a manga pack carries beside its volumes that can only be a loose chapter (chapter-patterned,
+        // or a bare number no volume of the series can carry: ChapterVolumePlanner.IsLooseChapterFile).
+        private static bool IsLooseChapter(string path, Author author, Lazy<double> bareNumberFloor)
         {
+            return author?.Library == LibraryType.Manga &&
+                   !path.IsNullOrWhiteSpace() &&
+                   ChapterVolumePlanner.IsLooseChapterFile(path, author, bareNumberFloor.Value);
+        }
+
+        // The number a bare-numbered file of this download must exceed to be read as a loose chapter
+        // (ChapterVolumePlanner.BareNumberFloor): the catalogue's highest volume, or -- higher -- the last
+        // volume the grabbed title or the client's says the download carries, a bare range's end included.
+        private double BareNumberFloor(TrackedDownload trackedDownload)
+        {
+            var grabbed = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed);
+
+            return ChapterVolumePlanner.BareNumberFloor(HighestCatalogueVolume(trackedDownload), trackedDownload.RemoteBook?.Author, grabbed?.SourceTitle, trackedDownload.DownloadItem.Title);
+        }
+
+        // The chapter builder's own conditions: a manga series that builds volumes, a profile that takes CBZ
+        // (chapters), and an official release -- the grabbed title, else (a download added by hand) the client's.
+        private bool BuildsFromLooseChapters(TrackedDownload trackedDownload)
+        {
+            var author = trackedDownload.RemoteBook?.Author;
+
+            if (!ChapterVolumePlanner.IsEnabled(author, _configService) ||
+                !(author.QualityProfileFor(MediaTypes.OfQuality(Quality.CbzChapters))?.Allows(Quality.CbzChapters) ?? false))
+            {
+                return false;
+            }
+
+            var grabbed = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed);
+
+            return ChapterReleaseParser.IsOfficial(grabbed != null ? grabbed.SourceTitle : trackedDownload.DownloadItem.Title);
+        }
+
+        // The volumes this download was grabbed to build from the loose chapters its title announces
+        // (ChapterVolumePlanner.MappedFromPackChapters), read off the grabbed title -- the one the mapping was
+        // made on -- else, for a download added by hand, the client's.
+        private HashSet<int> GrabbedForLooseChapters(TrackedDownload trackedDownload)
+        {
+            var grabbed = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed);
+
+            var pack = new ParsedBookInfo();
+            MangaVolumeParser.ParseVolume(grabbed != null ? grabbed.SourceTitle : trackedDownload.DownloadItem.Title, pack);
+
+            return ChapterVolumePlanner.MappedFromPackChapters(pack, trackedDownload.RemoteBook?.Books).Select(b => b.Id).ToHashSet();
+        }
+
+        // The series' monitored volumes whose monitored archive edition holds no file, or only a fan
+        // translation (which an official chapter build replaces). Read back from the store, and every such
+        // volume of the series, not only the grab's: the client's title may have bounded the mapping, and a
+        // pack grabbed for another volume carries its loose chapters all the same.
+        private List<Book> VolumesWithoutAFile(Author author)
+        {
+            var mediaType = MediaTypes.OfQuality(Quality.CbzChapters);
+            var editions = (_editionService.GetEditionsByAuthor(author.Id) ?? new List<Edition>())
+                .Where(e => e.MediaType == mediaType && e.Monitored)
+                .ToLookup(e => e.BookId);
+
+            return (_bookService.GetBooksByAuthor(author.Id) ?? new List<Book>())
+                .Where(b => b.Monitored && b.VolumeNumber > 0 && editions[b.Id].Any())
+                .Where(b => editions[b.Id].All(e => (e.BookFiles?.Value ?? new List<BookFile>()).All(f => f.Quality?.Quality == Quality.CbzFanTranslation)))
+                .OrderBy(b => b.VolumeNumber)
+                .ToList();
+        }
+
+        // Builds what the pack's loose chapters complete (in a work folder of its own, as a chapter release's
+        // volumes are; the download folder is only read) and imports each built volume onto its own volume,
+        // then settles the download on the folder's results and these together. A volume the grab mapped from
+        // the title's chapters that could not be built parks the download with the reason; any other volume
+        // the files do not complete is nobody's failure -- one inside the pack's own range was to come as a
+        // volume file, and is judged as that file is (final review).
+        private void ImportLooseChapterVolumes(TrackedDownload trackedDownload, string outputPath, List<ImportResult> importResults, double bareNumberFloor)
+        {
+            var author = trackedDownload.RemoteBook.Author;
+            var candidates = BuildsFromLooseChapters(trackedDownload) ? VolumesWithoutAFile(author) : new List<Book>();
+
+            if (candidates.Empty())
+            {
+                ProcessImportResults(trackedDownload, importResults, outputPath);
+                return;
+            }
+
+            var title = trackedDownload.DownloadItem.Title;
+            var workFolder = _chapterWorkFolder.For(trackedDownload.DownloadItem.DownloadId);
+
+            try
+            {
+                RemoveWorkFolder(workFolder);
+                _diskProvider.CreateFolder(workFolder);
+
+                var assembled = _chapterVolumeAssembler.Assemble(outputPath, author, candidates, workFolder, bareNumberFloor);
+
+                var built = new List<ImportResult>();
+
+                foreach (var volume in assembled.Volumes)
+                {
+                    _logger.Info("{0}: built Vol. {1} from the loose chapters {2}-{3}", title, MangaVolumeParser.Format(volume.Book.VolumeNumber), MangaVolumeParser.Format(volume.First), MangaVolumeParser.Format(volume.Last));
+                    built.AddRange(_downloadedTracksImportService.ProcessPath(volume.CbzPath, ImportMode.Move, author, trackedDownload.DownloadItem, volume.Book));
+                }
+
+                var owed = GrabbedForLooseChapters(trackedDownload);
+                var reasons = new List<string>();
+                var reasonTexts = new List<ServerText>();
+
+                for (var i = 0; i < assembled.SkippedBooks.Count; i++)
+                {
+                    if (owed.Contains(assembled.SkippedBooks[i].Id))
+                    {
+                        _logger.Info("{0}: {1}", title, assembled.Skipped[i]);
+                        reasons.Add(assembled.Skipped[i]);
+                        reasonTexts.Add(assembled.SkippedTexts[i]);
+                    }
+                    else
+                    {
+                        _logger.Debug("{0}: {1}", title, assembled.Skipped[i]);
+                    }
+                }
+
+                var notBuilt = reasons.Any()
+                    ? new[] { new TrackedDownloadStatusMessage(title, reasons, reasonTexts) }
+                    : Array.Empty<TrackedDownloadStatusMessage>();
+
+                ProcessImportResults(trackedDownload, importResults, outputPath, built, notBuilt);
+            }
+            finally
+            {
+                RemoveWorkFolder(workFolder);
+            }
+        }
+
+        // Loose chapters in a pack (2026-12-08). builtVolumes: the import results of the volumes built from the
+        // pack's loose chapters, judged with the folder's own. notBuilt: why a volume the grab mapped from those
+        // chapters was not built. The pack did not deliver what it was grabbed for, so none of the "done" short
+        // cuts below apply: it is parked as ImportFailed with these reasons.
+        private void ProcessImportResults(TrackedDownload trackedDownload, List<ImportResult> importResults, string outputPath, List<ImportResult> builtVolumes = null, TrackedDownloadStatusMessage[] notBuilt = null)
+        {
+            notBuilt ??= Array.Empty<TrackedDownloadStatusMessage>();
+            builtVolumes ??= new List<ImportResult>();
+
+            // Final review (2026-12-08): "as many files imported as volumes mapped" (VerifyImport) is a count of
+            // the mapped volumes. A volume built for a book the grab did not map does not make up the numbers
+            // for a mapped one that failed.
+            var mapped = (trackedDownload.RemoteBook?.Books ?? new List<Book>()).Select(b => b.Id).ToHashSet();
+            var counted = importResults
+                .Concat(builtVolumes.Where(r => r.ImportDecision?.Item?.Book != null && mapped.Contains(r.ImportDecision.Item.Book.Id)))
+                .ToList();
+
+            importResults = importResults.Concat(builtVolumes).ToList();
+
             if (importResults.Empty())
             {
                 // Nothing imported and nothing to blame on the payload's class (a payload of a
@@ -255,51 +436,78 @@ namespace NzbDrone.Core.Download
             // volumes whose files all landed on one of them — covers the others.
             MarkCoveredVolumes(trackedDownload, importResults);
 
-            if (VerifyImport(trackedDownload, importResults))
+            if (notBuilt.Empty() && VerifyImport(trackedDownload, counted))
             {
                 return;
             }
 
             trackedDownload.State = TrackedDownloadState.ImportPending;
 
-            if (importResults.All(c => c.Result == ImportResultType.Imported))
+            // Loose chapters in a pack (2026-12-08): a loose chapter file is no volume, and identification can
+            // only turn it away. That is not a failed file -- the pack's volumes are what it is judged on --
+            // unless the payload held nothing else and the download never put a file in the library: then
+            // nothing was delivered, and those files are the story. A download whose volume files an earlier
+            // attempt moved away is judged on nothing and is done, as it would have been had they just landed;
+            // parked again by its chapters alone it would be retried after every restart (final review).
+            var highestCatalogueVolume = new Lazy<double>(() => HighestCatalogueVolume(trackedDownload));
+            var bareNumberFloor = new Lazy<double>(() => BareNumberFloor(trackedDownload));
+            var judged = importResults
+                .Where(c => c.Result == ImportResultType.Imported || !IsLooseChapter(c.ImportDecision?.Item?.Path, trackedDownload.RemoteBook?.Author, bareNumberFloor))
+                .ToList();
+
+            if (judged.Empty() && !LandedBefore(trackedDownload))
+            {
+                judged = importResults;
+            }
+
+            if (notBuilt.Empty() && judged.All(c => c.Result == ImportResultType.Imported))
             {
                 // Every eligible file imported, but the mapping expected more books: a tokenless
                 // pack maps to the whole series while holding only part of it. The release can
                 // never deliver more, so it is done. Left ImportPending it re-imports on every
                 // pass, and with a second pack of the same volumes the two replace each other's
                 // library files forever (SAO Progressive, 2026-09-03).
-                _logger.Debug("All {0} files imported from {1} although the release mapped to {2} books, marking download as imported", importResults.Count, trackedDownload.DownloadItem.Title, trackedDownload.RemoteBook?.Books?.Count);
+                _logger.Debug("All {0} files imported from {1} although the release mapped to {2} books, marking download as imported", judged.Count, trackedDownload.DownloadItem.Title, trackedDownload.RemoteBook?.Books?.Count);
 
-                var fullyImportedAuthorId = importResults
-                    .Select(c => c.ImportDecision.Item.Author.Id)
-                    .MostCommon();
+                var fullyImportedAuthorId = judged.Any()
+                    ? judged.Select(c => c.ImportDecision.Item.Author.Id).MostCommon()
+                    : 0;
 
                 trackedDownload.State = TrackedDownloadState.Imported;
                 _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, trackedDownload.RemoteBook?.Author?.Id ?? fullyImportedAuthorId));
                 return;
             }
 
-            if (importResults.Any(c => c.Result != ImportResultType.Imported))
+            if (notBuilt.Any() || judged.Any(c => c.Result != ImportResultType.Imported))
             {
                 // If every file that did not import was rejected only because its book was
                 // already imported by this same download, the download's content is fully in
                 // the library. Mark it Imported so it leaves the queue and stops re-attempting,
                 // leaving the download client item untouched (torrent keeps seeding).
-                var allFailuresAlreadyImported = importResults
-                    .Where(c => c.Result != ImportResultType.Imported)
-                    .All(c => c.Errors.Any() && c.Errors.All(AlreadyImportedSpecification.IsAlreadyImportedRejection));
+                var allFailuresAlreadyImported = notBuilt.Empty() &&
+                                                 judged
+                                                     .Where(c => c.Result != ImportResultType.Imported)
+                                                     .All(c => c.Errors.Any() && c.Errors.All(AlreadyImportedSpecification.IsAlreadyImportedRejection));
 
                 // A pack that fills a missing volume (2026-11-30, PackFillRule): the siblings UpgradeSpecification
                 // kept and the adopted originals AdoptedEditionSpecification refused are delivered, not failed --
                 // once at least one file landed. A pack none of whose files landed lied about the volume it
                 // fills; it stays ImportFailed below, which QueueSpecification holds against a re-grab.
-                var packSiblingsKept = importResults.Any(c => c.Result == ImportResultType.Imported) &&
-                                       importResults
+                // Loose chapters in a pack (2026-12-08): a file this download landed in an earlier attempt counts
+                // too -- a pack parked by its loose chapters is tried once more after a restart
+                // (TrackedDownloadService), and by then its volume files are all kept siblings.
+                // A sibling of the same size (2026-12-13): the file the library already holds, byte count for byte
+                // count (SameFileSpecification), is delivered like a kept sibling -- its message, alone or beside the
+                // kept-sibling one, parked a pack that had filled its missing volume.
+                var packSiblingsKept = notBuilt.Empty() &&
+                                       (judged.Any(c => c.Result == ImportResultType.Imported) || LandedBefore(trackedDownload)) &&
+                                       judged
                                            .Where(c => c.Result != ImportResultType.Imported)
-                                           .All(c => c.Errors.Any() && c.Errors.All(e => AlreadyImportedSpecification.IsAlreadyImportedRejection(e) ||
+                                           .All(c => c.Errors.Any() && (c.Errors.All(e => AlreadyImportedSpecification.IsAlreadyImportedRejection(e) ||
                                                                                           UpgradeSpecification.IsPackSiblingKeptRejection(e) ||
-                                                                                          AdoptedEditionSpecification.IsAdoptedRejection(e))) &&
+                                                                                          SameFileSpecification.IsSameFileRejection(e) ||
+                                                                                          AdoptedEditionSpecification.IsAdoptedRejection(e)) ||
+                                                                        IsPastCatalogue(c, highestCatalogueVolume))) &&
                                        MonitoredHolesFilled(trackedDownload);
 
                 if (allFailuresAlreadyImported || packSiblingsKept)
@@ -309,7 +517,7 @@ namespace NzbDrone.Core.Download
                     // The author of what landed now, else of what this download imported before (the
                     // already-imported case); 0 when neither is known and the mapping names no author.
                     var historyItems = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId);
-                    var importedAuthorIds = importResults
+                    var importedAuthorIds = judged
                         .Where(x => x.Result == ImportResultType.Imported && x.ImportDecision.Item.Author != null)
                         .Select(x => x.ImportDecision.Item.Author.Id)
                         .Concat(historyItems.Where(x => x.EventType == EntityHistoryEventType.BookFileImported).Select(x => x.AuthorId))
@@ -322,9 +530,10 @@ namespace NzbDrone.Core.Download
                 }
 
                 trackedDownload.State = TrackedDownloadState.ImportFailed;
-                var statusMessages = importResults
+                var statusMessages = judged
                     .Where(v => v.Result != ImportResultType.Imported && v.ImportDecision.Item != null)
                     .Select(v => new TrackedDownloadStatusMessage(Path.GetFileName(v.ImportDecision.Item.Path), v.Errors, v.ErrorTexts))
+                    .Concat(notBuilt)
                     .ToArray();
 
                 trackedDownload.Warn(statusMessages);
@@ -408,14 +617,60 @@ namespace NzbDrone.Core.Download
                 return false;
             }
 
+            var range = ChapterRangeOf(trackedDownload);
+
+            // Final review (2026-12-09): the grabbed title is read again here, so the catalogue rule for a bare
+            // range applies here too. A pack named "Series 001-020", taken by hand, is volumes: the ordinary
+            // import, never the chapter builder (which would find no chapters, fail it and have it removed).
+            return range != null && range.IsDigital && !range.IsScanlation &&
+                   (!range.Bare || ChapterVolumePlanner.BareRangeCanBeChapters(range, HighestCatalogueVolume(trackedDownload)));
+        }
+
+        // The files settle what a bare range left open (2026-12-09). A title with a bare range ("Series 001-015")
+        // may still be a pack of volumes, on a catalogue that stops short of it. It is one when its files say so:
+        // at least one names a volume ("Series v01"), and none is a file the chapter builder would read -- one
+        // with a chapter token, or a bare number past the title's range (ImportBuiltVolumes). Then it takes the
+        // ordinary import, and is not failed as a chapter release that completes nothing.
+        // Final review: bare numbers alone say nothing either way ("001-015" holding 001..015 may be fifteen
+        // chapters), so such a download stays the chapter release its title may be, and none of its files
+        // reaches the folder import, where a chapter under a bare number could be filed as that volume. A title
+        // with a chapter token leaves nothing open and always goes to the builder.
+        private bool IsVolumePackUnderABareRange(TrackedDownload trackedDownload, List<string> mediaFiles)
+        {
+            var range = ChapterRangeOf(trackedDownload);
+
+            if (range == null || !range.Bare)
+            {
+                return false;
+            }
+
+            var author = trackedDownload.RemoteBook.Author;
+            var meta = author.Metadata?.Value;
+            var language = EditionLanguages.ReleaseLanguage(meta);
+            var isSeries = EditionVolumeTokens.SeriesMatcher(meta);
+            var floor = Math.Max(HighestCatalogueVolume(trackedDownload), range.End);
+
+            return mediaFiles.Any(f => MangaVolumeParser.FileNamesVolume(f, language, isSeries)) &&
+                   mediaFiles.None(f => ChapterVolumePlanner.LooseChapterOf(f, author, floor).HasValue);
+        }
+
+        // The chapter range of a download: the grabbed title's, else -- a download added by hand -- the client's
+        // title as mapped.
+        private ChapterRange ChapterRangeOf(TrackedDownload trackedDownload)
+        {
+            var author = trackedDownload.RemoteBook?.Author;
+
+            if (author == null)
+            {
+                return null;
+            }
+
             var grabbed = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
                 .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed);
 
-            var range = grabbed != null
+            return grabbed != null
                 ? (grabbed.SourceTitle.IsNullOrWhiteSpace() ? null : ParsingService.ChapterRangeOf(grabbed.SourceTitle, author))
                 : trackedDownload.RemoteBook.ParsedBookInfo?.ChapterRange;
-
-            return range != null && range.IsDigital && !range.IsScanlation;
         }
 
         // One CBZ per volume the pack's files complete, built in a work folder of its own (ChapterWorkFolder) and imported from
@@ -432,7 +687,13 @@ namespace NzbDrone.Core.Download
                 RemoveWorkFolder(workFolder);
                 _diskProvider.CreateFolder(workFolder);
 
-                var assembled = _chapterVolumeAssembler.Assemble(outputPath, author, (trackedDownload.RemoteBook.Books ?? new List<Book>()).ToList(), workFolder);
+                // Final review (2026-12-09): a bare-numbered file inside a bare title's own range is never one of
+                // its chapters ("Series 001-015" holding files 001..015 is fifteen volumes, not Vol. 3 from
+                // "chapters 11-15"). The range end is the builder's floor, so only files with a chapter token count.
+                var range = ChapterRangeOf(trackedDownload);
+                var bareNumberFloor = range != null && range.Bare ? range.End : 0;
+
+                var assembled = _chapterVolumeAssembler.Assemble(outputPath, author, (trackedDownload.RemoteBook.Books ?? new List<Book>()).ToList(), workFolder, bareNumberFloor);
 
                 foreach (var reason in assembled.Skipped)
                 {
@@ -669,6 +930,63 @@ namespace NzbDrone.Core.Download
         // the pack delivered what justified its grab (PackFillRule). One still without a file means the range
         // lied or its file was turned away, and the download is not done -- it stays in the queue as
         // ImportFailed, which QueueSpecification holds against a re-grab of the same pack.
+        // Search spellings (2026-12-04): a pack "v12-15" grabbed for a series whose catalogue ends at v14 maps 12-14 and
+        // has no volume row for v15, so identification can only reject that file ("Volume match is not close enough
+        // ... [volume]", or "Couldn't find similar volume" with no candidate at all). The pack delivered every
+        // volume the series has; the file whose own number is above the series' highest catalogue volume is not a
+        // failure. A leftover inside the catalogue's range (a mis-numbered v13) still is.
+        // Final fix (2026-12-04): each file let through is logged at Info with its volume and the catalogue's last.
+        private bool IsPastCatalogue(ImportResult result, Lazy<double> highestCatalogueVolume)
+        {
+            var path = result.ImportDecision?.Item?.Path;
+
+            if (path.IsNullOrWhiteSpace() || !result.Errors.All(e => AlreadyImportedSpecification.IsAlreadyImportedRejection(e) ||
+                                                                                       CloseBookMatchSpecification.IsVolumeMatchRejection(e) ||
+                                                                                       ImportDecisionMaker.IsNoSimilarVolumeRejection(e)))
+            {
+                return false;
+            }
+
+            var volume = MangaVolumeParser.ParseSingleVolume(Path.GetFileNameWithoutExtension(path));
+
+            if (volume <= 0)
+            {
+                return false;
+            }
+
+            // 0: a catalogue with no numbered volume says nothing about where it ends.
+            if (highestCatalogueVolume.Value <= 0 || volume <= highestCatalogueVolume.Value)
+            {
+                return false;
+            }
+
+            _logger.Info("'{0}' is volume {1}, past the catalogue's last volume {2}: not counted as a failed import",
+                Path.GetFileName(path),
+                volume,
+                highestCatalogueVolume.Value);
+
+            return true;
+        }
+
+        private double HighestCatalogueVolume(TrackedDownload trackedDownload)
+        {
+            var author = trackedDownload.RemoteBook?.Author;
+
+            if (author == null)
+            {
+                return 0;
+            }
+
+            return ChapterVolumePlanner.HighestVolume(_bookService.GetBooksByAuthorMetadataId(author.AuthorMetadataId));
+        }
+
+        // This download imported a file in an earlier attempt (its history says so).
+        private bool LandedBefore(TrackedDownload trackedDownload)
+        {
+            return _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                .Any(h => h.EventType == EntityHistoryEventType.BookFileImported);
+        }
+
         private bool MonitoredHolesFilled(TrackedDownload trackedDownload)
         {
             var remote = trackedDownload.RemoteBook;

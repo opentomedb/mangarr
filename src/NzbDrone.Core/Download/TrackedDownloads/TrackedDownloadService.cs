@@ -6,6 +6,7 @@ using NzbDrone.Common.Cache;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Books.Chapters;
 using NzbDrone.Core.Books.Events;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
@@ -36,6 +37,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
     {
         private readonly IParsingService _parsingService;
         private readonly IBookService _bookService;
+        private readonly IEditionService _editionService;
         private readonly IHistoryService _historyService;
         private readonly IEventAggregator _eventAggregator;
         private readonly IDownloadHistoryService _downloadHistoryService;
@@ -45,6 +47,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
         public TrackedDownloadService(IParsingService parsingService,
                                       IBookService bookService,
+                                      IEditionService editionService,
                                       ICacheManager cacheManager,
                                       IHistoryService historyService,
                                       IEventAggregator eventAggregator,
@@ -54,6 +57,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
         {
             _parsingService = parsingService;
             _bookService = bookService;
+            _editionService = editionService;
             _historyService = historyService;
             _cache = cacheManager.GetCache<TrackedDownload>(GetType());
             _formatCalculator = formatCalculator;
@@ -261,6 +265,15 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                         {
                             trackedDownload.State = TrackedDownloadState.ImportPending;
                         }
+                        else if (ParkedByLooseChapters(messages, trackedDownload.RemoteBook?.Author, historyItems.Any(h => h.EventType == EntityHistoryEventType.BookFileImported), grabbedEvent?.SourceTitle, downloadItem.Title))
+                        {
+                            trackedDownload.State = TrackedDownloadState.ImportPending;
+                        }
+                        else if (ParkedBySameSizeSibling(messages, historyItems.Any(h => h.EventType == EntityHistoryEventType.BookFileImported)) &&
+                                 MonitoredHolesFilled(trackedDownload.RemoteBook, grabbedMediaType))
+                        {
+                            trackedDownload.State = TrackedDownloadState.ImportPending;
+                        }
                     }
                 }
 
@@ -342,9 +355,18 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
                     if (clientRange.VolumeStart.HasValue && clientRange.VolumeEnd.HasValue)
                     {
+                        // Loose chapters in a pack (2026-12-08): a volume the grab's own title mapped from the
+                        // loose chapters it announces ("v01-33 + 141-150") lies past that title's range by
+                        // construction (ParsingService.GetBooks). It is what the pack was grabbed for, not
+                        // over-expansion, and stays mapped whatever range the client's title names.
+                        var grabRange = new ParsedBookInfo();
+                        MangaVolumeParser.ParseVolume(grabbedEvent?.SourceTitle, grabRange);
+                        var fromChaptersPast = grabRange.PackChapters != null ? grabRange.VolumeEnd : null;
+
                         var bounded = trackedDownload.RemoteBook.Books
-                            .Where(b => b.VolumeNumber >= clientRange.VolumeStart.Value &&
-                                        b.VolumeNumber <= clientRange.VolumeEnd.Value)
+                            .Where(b => (b.VolumeNumber >= clientRange.VolumeStart.Value &&
+                                         b.VolumeNumber <= clientRange.VolumeEnd.Value) ||
+                                        b.VolumeNumber > fromChaptersPast)
                             .ToList();
 
                         if (bounded.Any() && bounded.Count < trackedDownload.RemoteBook.Books.Count)
@@ -486,6 +508,75 @@ namespace NzbDrone.Core.Download.TrackedDownloads
             var parsedEpisodeInfo = Parser.Parser.ParseBookTitle(trackedDownload.DownloadItem.Title);
 
             trackedDownload.RemoteBook = parsedEpisodeInfo == null ? null : _parsingService.Map(parsedEpisodeInfo, 0, new[] { 0 });
+        }
+
+        // Loose chapters in a pack (2026-12-08): a pack whose volume files were all delivered -- every other
+        // message an already-imported file, a kept sibling or an adopted original -- was parked by the loose
+        // chapter files beside them, which a build before this one could only fail on. It gets one more import
+        // attempt, where those files are read (CompletedDownloadService). One, not one per restart: the
+        // messages that attempt leaves no longer name the loose chapters unless the payload held nothing
+        // else, and a payload of nothing else that never put a file in the library is not retried at all.
+        private bool ParkedByLooseChapters(TrackedDownloadStatusMessage[] messages, Author author, bool landedBefore, params string[] titles)
+        {
+            if (author == null || author.Library != LibraryType.Manga || messages.Any(m => m.Messages == null || m.Messages.Empty()))
+            {
+                return false;
+            }
+
+            // The same floor the import reads the files with (CompletedDownloadService.BareNumberFloor), or a
+            // file it judges as a failed volume would be retried here as a loose chapter after every restart.
+            var bareNumberFloor = ChapterVolumePlanner.BareNumberFloor(ChapterVolumePlanner.HighestVolume(_bookService.GetBooksByAuthorMetadataId(author.AuthorMetadataId)), author, titles);
+            var looseChapters = messages.Where(m => ChapterVolumePlanner.IsLooseChapterFile(m.Title, author, bareNumberFloor)).ToList();
+
+            var others = messages.Except(looseChapters).ToList();
+
+            return looseChapters.Any() &&
+                   (others.Any() || landedBefore) &&
+                   others.All(m => m.Messages.All(IsDeliveredFile));
+        }
+
+        // A file of a pack the library holds already: imported before, a kept sibling, an adopted original, or
+        // the same size as the library's file (the list CompletedDownloadService judges a pack by).
+        private static bool IsDeliveredFile(string message)
+        {
+            return AlreadyImportedSpecification.IsAlreadyImportedRejection(message) ||
+                   UpgradeSpecification.IsPackSiblingKeptRejection(message) ||
+                   SameFileSpecification.IsSameFileRejection(message) ||
+                   AdoptedEditionSpecification.IsAdoptedRejection(message);
+        }
+
+        // A sibling of the same size (2026-12-13): a pack that filled its missing volume was parked by a build
+        // before this one when another of its files was the copy the library already holds ("Has the same
+        // filesize as existing file"), which that build did not count as delivered. It gets one more import
+        // attempt, as a download parked only by "already imported" files does. Only with a file landed (a pack
+        // none of whose files landed stays parked) and only with that message: a pack parked by kept siblings
+        // alone still has a monitored volume without a file, which another attempt does not change.
+        private static bool ParkedBySameSizeSibling(TrackedDownloadStatusMessage[] messages, bool landedBefore)
+        {
+            return landedBefore &&
+                   messages.Any(m => m.Messages != null && m.Messages.Any(SameFileSpecification.IsSameFileRejection)) &&
+                   messages.All(m => m.Messages != null && m.Messages.Any() && m.Messages.All(IsDeliveredFile));
+        }
+
+        // What the import parks such a pack on once its files are all delivered (CompletedDownloadService's check
+        // of the same name): a monitored volume of the mapping whose monitored edition of the grabbed kind holds
+        // no file. With one left, another attempt parks the pack again -- on every restart, each time with its
+        // history rows and its notification -- so the retry is only for a pack the attempt can finish. Without a
+        // mapped series there is nothing to judge by, and no retry.
+        private bool MonitoredHolesFilled(RemoteBook remoteBook, MediaType? grabbedMediaType)
+        {
+            if (remoteBook?.Author == null || remoteBook.Books == null || remoteBook.Books.Empty())
+            {
+                return false;
+            }
+
+            var mediaType = grabbedMediaType ?? remoteBook.MediaType;
+
+            return remoteBook.Books
+                .Where(b => b.Monitored)
+                .All(b => _editionService.GetEditionsByBook(b.Id)
+                    .Where(e => e.MediaType == mediaType && e.Monitored)
+                    .All(e => e.BookFiles.Value.Any()));
         }
 
         private static TrackedDownloadState GetStateFromHistory(DownloadHistoryEventType eventType)

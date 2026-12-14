@@ -59,7 +59,59 @@ namespace NzbDrone.Core.Indexers
                 return Task.FromResult<IList<ReleaseInfo>>(Array.Empty<ReleaseInfo>());
             }
 
-            return FetchReleases(g => g.GetSearchRequests(searchCriteria));
+            // A tier ends a volume search only when it found something (2026-12-01): a tier whose every hit names
+            // ANOTHER volume found nothing -- one unrelated "Vol. 7" hit for a Vol. 11 audio search kept the next
+            // tiers from ever running. A hit naming the wanted volume, a range holding it, or no volume at all (a
+            // batch, a one-shot) ends the search where it always did.
+            var volume = searchCriteria.VolumeNumber;
+
+            return volume > 0
+                ? FetchReleases(g => g.GetSearchRequests(searchCriteria), tierFoundSomething: rs => rs.Any(r => CountsForVolume(r.Title, volume, searchCriteria)))
+                : FetchReleases(g => g.GetSearchRequests(searchCriteria));
+        }
+
+        // Search spellings (2026-12-04): a hit counts when it names the wanted volume or a range holding it; one naming
+        // another volume falls through (as 12-01). A hit with no volume counts only when it is not a chapter release
+        // and its series reading is exactly this entry's name or an alias -- a chapter pack or another series' one-shot
+        // no longer ends the search before the recall tier.
+        private static bool CountsForVolume(string title, double volume, BookSearchCriteria criteria)
+        {
+            var info = new ParsedBookInfo();
+            MangaVolumeParser.ParseVolume(title, info);
+
+            if (info.VolumeNumber.HasValue || info.VolumeStart.HasValue)
+            {
+                return !NamesAnotherVolume(title, volume);
+            }
+
+            if (ChapterReleaseParser.HasChapterToken(title))
+            {
+                return false;
+            }
+
+            // A tokenless title has no series reading from TryParseSeries; read it as the words before any tag group.
+            if (!MangaVolumeParser.TryParseSeries(title, out var series))
+            {
+                series = MangaVolumeParser.StripParentheticals(System.Text.RegularExpressions.Regex.Replace(title ?? string.Empty, @"\[[^\]]*\]", " "));
+            }
+
+            var key = series.CleanAuthorName();
+            var names = new[] { criteria.Author?.Name }.Concat(criteria.Author?.Metadata?.Value?.Aliases ?? new List<string>());
+
+            return key.Length > 0 && names.Any(n => n.IsNotNullOrWhiteSpace() && n.CleanAuthorName() == key);
+        }
+
+        public static bool NamesAnotherVolume(string title, double volume)
+        {
+            var info = new ParsedBookInfo();
+            MangaVolumeParser.ParseVolume(title, info);
+
+            if (info.VolumeStart.HasValue && info.VolumeEnd.HasValue)
+            {
+                return volume < info.VolumeStart.Value || volume > info.VolumeEnd.Value;
+            }
+
+            return info.VolumeNumber.HasValue && info.VolumeNumber.Value != volume;
         }
 
         public override Task<IList<ReleaseInfo>> Fetch(AuthorSearchCriteria searchCriteria)
@@ -87,7 +139,7 @@ namespace NzbDrone.Core.Indexers
             return new HttpRequest(link);
         }
 
-        protected virtual async Task<IList<ReleaseInfo>> FetchReleases(Func<IIndexerRequestGenerator, IndexerPageableRequestChain> pageableRequestChainSelector, bool isRecent = false)
+        protected virtual async Task<IList<ReleaseInfo>> FetchReleases(Func<IIndexerRequestGenerator, IndexerPageableRequestChain> pageableRequestChainSelector, bool isRecent = false, Func<IList<ReleaseInfo>, bool> tierFoundSomething = null)
         {
             var releases = new List<ReleaseInfo>();
             var url = string.Empty;
@@ -159,7 +211,7 @@ namespace NzbDrone.Core.Indexers
                         releases.AddRange(pagedReleases.Where(IsValidRelease));
                     }
 
-                    if (releases.Any())
+                    if (releases.Any() && (tierFoundSomething == null || tierFoundSomething(releases)))
                     {
                         break;
                     }
