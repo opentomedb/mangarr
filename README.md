@@ -56,6 +56,9 @@ Mangarr's changes on top of Readarr are written largely with an AI coding assist
 under the maintainer's direction. Each release passes the automated test suite and runs on the
 maintainer's own library before it is published.
 
+Some private trackers don't allow AI-written tools. Check yours before you connect it; see the
+note on tracker rules under [First steps](#first-steps).
+
 ## Install
 
 Mangarr ships as a Docker image: `ghcr.io/opentomedb/mangarr:beta`.
@@ -144,6 +147,15 @@ Open `http://<your-server>:8787`.
    indexers put manga. Keep the ebook and audiobook categories for light novels. Prowlarr then
    adds its indexers to Mangarr. You can also add Newznab or Torznab indexers directly under
    Settings → Indexers; their default categories don't include 7030, so add it.
+
+   **Check your trackers' rules before you sync them.** Mangarr is largely AI-written (see
+   [AI disclosure](#ai-disclosure)), and some private trackers don't allow AI-written tools to
+   use the site. MyAnonamouse's rules, as of December 2026, are one example, and the penalty
+   there is a permanent ban. As the maintainer reads them, they cover Mangarr even though it
+   only talks to Prowlarr, so keep that tracker out of Mangarr. Deleting or disabling the
+   indexer in Mangarr doesn't last, because Prowlarr's full sync puts it back. Do it in
+   Prowlarr instead: give Mangarr's entry under Settings → Apps a tag, and put the same tag on
+   every indexer except the ones Mangarr must not get.
 
 4. **A download client.** Settings → Download Clients → **+**. Give Mangarr its own category
    (for example `mangarr`) and check the [download paths](#download-paths).
