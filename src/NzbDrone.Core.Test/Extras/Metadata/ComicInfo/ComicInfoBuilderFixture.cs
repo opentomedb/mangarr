@@ -62,6 +62,61 @@ namespace NzbDrone.Core.Test.Extras.Metadata.ComicInfo
             xml.Should().NotContain("<Title>Old</Title>");
         }
 
+        // Reading direction by origin (2026-12-21): a Korean or Chinese comic reads left to right. The
+        // right-to-left mark on such a file is wrong whoever wrote it (earlier builds wrote it into every
+        // file that had none), so it is the one existing value that is replaced.
+        [Test]
+        public void a_left_to_right_series_replaces_a_right_to_left_mark()
+        {
+            var existing =
+                "<ComicInfo><Series>Sawblade Man</Series><Volume>16</Volume>" +
+                "<Manga>YesAndRightToLeft</Manga></ComicInfo>";
+
+            var fields = Full();
+            fields.Manga = "No";
+            fields.ReplaceRightToLeft = true;
+
+            var xml = ComicInfoBuilder.Merge(existing, fields);
+
+            xml.Should().Contain("<Manga>No</Manga>");
+            xml.Should().NotContain("YesAndRightToLeft");
+            xml.Should().Contain("<Volume>16</Volume>");
+            ComicInfoBuilder.WouldChange(xml, fields).Should().BeFalse();
+        }
+
+        [Test]
+        public void a_left_to_right_series_keeps_any_other_mark_already_in_the_file()
+        {
+            var existing = "<ComicInfo><Series>Sawblade Man</Series><Manga>Yes</Manga></ComicInfo>";
+
+            var fields = Full();
+            fields.Manga = "No";
+            fields.ReplaceRightToLeft = true;
+
+            ComicInfoBuilder.Merge(existing, fields).Should().Contain("<Manga>Yes</Manga>");
+        }
+
+        [Test]
+        public void a_left_to_right_series_without_a_mark_gets_its_own()
+        {
+            var fields = Full();
+            fields.Manga = "No";
+            fields.ReplaceRightToLeft = true;
+
+            ComicInfoBuilder.Merge(null, fields).Should().Contain("<Manga>No</Manga>");
+        }
+
+        [Test]
+        public void a_right_to_left_mark_is_kept_when_the_series_does_not_ask_to_replace_it()
+        {
+            var existing = "<ComicInfo><Series>Sawblade Man</Series><Manga>YesAndRightToLeft</Manga></ComicInfo>";
+
+            var fields = Full();
+            fields.Manga = "No";
+
+            ComicInfoBuilder.Merge(existing, fields).Should().Contain("<Manga>YesAndRightToLeft</Manga>");
+        }
+
         [Test]
         public void should_not_clear_existing_fields_we_have_no_value_for()
         {

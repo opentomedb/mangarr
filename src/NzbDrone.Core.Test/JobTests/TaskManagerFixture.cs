@@ -74,6 +74,16 @@ namespace NzbDrone.Core.Test.JobTests
             cutoff.Interval.Should().Be(expected);
         }
 
+        // Held-import retry (2026-12-21): a light novel whose first check failed is re-checked
+        // every hour, so it does not stay held until someone presses the button.
+        [Test]
+        public void the_held_import_retry_runs_hourly()
+        {
+            Subject.Handle(new ApplicationStartedEvent());
+
+            Subject.GetAll().Single(t => t.TypeName == typeof(RetryHeldLightNovelImportsCommand).FullName).Interval.Should().Be(60);
+        }
+
         [Test]
         public void should_add_the_cutoff_unmet_search_to_an_existing_database()
         {

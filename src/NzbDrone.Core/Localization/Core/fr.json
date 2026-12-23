@@ -2029,6 +2029,7 @@
     "TaskNameRestart": "Redémarrer",
     "TaskNameRetagAuthor": "Réétiqueter la série",
     "TaskNameRetagFiles": "Réétiqueter les fichiers",
+    "TaskNameRetryHeldLightNovelImports": "Réessayer les importations de light novels en attente",
     "TaskNameRssSync": "Synchro RSS",
     "TaskNameShutdown": "Éteindre",
     "TaskNameSyncLightNovelTitles": "Synchroniser les titres des light novels",

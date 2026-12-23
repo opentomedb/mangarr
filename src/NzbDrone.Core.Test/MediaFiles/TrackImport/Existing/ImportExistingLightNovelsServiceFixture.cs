@@ -764,7 +764,8 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
         }
 
         // Tasks follow-up (2026-09-23): System -> Tasks pushes the default constructor (AuthorId
-        // null, SearchAfter false) -- every light-novel entry still gets adopted, but never a search.
+        // null, SearchAfter false) -- every light-novel entry still gets adopted, but never a search
+        // (a still-held entry whose add asked for one is the exception, tested with the hold below).
         [Test]
         public void a_task_created_run_covers_every_light_novel_and_queues_no_search()
         {
@@ -1511,6 +1512,234 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
 
             // the Audiobookshelf pass's warn from ImportAuthor + "the hold stays" from Execute
             ExceptionVerification.ExpectedWarns(2);
+        }
+
+        // Held-import retry (2026-12-21): the first check after an add can fail (Audiobookshelf or
+        // Calibre unreachable). The search asked for on add is remembered on the entry, so whichever
+        // later run comes back clean -- the hourly retry, the series page's button, the library-wide
+        // task -- releases the hold WITH that search, though its own command carries none.
+        [Test]
+        public void a_held_entry_whose_add_asked_for_a_search_gets_it_from_a_clean_run_that_carries_none()
+        {
+            _author.CopyInPending = true;
+            _author.CopyInSearchAfter = true;
+
+            // as AuthorService does it: the clear drops the remembered search with the hold, so the
+            // run has to have read it first
+            Mocker.GetMock<IAuthorService>()
+                .Setup(s => s.ClearCopyInPending(_author))
+                .Callback<Author>(a =>
+                {
+                    a.CopyInPending = false;
+                    a.CopyInSearchAfter = false;
+                });
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IAuthorService>()
+                .Verify(v => v.ClearCopyInPending(_author), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.Is<MissingBookSearchCommand>(c => c.AuthorId == 3), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+        }
+
+        // Review fix (2026-12-21): the remembered search belongs to the hold. An entry that is not
+        // held but still carries it (a row written by an older image, whose clear knew only the
+        // hold) must not turn every later run -- a new volume's check, the library-wide task --
+        // into a search of the whole entry.
+        [Test]
+        public void a_remembered_search_on_an_entry_that_is_not_held_is_ignored()
+        {
+            _author.CopyInSearchAfter = true;
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<MissingBookSearchCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
+        }
+
+        [Test]
+        public void a_held_entry_whose_add_asked_for_no_search_is_released_without_one()
+        {
+            _author.CopyInPending = true;
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IAuthorService>()
+                .Verify(v => v.ClearCopyInPending(_author), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<MissingBookSearchCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
+        }
+
+        [Test]
+        public void a_search_asked_for_on_add_and_carried_by_the_command_is_queued_once()
+        {
+            _author.CopyInPending = true;
+            _author.CopyInSearchAfter = true;
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3) { SearchAfter = true });
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<MissingBookSearchCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+        }
+
+        // The retry re-runs the check for held entries only, and only once the add has handed over
+        // (AddOptions consumed): before that the post-add flow still owes the first run itself.
+        [Test]
+        public void the_retry_reruns_the_check_for_each_held_light_novel_whose_add_has_settled()
+        {
+            _author.CopyInPending = true;
+
+            var stillAdding = new Author { Id = 5, Name = "Kumo", Path = "/lightnovels/Kumo", CopyInPending = true, AddOptions = new AddAuthorOptions(), Metadata = new AuthorMetadata { Name = "Kumo", ForeignAuthorId = "local-kumo~ln" } };
+            var released = new Author { Id = 6, Name = "Tensura", Path = "/lightnovels/Tensura", Metadata = new AuthorMetadata { Name = "Tensura", ForeignAuthorId = "local-tensura~ln" } };
+            var manga = new Author { Id = 4, Name = "Zanzazan", Path = "/manga/Zanzazan", CopyInPending = true, Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
+
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author> { manga, _author, stillAdding, released });
+
+            Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.Is<ImportExistingLightNovelsCommand>(c => c.AuthorId == 3), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<ImportExistingLightNovelsCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+
+            // the retry only queues: the check itself (sources, disk) runs in the queued command
+            Mocker.GetMock<IBookService>().Verify(v => v.GetBooksByAuthor(It.IsAny<int>()), Times.Never());
+        }
+
+        // Review fix (2026-12-21): checking again only helps when a source could not be reached.
+        // A failure on one item (a folder missing from the mount, a file the import refused) is the
+        // same every hour until a person deals with it, so the retry leaves that entry alone; the
+        // series page's button still runs the check.
+        [Test]
+        public void the_retry_leaves_an_entry_whose_last_check_failed_on_an_item_to_the_person()
+        {
+            _author.CopyInPending = true;
+
+            GivenAudiobookshelfItems(AbsItem("abs-1", "/audiobooks/Overlord/Overlord Vol 5", "Overlord, Vol. 5 (Light Novel)", "Overlord #5"));
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(s => s.GetFiles("/srv/audiobooks/Overlord/Overlord Vol 5", true))
+                .Throws(new DirectoryNotFoundException("not on the mount"));
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IAuthorService>().Verify(v => v.ClearCopyInPending(It.IsAny<Author>()), Times.Never());
+
+            Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<ImportExistingLightNovelsCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
+
+            // the item's warn + "the hold stays"
+            ExceptionVerification.ExpectedWarns(2);
+        }
+
+        [Test]
+        public void the_retry_checks_an_entry_left_to_the_person_again_after_the_long_interval()
+        {
+            var interval = ImportExistingLightNovelsService.ItemFailureRetryInterval;
+            ImportExistingLightNovelsService.ItemFailureRetryInterval = System.TimeSpan.Zero;
+
+            try
+            {
+                _author.CopyInPending = true;
+
+                GivenAudiobookshelfItems(AbsItem("abs-1", "/audiobooks/Overlord/Overlord Vol 5", "Overlord, Vol. 5 (Light Novel)", "Overlord #5"));
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(s => s.GetFiles("/srv/audiobooks/Overlord/Overlord Vol 5", true))
+                    .Throws(new DirectoryNotFoundException("not on the mount"));
+
+                Subject.Execute(new ImportExistingLightNovelsCommand(3));
+                Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+                Mocker.GetMock<IManageCommandQueue>()
+                    .Verify(v => v.Push(It.Is<ImportExistingLightNovelsCommand>(c => c.AuthorId == 3), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+            }
+            finally
+            {
+                ImportExistingLightNovelsService.ItemFailureRetryInterval = interval;
+            }
+
+            ExceptionVerification.ExpectedWarns(2);
+        }
+
+        [Test]
+        public void the_retry_keeps_checking_an_entry_whose_source_could_not_be_reached()
+        {
+            _author.CopyInPending = true;
+            GivenAudiobookshelfFails();
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+            Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.Is<ImportExistingLightNovelsCommand>(c => c.AuthorId == 3), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+
+            ExceptionVerification.ExpectedWarns(2);
+        }
+
+        [Test]
+        public void an_entry_left_to_the_person_is_checked_again_once_its_source_fails_instead()
+        {
+            _author.CopyInPending = true;
+
+            GivenAudiobookshelfItems(AbsItem("abs-1", "/audiobooks/Overlord/Overlord Vol 5", "Overlord, Vol. 5 (Light Novel)", "Overlord #5"));
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(s => s.GetFiles("/srv/audiobooks/Overlord/Overlord Vol 5", true))
+                .Throws(new DirectoryNotFoundException("not on the mount"));
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            GivenAudiobookshelfFails();
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+            Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.Is<ImportExistingLightNovelsCommand>(c => c.AuthorId == 3), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+
+            ExceptionVerification.ExpectedWarns(4);
+        }
+
+        // Review fix (2026-12-21): the Held lines are the list deletions are approved from, and the
+        // report is rewritten by every run. A later run finds those copies already moved (Held (0)),
+        // so it carries the earlier lines forward instead of dropping them.
+        [Test]
+        public void a_later_run_carries_the_held_lines_of_the_earlier_report_forward()
+        {
+            const string earlier = "/lightnovels/Overlord/Overlord - Vol. 2/Overlord - Vol 002.epub -> /lightnovels/.adopted-holding/Overlord/Overlord - Vol. 2/Overlord - Vol 002.epub (replaced by /books/Overlord 2.epub; 10 / 20)";
+            const string older = "/lightnovels/Overlord/Overlord - Vol. 1/Overlord - Vol 001.epub -> /lightnovels/.adopted-holding/Overlord/Overlord - Vol. 1/Overlord - Vol 001.epub (replaced by /books/Overlord 1.epub; 11 / 21)";
+
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists("/config/logs/import-existing-3.txt")).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.ReadAllText("/config/logs/import-existing-3.txt"))
+                .Returns("Adopt existing light-novel files for Overlord (author 3) -- 2026-12-20 03:04:16Z\nOriginals were registered in place.\n\nAdopted (1)\n  not a held line\n\nHeld (1)\n  " + earlier + "\n\nHeld in earlier runs (1)\n  " + older + "\n\nCovered (0)\n\nErrors (1)\n  Audiobookshelf: 401\n\n");
+
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IDiskProvider>()
+                .Verify(v => v.WriteAllText("/config/logs/import-existing-3.txt", It.Is<string>(t => t.Contains("Held (1)") && t.Contains(Held6) && t.Contains("Held in earlier runs (2)") && t.Contains("  " + earlier) && t.Contains("  " + older) && !t.Contains("not a held line") && !t.Contains("Audiobookshelf: 401"))), Times.Once());
+        }
+
+        [Test]
+        public void a_first_report_has_no_earlier_held_section()
+        {
+            Subject.Execute(new ImportExistingLightNovelsCommand(3));
+
+            Mocker.GetMock<IDiskProvider>()
+                .Verify(v => v.WriteAllText("/config/logs/import-existing-3.txt", It.Is<string>(t => t.Contains("Held (1)") && !t.Contains("Held in earlier runs"))), Times.Once());
+        }
+
+        [Test]
+        public void the_retry_queues_nothing_when_no_entry_is_held()
+        {
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author> { _author });
+
+            Subject.Execute(new RetryHeldLightNovelImportsCommand());
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Verify(v => v.Push(It.IsAny<ImportExistingLightNovelsCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
         }
 
         // One copy each (ruling): the adoption aligns the ABS shelf once, from the entry's adopted

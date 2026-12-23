@@ -3,6 +3,41 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.12
+
+### Upgrading
+
+- One small database migration (066, adds a column) runs by itself at the first start; no settings change.
+- If you use Audiobookshelf and have updated it to 3.0.0, it no longer
+  accepts old API tokens: create a new API key there and paste it into Mangarr's settings.
+
+### Covers
+
+- **A light novel no longer takes the manga's cover of the same volume number.** Some publishers write the
+  format before the number ("Song of the Stars (Light Novel) Vol. 5") and file the manga without any tag
+  ("Song of the Stars Vol. 5"). Mangarr read the tag only at the end of a title, so the manga's large scan
+  was taken for the novel's volume and the novel's own tagged record was turned away. The tag is now read
+  wherever it sits, "(comic)" counts as the manga, and when a light-novel volume's own record is written
+  that way an untagged hit is treated as the manga's. Affected volumes fall back to their own record's
+  cover at the next refresh.
+- **A volume built from chapters no longer opens on volume 1's cover.** A volume without a cover of its own
+  shows the series poster; that image is no longer built into the file as its first page.
+
+### Imports
+
+- **A pack of several series no longer files one series' volume under another.** A download is imported for
+  one series, and a file it could not match by title was taken by its volume number alone. A file named for
+  another followed series, or for a different series than the files beside it, is now left out.
+- **A light novel whose import was held is tried again by itself.** When the light-novel library could not be
+  reached at the moment a series was added, its existing files stayed unimported until someone acted. Mangarr
+  now retries every hour, and runs the search you asked for when adding the series once the import is through.
+
+### Reading direction
+
+- **Korean comics are marked left to right.** Mangarr marked every CBZ right to left, so readers such as Komga
+  paged Korean series backwards. The mark now follows the series' origin; Chinese comics get no mark. New
+  imports are right from the start. For files already in the library, run System → Tasks → Embed Metadata once.
+
 ## 0.1.0-beta.11
 
 ### Upgrading

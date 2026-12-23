@@ -2519,6 +2519,7 @@
   "TaskNameRestart": "Restart",
   "TaskNameRetagAuthor": "Retag Series",
   "TaskNameRetagFiles": "Retag Files",
+  "TaskNameRetryHeldLightNovelImports": "Retry Held Light Novel Imports",
   "TaskNameRssSync": "RSS Sync",
   "TaskNameShutdown": "Shutdown",
   "TaskNameSwitchLine": "Switch Line",

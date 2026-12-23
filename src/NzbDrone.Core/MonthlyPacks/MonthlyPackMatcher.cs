@@ -151,7 +151,8 @@ namespace NzbDrone.Core.MonthlyPacks
             return null;
         }
 
-        private static HashSet<string> SeriesKeys(Author author)
+        // Every clean name a file may carry for the series: its name, its anchor and its aliases.
+        internal static HashSet<string> SeriesKeys(Author author)
         {
             var keys = new HashSet<string>();
             var meta = author.Metadata?.Value;

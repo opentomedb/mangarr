@@ -161,7 +161,7 @@ namespace NzbDrone.Core.MediaFiles.Chapters
                 var reason = Build(
                     volume.Chapters.Select(c => files[Key(c)].Single()).ToList(),
                     path,
-                    LocalCover(original, editions.Where(e => e.BookId == book.Id)),
+                    IsBorrowedCover(author, book, editions) ? null : LocalCover(original, editions.Where(e => e.BookId == book.Id)),
                     EndPageLines(language, book.VolumeNumber, volume.First, volume.Last));
 
                 if (reason != null)
@@ -304,6 +304,35 @@ namespace NzbDrone.Core.MediaFiles.Chapters
             {
                 Cleanup(temp);
             }
+        }
+
+        // A borrowed cover (2026-12-22): a volume no provider has a cover for shows the series poster, which is
+        // usually volume 1's cover. On the series page it is swapped once the real cover appears; built into the
+        // file it stayed page one for good. So a cover the poster or another volume also shows is not built in,
+        // except by volume 1, whose cover the poster normally is. (Where volume 1 has none, the poster is a later
+        // volume's; that volume is then built without a cover page, since the addresses do not say whose it is.)
+        private static bool IsBorrowedCover(Author author, Book book, List<Edition> editions)
+        {
+            var own = CoverUrls(editions.Where(e => e.BookId == book.Id));
+
+            if (own.Empty() || book.VolumeNumber <= 1)
+            {
+                return false;
+            }
+
+            var shared = CoverUrls(editions.Where(e => e.BookId != book.Id));
+            shared.UnionWith((author.Metadata?.Value?.Images ?? new List<MediaCover.MediaCover>()).Select(i => i.Url).Where(u => u.IsNotNullOrWhiteSpace()));
+
+            return own.Overlaps(shared);
+        }
+
+        private static HashSet<string> CoverUrls(IEnumerable<Edition> editions)
+        {
+            return editions
+                .SelectMany(e => e.Images ?? new List<MediaCover.MediaCover>())
+                .Where(i => i.CoverType == MediaCoverTypes.Cover && i.Url.IsNotNullOrWhiteSpace())
+                .Select(i => i.Url)
+                .ToHashSet();
         }
 
         // The volume's cover as Mangarr already holds it (the MediaCover cache), or null: no file, or not an

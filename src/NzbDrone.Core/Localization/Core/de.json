@@ -2032,6 +2032,7 @@
     "TaskNameRestart": "Neu starten",
     "TaskNameRetagAuthor": "Serien-Tags neu schreiben",
     "TaskNameRetagFiles": "Datei-Tags neu schreiben",
+    "TaskNameRetryHeldLightNovelImports": "Angehaltene Light-Novel-Importe erneut versuchen",
     "TaskNameRssSync": "RSS-Sync",
     "TaskNameShutdown": "Herunterfahren",
     "TaskNameSyncLightNovelTitles": "Titel der Light Novels synchronisieren",

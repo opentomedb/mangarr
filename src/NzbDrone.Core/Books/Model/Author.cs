@@ -41,6 +41,11 @@ namespace NzbDrone.Core.Books
         // grab may touch the entry (ReleaseSearchService, BookSearchService, CopyInPendingSpecification).
         public bool CopyInPending { get; set; }
 
+        // Held-import retry (2026-12-21): the add asked for a search and the hold has not released
+        // it yet. Set with the hold (AuthorService.AddAuthor), cleared with it (ClearCopyInPending);
+        // the run that releases the hold queues the search, whichever command it came from.
+        public bool CopyInSearchAfter { get; set; }
+
         // One copy each (2026-09-20): opt-in: write tags into adopted audio files; default off --
         // adopted originals are otherwise never written. Only ever meaningful for a light novel.
         public bool AdoptedTagWrite { get; set; }
@@ -132,6 +137,7 @@ namespace NzbDrone.Core.Books
             AudioAvailable = other.AudioAvailable;
             LastAudioSearch = other.LastAudioSearch;
             CopyInPending = other.CopyInPending;
+            CopyInSearchAfter = other.CopyInSearchAfter;
             AdoptedTagWrite = other.AdoptedTagWrite;
             MetadataProfileId = other.MetadataProfileId;
             MetadataProfile = other.MetadataProfile;
@@ -150,6 +156,7 @@ namespace NzbDrone.Core.Books
             AudioQualityProfile = other.AudioQualityProfile;
             AudioAvailable = other.AudioAvailable;
             CopyInPending = other.CopyInPending;
+            CopyInSearchAfter = other.CopyInSearchAfter;
             AdoptedTagWrite = other.AdoptedTagWrite;
             MetadataProfileId = other.MetadataProfileId;
             MetadataProfile = other.MetadataProfile;

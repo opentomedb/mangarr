@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -30,6 +31,10 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
         public List<string> Skipped { get; } = new List<string>();
         public List<string> Unmatched { get; } = new List<string>();
         public List<string> Errors { get; } = new List<string>();
+
+        // Held-import retry (2026-12-21): a whole source pass (Calibre, Audiobookshelf) or the rescan
+        // failed -- the kind of error that checking again can cure without anyone doing anything.
+        public bool SourceFailed { get; set; }
     }
 
     // Adopt what the maintainer already owns (one copy each, 2026-09-20; the copy-in of 2026-09, D12, before
@@ -41,8 +46,12 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
     // CalibreId), never copies: a copy left over from the copy-in era is verified against its
     // original, moved to the holding folder inside the root and forgotten -- never deleted (the maintainer's
     // Plex-content rule). Unmatched items are listed in the report for the maintainer, never guessed.
-    public class ImportExistingLightNovelsService : IExecute<ImportExistingLightNovelsCommand>
+    public class ImportExistingLightNovelsService : IExecute<ImportExistingLightNovelsCommand>,
+                                                    IExecute<RetryHeldLightNovelImportsCommand>
     {
+        // The report section that carries the Held lines of earlier runs forward (WriteReport).
+        public const string EarlierHeldTitle = "Held in earlier runs";
+
         // The sequence may be a range ("#1-2"): a pack (2026-09-17, D4).
         private static readonly Regex SeriesSequenceRegex = new Regex(@"^(?<name>.+?)\s*#(?<seq>\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?)\s*$", RegexOptions.Compiled);
         private static readonly Regex TitleVolumeRegex = new Regex(@"^(?<name>.+?)[,:\-]?\s+(?:Vol\.?|Volume|Book)\s*(?<seq>\d+(?:\.\d+)?)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -75,6 +84,15 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
         private readonly ICoveredVolumeService _coveredVolumeService;
         private readonly ILightNovelStorage _storage;
         private readonly Logger _logger;
+
+        // Held-import retry (2026-12-21, review fix): when the last check of a held entry failed on
+        // its items only (a folder missing from the mount, a file the import refused), checking
+        // again every hour costs a full pass over both sources and the entry's files for the same
+        // answer. Such an entry is left alone for ItemFailureRetryInterval; a source failure is
+        // retried every hour. In memory on purpose: after a restart each held entry gets one check.
+        public static TimeSpan ItemFailureRetryInterval = TimeSpan.FromHours(24);
+
+        private readonly ConcurrentDictionary<int, DateTime> _itemFailures = new ConcurrentDictionary<int, DateTime>();
 
         public ImportExistingLightNovelsService(IAuthorService authorService,
                                                 IBookService bookService,
@@ -117,6 +135,24 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
             _logger = logger;
         }
 
+        // Held-import retry (2026-12-21): the check again for every light novel still held. An entry
+        // whose AddOptions are not consumed yet is left to the post-add flow (AuthorScannedHandler),
+        // which still owes its first run. Queued, never run here: each check takes the disk-access
+        // slot as its own command, exactly like the first one.
+        public void Execute(RetryHeldLightNovelImportsCommand message)
+        {
+            var held = _authorService.GetAllAuthors()
+                .Where(a => a.Library == LibraryType.LightNovel && a.CopyInPending && a.AddOptions == null)
+                .Where(a => !_itemFailures.TryGetValue(a.Id, out var failed) || DateTime.UtcNow - failed >= ItemFailureRetryInterval)
+                .ToList();
+
+            foreach (var author in held)
+            {
+                _logger.Info("{0}: still held, checking again for the files already owned", author.Name);
+                _commandQueueManager.Push(new ImportExistingLightNovelsCommand(author.Id));
+            }
+        }
+
         public void Execute(ImportExistingLightNovelsCommand message)
         {
             var authors = (message.AuthorId.HasValue
@@ -151,6 +187,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                     {
                         _logger.Warn(ex, "Rescan of {0} failed after adoption", author.Name);
                         report.Errors.Add($"Rescan: {ex.Message}");
+                        report.SourceFailed = true;
                     }
                 }
 
@@ -166,9 +203,26 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
 
                 if (hold)
                 {
+                    if (report.SourceFailed)
+                    {
+                        _itemFailures.TryRemove(author.Id, out _);
+                    }
+                    else
+                    {
+                        _itemFailures[author.Id] = DateTime.UtcNow;
+                    }
+
                     _logger.Warn("{0}: adoption reported {1} error(s); the hold stays until a clean run", author.Name, report.Errors.Count);
                     continue;
                 }
+
+                _itemFailures.TryRemove(author.Id, out _);
+
+                // Held-import retry (2026-12-21): the search the add asked for travels on the entry
+                // (CopyInSearchAfter), read before the clear drops it, so the run that releases the
+                // hold queues it even when its own command (a retry, the page's button) carries none.
+                // It belongs to the hold: on an entry that is not held it is ignored.
+                var searchAfter = message.SearchAfter || (author.CopyInPending && author.CopyInSearchAfter);
 
                 if (author.CopyInPending)
                 {
@@ -176,7 +230,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                     _logger.Info("{0}: adoption complete, searches released", author.Name);
                 }
 
-                if (message.SearchAfter)
+                if (searchAfter)
                 {
                     _commandQueueManager.Push(new MissingBookSearchCommand(author.Id));
                 }
@@ -277,6 +331,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                 {
                     _logger.Warn(ex, "Calibre content server pass failed for {0}", author.Name);
                     report.Errors.Add($"Calibre: {ex.Message}");
+                    report.SourceFailed = true;
                 }
             }
             else
@@ -294,6 +349,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                 {
                     _logger.Warn(ex, "Audiobookshelf pass failed for {0}", author.Name);
                     report.Errors.Add($"Audiobookshelf: {ex.Message}");
+                    report.SourceFailed = true;
                 }
             }
             else
@@ -898,15 +954,53 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
             text.AppendLine();
             AppendSection(text, "Adopted", report.Adopted);
             AppendSection(text, "Held", report.Held);
+
+            // Review fix (2026-12-21): every run rewrites this file, and the Held lines are the only
+            // record of which copy went where (deletions are approved from them). A later run finds
+            // those copies already moved and holds nothing, so the earlier lines are carried forward.
+            var path = Path.Combine(_appFolderInfo.GetLogFolder(), $"import-existing-{author.Id}.txt");
+            var earlier = EarlierHeld(path).Except(report.Held).ToList();
+
+            if (earlier.Any())
+            {
+                AppendSection(text, EarlierHeldTitle, earlier);
+            }
+
             AppendSection(text, "Covered", report.Covered);
             AppendSection(text, "Skipped", report.Skipped);
             AppendSection(text, "Unmatched", report.Unmatched);
             AppendSection(text, "Errors", report.Errors);
 
-            var path = Path.Combine(_appFolderInfo.GetLogFolder(), $"import-existing-{author.Id}.txt");
-
             _diskProvider.WriteAllText(path, text.ToString());
             _logger.Info("Report written to {0}", path);
+        }
+
+        // The Held and "Held in earlier runs" lines of the report already on disk, in order. A
+        // report that cannot be read throws: the run fails before the file is overwritten.
+        private List<string> EarlierHeld(string path)
+        {
+            var held = new List<string>();
+
+            if (!_diskProvider.FileExists(path))
+            {
+                return held;
+            }
+
+            var inHeld = false;
+
+            foreach (var line in _diskProvider.ReadAllText(path).Split('\n').Select(l => l.TrimEnd('\r')))
+            {
+                if (!line.StartsWith("  "))
+                {
+                    inHeld = line.StartsWith("Held (") || line.StartsWith(EarlierHeldTitle + " (");
+                }
+                else if (inHeld && !held.Contains(line.Substring(2)))
+                {
+                    held.Add(line.Substring(2));
+                }
+            }
+
+            return held;
         }
 
         private static void AppendSection(StringBuilder text, string title, List<string> lines)

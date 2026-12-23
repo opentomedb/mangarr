@@ -484,6 +484,69 @@ namespace NzbDrone.Core.Test.MediaFiles.Chapters
             pages[0].Bytes.Should().Equal(PageBytes(72, 1));
         }
 
+        // A borrowed cover (2026-12-22): a volume the providers have no cover for shows the series poster, which is
+        // volume 1's cover; built into the file, it stayed page one for good.
+        private void GivenCoverUrl(int volume, string url)
+        {
+            Vol(volume).Editions.Value[0].Images.Add(new MediaCover.MediaCover { CoverType = MediaCoverTypes.Cover, Url = url });
+        }
+
+        private byte[] FirstPageOfVolume9()
+        {
+            GivenChapters(72, 81);
+
+            return Pages(Subject.Assemble(_download, _author, new List<Book> { Vol(9) }, _work).Volumes.Single().CbzPath)[0].Bytes;
+        }
+
+        [Test]
+        public void the_series_poster_standing_in_for_a_cover_is_not_built_in()
+        {
+            GivenCover(Picture(30, 45, false));
+            GivenCoverUrl(9, "http://example.test/poster.jpg");
+            _author.Metadata.Value.Images.Add(new MediaCover.MediaCover { CoverType = MediaCoverTypes.Poster, Url = "http://example.test/poster.jpg" });
+
+            FirstPageOfVolume9().Should().Equal(PageBytes(72, 1));
+        }
+
+        [Test]
+        public void a_cover_another_volume_also_shows_is_not_built_in()
+        {
+            GivenCover(Picture(30, 45, false));
+            GivenCoverUrl(9, "http://example.test/one.jpg");
+            GivenCoverUrl(10, "http://example.test/one.jpg");
+
+            FirstPageOfVolume9().Should().Equal(PageBytes(72, 1));
+        }
+
+        [Test]
+        public void a_cover_of_its_own_is_built_in()
+        {
+            var cover = Picture(30, 45, false);
+            GivenCover(cover);
+            GivenCoverUrl(9, "http://example.test/nine.jpg");
+            GivenCoverUrl(10, "http://example.test/ten.jpg");
+            _author.Metadata.Value.Images.Add(new MediaCover.MediaCover { CoverType = MediaCoverTypes.Poster, Url = "http://example.test/poster.jpg" });
+
+            FirstPageOfVolume9().Should().Equal(cover);
+        }
+
+        [Test]
+        public void volume_1_keeps_the_poster_that_is_its_own_cover()
+        {
+            var cover = Picture(30, 45, false);
+            GivenCover(cover);
+            GivenCoverUrl(9, "http://example.test/poster.jpg");
+            GivenCoverUrl(10, "http://example.test/poster.jpg");
+            _author.Metadata.Value.Images.Add(new MediaCover.MediaCover { CoverType = MediaCoverTypes.Poster, Url = "http://example.test/poster.jpg" });
+            Vol(10).VolumeNumber = 2;
+            Vol(9).VolumeNumber = 1;
+
+            GivenChapters(72, 81);
+            var book = _series.Single(b => b.Id == 9);
+
+            Pages(Subject.Assemble(_download, _author, new List<Book> { book }, _work).Volumes.Single().CbzPath)[0].Bytes.Should().Equal(cover);
+        }
+
         [Test]
         public void a_cover_that_is_not_an_image_is_ignored_and_the_volume_is_still_built()
         {

@@ -63,10 +63,11 @@ namespace NzbDrone.Core.Test.BookTests
         }
 
         [Test]
-        public void clear_writes_only_that_column()
+        public void clear_writes_only_the_hold_and_its_remembered_search()
         {
             var author = NewAuthor("local-overlord~ln");
             author.CopyInPending = true;
+            author.CopyInSearchAfter = true;
 
             Subject.ClearCopyInPending(author);
 
@@ -74,7 +75,9 @@ namespace NzbDrone.Core.Test.BookTests
 
             // params Expression<Func<Author, object>>[] -- match the array, not the lambda (Moq compares expression trees
             // by reference for params arrays); the property name is asserted through the compiled selector.
-            Mocker.GetMock<IAuthorRepository>().Verify(v => v.SetFields(author, It.Is<System.Linq.Expressions.Expression<Func<Author, object>>[]>(p => p.Length == 1 && p[0].ToString().Contains("CopyInPending"))), Times.Once());
+            // Held-import retry (2026-12-21): the remembered search goes with the hold, in the same write.
+            author.CopyInSearchAfter.Should().BeFalse();
+            Mocker.GetMock<IAuthorRepository>().Verify(v => v.SetFields(author, It.Is<System.Linq.Expressions.Expression<Func<Author, object>>[]>(p => p.Length == 2 && p[0].ToString().Contains("CopyInPending") && p[1].ToString().Contains("CopyInSearchAfter"))), Times.Once());
             Mocker.GetMock<IEventAggregator>().Verify(v => v.PublishEvent(It.IsAny<AuthorEditedEvent>()), Times.Never());
 
             // The page's SignalR copy flips on the same broadcast a refresh uses.
@@ -103,6 +106,65 @@ namespace NzbDrone.Core.Test.BookTests
 
             incomingAuthor.CopyInPending.Should().Be(stored);
             Mocker.GetMock<IAuthorRepository>().Verify(v => v.Update(It.Is<Author>(a => a.CopyInPending == stored)), Times.Once());
+        }
+
+        // Held-import retry (2026-12-21): the search asked for on add is remembered with the hold, so
+        // a first check that fails does not lose it. A manga entry searches straight from the add.
+        [TestCase("local-overlord~ln", true, true)]
+        [TestCase("local-overlord~ln", false, false)]
+        [TestCase("local-overlord", true, false)]
+        public void adding_remembers_the_search_asked_for_only_on_a_held_entry(string foreignAuthorId, bool searchOnAdd, bool remembered)
+        {
+            var author = NewAuthor(foreignAuthorId);
+            author.AddOptions = new AddAuthorOptions { SearchForMissingBooks = searchOnAdd };
+
+            Subject.AddAuthor(author, false);
+
+            author.CopyInSearchAfter.Should().Be(remembered);
+        }
+
+        [Test]
+        public void adding_without_add_options_remembers_no_search()
+        {
+            var author = NewAuthor("local-overlord~ln");
+
+            Subject.AddAuthor(author, false);
+
+            author.CopyInSearchAfter.Should().BeFalse();
+        }
+
+        [Test]
+        public void bulk_add_remembers_the_search_per_entry()
+        {
+            var ln = NewAuthor("local-overlord~ln");
+            ln.AddOptions = new AddAuthorOptions { SearchForMissingBooks = true };
+            var manga = new Author { Id = 8, AddOptions = new AddAuthorOptions { SearchForMissingBooks = true }, Metadata = new AuthorMetadata { Name = "Zanzazan", ForeignAuthorId = "local-zanzazan" } };
+
+            Subject.AddAuthors(new List<Author> { ln, manga }, false);
+
+            ln.CopyInSearchAfter.Should().BeTrue();
+            manga.CopyInSearchAfter.Should().BeFalse();
+        }
+
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void update_keeps_the_stored_remembered_search(bool stored, bool incoming)
+        {
+            var storedAuthor = NewAuthor("local-overlord~ln");
+            storedAuthor.CopyInSearchAfter = stored;
+
+            var incomingAuthor = new Author
+            {
+                Id = 7,
+                Metadata = new AuthorMetadata { Name = "Overlord", ForeignAuthorId = "local-overlord~ln" },
+                CopyInSearchAfter = incoming
+            };
+
+            Mocker.GetMock<IAuthorRepository>().Setup(s => s.Update(It.IsAny<Author>())).Returns<Author>(a => a);
+
+            Subject.UpdateAuthor(incomingAuthor);
+
+            incomingAuthor.CopyInSearchAfter.Should().Be(stored);
         }
     }
 }

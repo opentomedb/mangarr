@@ -1065,6 +1065,42 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Elfin Trail", Enumerable.Empty<string>(), volumeNumber, false).Should().Be(expected);
         }
 
+        // 2026-12-14 (the second cover review): a publisher that tags only its novels files the manga as
+        // "Series Vol. 5" beside "Series (Light Novel) Vol. 5", and the sharper-cover search took the manga's
+        // record for a light novel volume. When the volume's own ISBN record is tagged as a novel, a hit that
+        // is not is the other format's. "(comic)" is an edition tag like "(manga)".
+        [TestCase("Song of the Stars Vol. 5", "Song of the Stars (Light Novel) Vol. 5", true, false)]
+        [TestCase("Song of the Stars (Light Novel) Vol. 5", "Song of the Stars (Light Novel) Vol. 5", true, true)]
+        [TestCase("Song of the Stars, Vol. 5 (light novel)", "Song of the Stars (Light Novel) Vol. 5", true, true)]
+        [TestCase("Song of the Stars Vol. 5", "Song of the Stars Vol. 5", true, true)]
+        [TestCase("Song of the Stars Vol. 5", null, true, true)]
+        [TestCase("Song of the Stars Vol. 5", "Song of the Stars (Light Novel) Vol. 5", false, true)]
+        [TestCase("Song of the Stars, Vol. 5 (comic)", null, true, false)]
+        [TestCase("Song of the Stars, Vol. 5 (comic)", null, false, true)]
+        [TestCase("Song of the Stars: Volume 5", "Song of the Stars: Omnibus 3 (Light Novel)", true, true)]
+        [TestCase("Song of the Stars Vol. 5", "Song of the Stars, Vol. 5 (light novel)", true, true)]
+        [TestCase("Song of the Stars (Manga) Vol. 5 (Light Novel)", null, false, false)]
+        [TestCase("Song of the Stars (Manga) Vol. 5 (Light Novel)", null, true, false)]
+        [TestCase("Song of the Stars (Manga) Vol. 5", null, false, true)]
+        [TestCase("Song of the Stars (Manga) Vol. 5", null, true, false)]
+        [TestCase("Song of the Stars, Vol. 5 (light novel): Starfall", null, false, false)]
+        public void a_hit_without_the_novel_tag_is_the_other_format_when_the_volumes_own_record_carries_it(string hitTitle, string ownTitle, bool lightNovel, bool expected)
+        {
+            var own = ownTitle == null ? null : new VolumeDetails { Title = ownTitle };
+
+            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Song of the Stars", Enumerable.Empty<string>(), 5, lightNovel, own).Should().Be(expected);
+        }
+
+        // Review fix (2026-12-14): the stub and the scan are two records of one edition when they share the ISBN.
+        [Test]
+        public void a_hit_without_the_novel_tag_is_taken_when_it_carries_the_volumes_own_isbn()
+        {
+            var own = new VolumeDetails { Title = "Song of the Stars (Light Novel) Vol. 5", Isbn13 = "9780000000057" };
+            var hit = new VolumeDetails { Title = "Song of the Stars Vol. 5", Isbn13 = "9780000000057" };
+
+            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(hit, "Song of the Stars", Enumerable.Empty<string>(), 5, true, own).Should().BeTrue();
+        }
+
         // beta.9 (2026-11-28): the cover a rejected hit offered is named on the volume, so Edition.UseDbFieldsFrom
         // does not keep it from the stored row when the poster stands in (the five hand pins of 11-28).
         [Test]
@@ -1433,6 +1469,30 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             series.CoverUrl.Should().Be("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE722sjn6wpyr&source=gbs_api&fife=w800");
             series.Volumes.Single().CoverUrl.Should().Be("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ&printsec=frontcover&img=1&zoom=1&imgtk=AFLRE722sjn6wpyr&source=gbs_api&fife=w800");
             series.Volumes.Single().CoverSource.Should().Be("google");
+        }
+
+        // 2026-12-14 (the second cover review): the sharper-cover search answered with the manga's volume of the
+        // same number (no tag) for a light novel whose own record carries "(Light Novel)" before the number. The
+        // record's own thumbnail stays as the volume's cover and as the series poster; the rejected list shows the
+        // guard turned the hit away.
+        [Test]
+        public void a_light_novel_keeps_its_own_thumbnail_when_the_title_hit_is_the_untagged_manga()
+        {
+            var record = LnRecord(RawName + " (Light Novel) Vol. 1");
+            record.CoverUrl = PublisherThumbnail;
+            record.CoverSize = "thumbnail";
+            GivenLightNovelVolume1(record);
+            Mocker.GetMock<IGoogleBooksService>()
+                  .Setup(s => s.LookupVolume(RawName, 1))
+                  .Returns(new VolumeDetails { Title = RawName + " Vol. 1", Description = EnglishBlurb, CoverUrl = GoogleCover, CoverSize = "large", Language = "en", PageCount = 180, ReleaseDate = new DateTime(2019, 5, 4) });
+
+            var series = RefreshLightNovel();
+            var volume = series.Volumes.Single();
+
+            volume.CoverUrl.Should().StartWith("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ");
+            volume.RejectedCoverUrls.Should().ContainSingle(u => u.Contains("S7qCngEACAAJ"));
+            series.PosterSource.Should().Be("google-thumbnail");
+            series.CoverUrl.Should().StartWith("https://books.google.com/books/publisher/content?id=9qGQEAAAQBAJ");
         }
 
         // The record's title is the volume's own when it is Audible's title, Audible's subtitle, or the

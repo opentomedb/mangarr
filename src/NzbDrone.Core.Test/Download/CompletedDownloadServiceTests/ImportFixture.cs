@@ -2213,7 +2213,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         // at v14 maps 12-14; 12 and 13 import (14 is held), and the v15 file has no volume row, so identification
         // rejects it on its volume number. That file is past the catalogue, not a failure; a leftover inside the
         // catalogue's range, or a monitored volume still without a file, is as before.
-        private void GivenPastTheCataloguePack(string leftoverFile, string leftoverRejection, bool v14HasFile = true, bool numberedCatalogue = true)
+        private void GivenPastTheCataloguePack(string leftoverFile, string leftoverRejection, bool v14HasFile = true, bool numberedCatalogue = true, bool leftoverNamesAnotherSeries = false)
         {
             _trackedDownload.RemoteBook.MediaType = MediaType.Archive;
             _trackedDownload.RemoteBook.Author = new Author { AuthorMetadataId = 77 };
@@ -2252,7 +2252,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                 {
                     new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "Wedlocktoxin v12 (2026) (Digital).cbz"), Author = _author, Book = CreateBook(12) })),
                     new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, "Wedlocktoxin v13 (2026) (Digital).cbz"), Author = _author, Book = CreateBook(13) })),
-                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, leftoverFile), Author = _author }, new Rejection(leftoverRejection)), leftoverRejection)
+                    new ImportResult(new ImportDecision<LocalBook>(new LocalBook { Path = Path.Combine(outputPath, leftoverFile), Author = _author, NamesAnotherSeries = leftoverNamesAnotherSeries }, new Rejection(leftoverRejection)), leftoverRejection)
                 });
         }
 
@@ -2306,6 +2306,20 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Another series' file in a download (2026-12-22): it was never this series' volume, so a pack that
+        // delivered what it was grabbed for is done with it left behind.
+        [TestCase(true, true, TrackedDownloadState.Imported)]
+        [TestCase(false, true, TrackedDownloadState.ImportFailed)]
+        [TestCase(true, false, TrackedDownloadState.ImportFailed)]
+        public void another_series_file_does_not_hold_a_delivered_pack(bool namesAnotherSeries, bool v14HasFile, TrackedDownloadState expected)
+        {
+            GivenPastTheCataloguePack("Sawblade Man v13 (2026) (Digital).cbz", "Couldn't find similar volume for Sawblade Man", v14HasFile, leftoverNamesAnotherSeries: namesAnotherSeries);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(expected);
         }
 
         [Test]

@@ -36,6 +36,10 @@ namespace NzbDrone.Core.Parser.Model
         // resolves to several volumes; UpgradeSpecification then keeps a sibling the library already holds.
         public bool FromPack { get; set; }
 
+        // Another series' file in a download (2026-12-22): set by IdentificationService when the file's own name
+        // is that of another followed series than the one the download is imported for.
+        public bool NamesAnotherSeries { get; set; }
+
         public bool SceneSource { get; set; }
         public string ReleaseGroup { get; set; }
         public string SceneName { get; set; }

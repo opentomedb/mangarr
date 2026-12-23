@@ -191,13 +191,22 @@ namespace NzbDrone.Core.Jobs
 
                     // Tasks follow-up (2026-09-23): the library-wide adopt-existing job, same
                     // manual-only shape as the two above. ImportExistingLightNovelsService.Execute
-                    // already runs every light-novel entry when AuthorId is null and only ever
-                    // queues a search when SearchAfter is true, which a task-created command
-                    // (default constructor) never sets.
+                    // already runs every light-novel entry when AuthorId is null. A task-created
+                    // command (default constructor) carries no search; the only search it can queue
+                    // is the one a still-held entry's add asked for (Author.CopyInSearchAfter).
                     new ScheduledTask
                     {
                         Interval = 0,
                         TypeName = typeof(ImportExistingLightNovelsCommand).FullName
+                    },
+
+                    // Held-import retry (2026-12-21): a light novel whose first check failed stays
+                    // held; this queues the check again for each such entry. One cheap read of the
+                    // series list when nothing is held, which is the usual case.
+                    new ScheduledTask
+                    {
+                        Interval = 60,
+                        TypeName = typeof(RetryHeldLightNovelImportsCommand).FullName
                     },
 
                     // UI pass (2026-09-24, decision 1): the library-wide "Embed Metadata" (ComicInfo.xml into

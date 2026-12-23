@@ -626,7 +626,24 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // raw title: normalising drops the dash, and "vol13" would read as volume 13.
         private static readonly Regex BundleMarker = new Regex(@"\d\s*[-\u2013\u2014]\s*\d|\b\d+\s*-?\s*in\s*-?\s*(?:1|one)\b|\bomnibus\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public static bool TitleHitNamesThisVolume(VolumeDetails hit, string displayName, IEnumerable<string> aliases, int volumeNumber, bool lightNovel)
+        private static readonly Regex EditionTag = new Regex(@"\s*\((light novel|novel|manga|comic)\)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static bool IsNovelTag(Match tag)
+        {
+            return tag.Groups[1].Value.Contains("novel", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool NovelTagBeforeNumber(string title)
+        {
+            return title != null && EditionTag.Matches(title).Any(t => IsNovelTag(t) && title.Substring(t.Index + t.Length).Any(char.IsDigit));
+        }
+
+        private static bool SameIsbn(VolumeDetails hit, VolumeDetails ownRecord)
+        {
+            return hit.Isbn13.IsNotNullOrWhiteSpace() && hit.Isbn13 == ownRecord?.Isbn13;
+        }
+
+        public static bool TitleHitNamesThisVolume(VolumeDetails hit, string displayName, IEnumerable<string> aliases, int volumeNumber, bool lightNovel, VolumeDetails ownRecord = null)
         {
             var raw = hit?.Title ?? string.Empty;
 
@@ -635,14 +652,27 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 return true;
             }
 
-            var tag = TrailingEditionTag.Match(raw);
+            // The tag sits at the end ("Series, Vol. 5 (light novel)") or before the number ("Series (Light Novel)
+            // Vol. 5"), by publisher (2026-12-14).
+            // A record naming both formats belongs to neither library.
+            var tags = EditionTag.Matches(raw);
 
-            if (tag.Success && tag.Value.Contains("novel", StringComparison.OrdinalIgnoreCase) != lightNovel)
+            if (tags.Any(t => IsNovelTag(t) != lightNovel))
             {
                 return false;
             }
 
-            var untagged = TrailingEditionTag.Replace(raw, string.Empty);
+            // A publisher that writes the tag before the number ("Series (Light Novel) Vol. 5") files its manga as
+            // "Series Vol. 5": when this volume's own ISBN record is written that way, a hit without the tag is the
+            // manga's volume of the same number. Publishers that put the tag at the end tag their manga too, and an
+            // untagged hit of theirs can be the novel's own scan, so they stay on the plain path; so does a hit
+            // carrying this volume's own ISBN (2026-12-14).
+            if (lightNovel && tags.Count == 0 && NovelTagBeforeNumber(ownRecord?.Title) && !SameIsbn(hit, ownRecord))
+            {
+                return false;
+            }
+
+            var untagged = EditionTag.Replace(raw, string.Empty);
 
             // A series whose own name carries the pattern is exempt.
             if (BundleMarker.IsMatch(untagged) && !BundleMarker.IsMatch(displayName ?? string.Empty))
@@ -1459,7 +1489,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
                         held.TitleQuotaMiss = titleQuotaMiss;
                     }
 
-                    if (byTitle != null && !TitleHitNamesThisVolume(byTitle, displayName, recordKeys, i, library == LibraryType.LightNovel))
+                    if (byTitle != null && !TitleHitNamesThisVolume(byTitle, displayName, recordKeys, i, library == LibraryType.LightNovel, byIsbn))
                     {
                         rejections.Add("title hit names a sibling series or the other format: " + byTitle.Title);
                         RememberRejectedCover(volume, byTitle);

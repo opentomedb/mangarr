@@ -4,6 +4,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MetadataSource.Gcd;
 using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.Extras.Metadata.ComicInfo
@@ -22,14 +23,17 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
         private readonly IEditionService _editionService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDiskProvider _diskProvider;
+        private readonly IGcdMetadataService _catalogue;
         private readonly Logger _logger;
 
         public ComicInfoWriter(IComicInfoEmbedder embedder,
                                IEditionService editionService,
                                IMediaFileService mediaFileService,
                                IDiskProvider diskProvider,
+                               IGcdMetadataService catalogue,
                                Logger logger)
         {
+            _catalogue = catalogue;
             _embedder = embedder;
             _editionService = editionService;
             _mediaFileService = mediaFileService;
@@ -103,9 +107,15 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
             return edition?.Title.IsNotNullOrWhiteSpace() == true ? edition.Title : book.Title;
         }
 
-        private static ComicInfoFields BuildFields(Author author, Book book, Edition edition, BookFile file)
+        private ComicInfoFields BuildFields(Author author, Book book, Edition edition, BookFile file)
         {
             var meta = author.Metadata?.Value;
+
+            // What the series is, by the catalogue line it is bound to (manhwa -> KR, manhua -> CN; a
+            // manga, an unbound series or a line the catalogue no longer has -> null).
+            var origin = meta?.TomeLineId.IsNotNullOrWhiteSpace() == true
+                ? Origin.OfMedium(_catalogue.FindSeriesByTomeId(meta.TomeLineId)?.Medium)
+                : null;
             var release = edition?.ReleaseDate ?? book.ReleaseDate;
 
             return new ComicInfoFields
@@ -123,7 +133,12 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
 
                 // Manga read right-to-left; set as the default so readers navigate correctly. Only
                 // applied when the file has no reading-direction yet (see ComicInfoBuilder).
-                Manga = "YesAndRightToLeft",
+                // Reading direction by origin (2026-12-21): a Korean comic reads left to right, and
+                // a right-to-left mark already on one is corrected. A Chinese comic can be either
+                // (mainland left; Taiwan and Hong Kong often right), so it gets no mark from here and
+                // keeps the one it has.
+                Manga = origin == Origin.Korea ? ComicInfoBuilder.LeftToRight : origin == null ? ComicInfoBuilder.RightToLeft : null,
+                ReplaceRightToLeft = origin == Origin.Korea,
 
                 // A total volume count is only meaningful once the series has finished; on an
                 // ongoing series it would falsely cap the series in the reader.

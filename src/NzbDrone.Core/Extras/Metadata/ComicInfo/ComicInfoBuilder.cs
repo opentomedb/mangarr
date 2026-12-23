@@ -23,6 +23,10 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
         public string LanguageIso { get; set; }
         public int? Count { get; set; }           // total volumes, only when the series has ended
         public string Manga { get; set; }         // reading direction, e.g. "YesAndRightToLeft"
+
+        // Reading direction by origin (2026-12-21): the series reads left to right, so a right-to-left
+        // mark already in the file is replaced by Manga (the one existing value that is not kept).
+        public bool ReplaceRightToLeft { get; set; }
     }
 
     // Produces / updates a ComicInfo.xml document (the metadata Komga and other readers read from
@@ -32,6 +36,11 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
     // the archive write lives in ComicInfoEmbedder.
     public static class ComicInfoBuilder
     {
+        // ComicInfo's <Manga> values Mangarr writes. "No" is the only one Komga reads as left-to-right
+        // ("Yes" and a missing element set no direction there, and other readers treat "Yes" as manga).
+        public const string RightToLeft = "YesAndRightToLeft";
+        public const string LeftToRight = "No";
+
         // Elements Mangarr authoritatively owns. Only these are added/overwritten; everything else
         // in an existing document is carried through verbatim.
         private static readonly string[] OwnedElements =
@@ -73,6 +82,18 @@ namespace NzbDrone.Core.Extras.Metadata.ComicInfo
 
             // Reading direction is set only when absent — never override a value another tool
             // curated (mangadex-meta writes it), and it's content the user might have corrected.
+            // The one exception (2026-12-21): a right-to-left mark on a series known to read left to
+            // right, which earlier builds wrote into every file that had none.
+            if (fields.ReplaceRightToLeft && fields.Manga.IsNotNullOrWhiteSpace())
+            {
+                var mark = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Manga");
+
+                if (mark != null && mark.Value.Trim().Equals(RightToLeft, StringComparison.OrdinalIgnoreCase))
+                {
+                    mark.Value = fields.Manga;
+                }
+            }
+
             SetIfAbsent(root, "Manga", fields.Manga);
 
             return Serialize(doc);

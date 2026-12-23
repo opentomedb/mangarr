@@ -499,6 +499,8 @@ namespace NzbDrone.Core.Download
                 // A sibling of the same size (2026-12-13): the file the library already holds, byte count for byte
                 // count (SameFileSpecification), is delivered like a kept sibling -- its message, alone or beside the
                 // kept-sibling one, parked a pack that had filled its missing volume.
+                // Another series' file (2026-12-22): it never was a volume of this series (IdentificationService), so it
+                // is left behind without failing the pack.
                 var packSiblingsKept = notBuilt.Empty() &&
                                        (judged.Any(c => c.Result == ImportResultType.Imported) || LandedBefore(trackedDownload)) &&
                                        judged
@@ -507,6 +509,7 @@ namespace NzbDrone.Core.Download
                                                                                           UpgradeSpecification.IsPackSiblingKeptRejection(e) ||
                                                                                           SameFileSpecification.IsSameFileRejection(e) ||
                                                                                           AdoptedEditionSpecification.IsAdoptedRejection(e)) ||
+                                                                        c.ImportDecision?.Item?.NamesAnotherSeries == true ||
                                                                         IsPastCatalogue(c, highestCatalogueVolume))) &&
                                        MonitoredHolesFilled(trackedDownload);
 

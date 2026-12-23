@@ -1996,6 +1996,7 @@
     "TaskNameRestart": "再起動",
     "TaskNameRetagAuthor": "シリーズのタグを再書き込み",
     "TaskNameRetagFiles": "ファイルのタグを再書き込み",
+    "TaskNameRetryHeldLightNovelImports": "保留中のライトノベルのインポートを再試行",
     "TaskNameRssSync": "RSS同期",
     "TaskNameShutdown": "シャットダウン",
     "TaskNameSyncLightNovelTitles": "ライトノベルのタイトルを同期",

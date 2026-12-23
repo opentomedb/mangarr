@@ -61,11 +61,20 @@ namespace NzbDrone.Core.Books
         public Author AddAuthor(Author newAuthor, bool doRefresh)
         {
             _cache.Clear();
-            newAuthor.CopyInPending = newAuthor.Library == LibraryType.LightNovel;
+            HoldForCopyIn(newAuthor);
             _authorRepository.Insert(newAuthor);
             _eventAggregator.PublishEvent(new AuthorAddedEvent(GetAuthor(newAuthor.Id), doRefresh));
 
             return newAuthor;
+        }
+
+        // Copy-in hold (2026-09-16, D1) and, with it, the search the add asked for (held-import
+        // retry, 2026-12-21): kept on the entry until the hold is released, so a first check that
+        // fails does not lose it. A manga entry is never held and searches straight from the add.
+        private static void HoldForCopyIn(Author author)
+        {
+            author.CopyInPending = author.Library == LibraryType.LightNovel;
+            author.CopyInSearchAfter = author.CopyInPending && author.AddOptions?.SearchForMissingBooks == true;
         }
 
         public List<Author> AddAuthors(List<Author> newAuthors, bool doRefresh)
@@ -74,7 +83,7 @@ namespace NzbDrone.Core.Books
 
             foreach (var author in newAuthors)
             {
-                author.CopyInPending = author.Library == LibraryType.LightNovel;
+                HoldForCopyIn(author);
             }
 
             _authorRepository.InsertMany(newAuthors);
@@ -261,6 +270,7 @@ namespace NzbDrone.Core.Books
             // copy-in (SetFields); a full-row update from a stale object -- the concurrent background
             // refresh, a client PUT that never saw the clear -- must not re-arm or drop it.
             author.CopyInPending = storedAuthor.CopyInPending;
+            author.CopyInSearchAfter = storedAuthor.CopyInSearchAfter;
 
             var updatedAuthor = _authorRepository.Update(author);
             _eventAggregator.PublishEvent(new AuthorEditedEvent(updatedAuthor, storedAuthor));
@@ -311,7 +321,8 @@ namespace NzbDrone.Core.Books
         public void ClearCopyInPending(Author author)
         {
             author.CopyInPending = false;
-            _authorRepository.SetFields(author, a => a.CopyInPending);
+            author.CopyInSearchAfter = false;
+            _authorRepository.SetFields(author, a => a.CopyInPending, a => a.CopyInSearchAfter);
             _cache.Clear();
             _eventAggregator.PublishEvent(new AuthorUpdatedEvent(author));
         }
