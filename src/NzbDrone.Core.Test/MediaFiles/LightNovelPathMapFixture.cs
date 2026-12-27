@@ -11,6 +11,27 @@ namespace NzbDrone.Core.Test.MediaFiles
     [TestFixture]
     public class LightNovelPathMapFixture : CoreTest
     {
+        // Review of beta.13 (2026-12-27): calibre on Windows reports backslash paths, case-insensitively.
+        [TestCase(@"C:\Calibre Library\A\B (7)\B.epub", @"C:\Calibre Library", "/calibre", "/calibre/A/B (7)/B.epub")]
+        [TestCase(@"C:\Calibre Library\A\B (7)\B.epub", @"c:\calibre library\", "/calibre/", "/calibre/A/B (7)/B.epub")]
+        [TestCase(@"C:\Calibre Library\A\B (7)\B.epub", "C:/Calibre Library", "/calibre", "/calibre/A/B (7)/B.epub")]
+        [TestCase(@"\\nas\books\A\B (7)\B.epub", @"\\nas\books", "/calibre", "/calibre/A/B (7)/B.epub")]
+        [TestCase(@"C:\Calibre Library 2\A\B.epub", @"C:\Calibre Library", "/calibre", null)]
+        [TestCase(@"C:\Calibre Library\..\..\config\B.epub", @"C:\Calibre Library", "/calibre", null)]
+        [TestCase("/calibre/A/B (7)/B.epub", "/calibre", @"C:\Calibre Library", @"C:\Calibre Library\A\B (7)\B.epub")]
+        [TestCase("/calibre/A/../../B.epub", "/calibre", @"C:\Calibre Library", null)]
+        public void a_windows_root_maps_both_ways(string path, string from, string to, string expected)
+        {
+            LightNovelPathMap.Map(path, from, to).Should().Be(expected);
+        }
+
+        // On Linux a backslash is an ordinary file-name character.
+        [Test]
+        public void a_backslash_in_a_linux_file_name_is_kept()
+        {
+            LightNovelPathMap.Map(@"/library/A\B/C.epub", "/library", "/calibre").Should().Be(@"/calibre/A\B/C.epub");
+        }
+
         [TestCase(null, null)]
         [TestCase("", "")]
         [TestCase("/calibre/", "")]

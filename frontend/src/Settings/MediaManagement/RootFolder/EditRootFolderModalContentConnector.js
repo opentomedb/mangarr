@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import { saveRootFolder, setRootFolderValue } from 'Store/Actions/settingsActions';
 import createProviderSettingsSelector from 'Store/Selectors/createProviderSettingsSelector';
+import { newRootProfileId } from 'Utilities/Author/libraryRoots';
 import EditRootFolderModalContent from './EditRootFolderModalContent';
 
 function createMapStateToProps() {
@@ -11,12 +12,14 @@ function createMapStateToProps() {
     (state, { id }) => id,
     (state) => state.settings.advancedSettings,
     (state) => state.settings.metadataProfiles,
+    (state) => state.settings.qualityProfiles,
     (state) => state.settings.rootFolders,
     createProviderSettingsSelector('rootFolders'),
-    (id, advancedSettings, metadataProfiles, rootFolders, rootFolderSettings) => {
+    (id, advancedSettings, metadataProfiles, qualityProfiles, rootFolders, rootFolderSettings) => {
       return {
         advancedSettings,
         showMetadataProfile: metadataProfiles.items.length > 1,
+        newQualityProfileId: id ? 0 : newRootProfileId(rootFolders, qualityProfiles.items),
         ...rootFolderSettings,
         isFetching: rootFolders.isFetching
       };
@@ -33,6 +36,13 @@ class EditRootFolderModalContentConnector extends Component {
 
   //
   // Lifecycle
+
+  componentDidMount() {
+    // After the select's own componentDidMount, which has already put the first profile by name in.
+    if (this.props.newQualityProfileId) {
+      this.onInputChange({ name: 'defaultQualityProfileId', value: this.props.newQualityProfileId });
+    }
+  }
 
   componentDidUpdate(prevProps, prevState) {
     if (prevProps.isSaving && !this.props.isSaving && !this.props.saveError) {
@@ -71,6 +81,7 @@ class EditRootFolderModalContentConnector extends Component {
 
 EditRootFolderModalContentConnector.propTypes = {
   id: PropTypes.number,
+  newQualityProfileId: PropTypes.number.isRequired,
   isFetching: PropTypes.bool.isRequired,
   isSaving: PropTypes.bool.isRequired,
   saveError: PropTypes.object,

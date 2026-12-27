@@ -31,6 +31,11 @@ namespace NzbDrone.Core.MediaFiles
                 return path;
             }
 
+            if (IsWindowsPath(fromRoot) || IsWindowsPath(toRoot))
+            {
+                return MapWindows(path, fromRoot.Trim(), toRoot.Trim());
+            }
+
             var from = WithSlash(fromRoot);
             var to = WithSlash(toRoot);
 
@@ -54,6 +59,40 @@ namespace NzbDrone.Core.MediaFiles
             var full = Path.GetFullPath(mapped);
 
             return full.StartsWith(to, StringComparison.Ordinal) || full == WithoutSlash(to) ? full : null;
+        }
+
+        // calibre on Windows reports "C:\Library\Author\Title (7)\x.epub" (or a \\server\share path): the
+        // Windows side is compared without case and with either slash, and the result carries the target
+        // side's own separator. A "." or ".." segment is refused, not resolved: calibre never reports one.
+        private static string MapWindows(string path, string fromRoot, string toRoot)
+        {
+            var fromWindows = IsWindowsPath(fromRoot);
+            var from = WithSlash(fromWindows ? fromRoot.Replace('\\', '/') : fromRoot);
+            var source = fromWindows ? path.Replace('\\', '/') : path;
+
+            if (!WithSlash(source).StartsWith(from, fromWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var below = WithSlash(source).Substring(from.Length).TrimEnd('/');
+
+            if (below.Split('/').Any(s => s == "." || s == ".."))
+            {
+                return null;
+            }
+
+            var separator = IsWindowsPath(toRoot) ? '\\' : '/';
+            var to = toRoot.TrimEnd('/', '\\');
+
+            return below.Length == 0 ? to : to + separator + below.Replace('/', separator);
+        }
+
+        private static bool IsWindowsPath(string path)
+        {
+            path = path.Trim();
+
+            return path.StartsWith(@"\\") || (path.Length > 2 && char.IsLetter(path[0]) && path[1] == ':' && (path[2] == '\\' || path[2] == '/'));
         }
 
         // Equal to the root, or below it (a sibling that only shares the prefix is not).

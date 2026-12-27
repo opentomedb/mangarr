@@ -35,6 +35,7 @@ namespace NzbDrone.Core.Books.Calibre
         void SetFields(BookFile file, CalibreSettings settings, bool updateCover = true, bool embed = false, bool setAuthors = true);
         void SetTitle(BookFile file, string title, string sort, CalibreSettings settings);
         List<string> GetAllBookFilePaths(CalibreSettings settings);
+        string GetSampleBookFilePath(CalibreSettings settings);
         CalibreBook GetBook(int calibreId, CalibreSettings settings);
         List<CalibreBook> GetBooks(List<int> calibreId, CalibreSettings settings);
         void Test(CalibreSettings settings);
@@ -690,6 +691,36 @@ namespace NzbDrone.Core.Books.Calibre
             }
 
             return result;
+        }
+
+        // One book file's path exactly as calibre reports it (not mapped), from the first page of books;
+        // null when none of those has a text format. A probe's question, so it never reads the whole library.
+        public string GetSampleBookFilePath(CalibreSettings settings)
+        {
+            // the magic string is 'allbooks' converted to hex
+            var page = GetPaged<CalibreCategory>(GetBuilder($"/ajax/category/616c6c626f6f6b73/{settings.Library}", settings), 20, 0);
+            var ids = page.Resource?.BookIds;
+
+            if (ids == null || !ids.Any())
+            {
+                return null;
+            }
+
+            var request = GetBuilder($"ajax/books/{settings.Library}", settings)
+                .AddQueryParam("ids", ids.ConcatToString(","))
+                .Build();
+
+            try
+            {
+                return _httpClient.Get<Dictionary<int, CalibreBook>>(request).Resource.Values
+                    .Where(b => b?.Formats != null)
+                    .Select(b => GetOriginalFormat(b.Formats))
+                    .FirstOrDefault(p => p.IsNotNullOrWhiteSpace());
+            }
+            catch (HttpException ex)
+            {
+                throw new CalibreException("Unable to connect to Calibre library: {0}", ex, ex.Message);
+            }
         }
 
         public List<int> GetAllBookIds(CalibreSettings settings)

@@ -119,6 +119,13 @@ namespace NzbDrone.Core.Parser
             return name.IsNotNullOrWhiteSpace() && (NonEpubEbookRegex.IsMatch(name) || Azw3Regex.IsMatch(name) || LightNovelWordingRegex.IsMatch(name) || EbookGroupTagRegex.IsMatch(name));
         }
 
+        // The square-bracketed tag of an ebook group on its own. Never proof by itself on a
+        // volume-tokened title: "Series Vol. 1-34 (Kodansha) [Stick]" is manga.
+        public static bool HasEbookGroupTag(string name)
+        {
+            return name.IsNotNullOrWhiteSpace() && EbookGroupTagRegex.IsMatch(name);
+        }
+
         // Pre-beta leftovers (2026-10-22, the maintainer): a volume-tokened name that says "(Digital)" and carries
         // no ebook signal is a digital manga rip ("Series v03 (2022) (Digital) (danke-Empire)"), whatever
         // group released it. Read by the light-novel regrade only: such a release keeps the manga grade

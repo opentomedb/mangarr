@@ -1,7 +1,10 @@
+using System;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Localization;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 
@@ -9,6 +12,12 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 {
     public class AcceptableSizeSpecification : IDecisionEngineSpecification
     {
+        // An ebook group's square-bracketed tag on a pack of unstated format: light-novel packs run 8 to
+        // 17 MB a volume, manga packs from about 70 MB. Three times the minimum, but a raised minimum
+        // never lifts it past 30 MB, or real manga packs with the tag would be refused.
+        private const int EbookGroupFactor = 3;
+        private const int EbookGroupCapMegabytes = 30;
+
         private readonly IQualityDefinitionService _qualityDefinitionService;
         private readonly Logger _logger;
 
@@ -48,6 +57,26 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                     _logger.Debug(reason.English);
                     return Decision.Reject(reason);
                 }
+
+                // Light-novel packs (2026-12-25): "Series v01-17 [Publisher] [Stick]" states no format, so
+                // it grades CBZ by default, and seventeen ebooks together pass a floor meant for one volume.
+                // The grab then failed after the download. Measured per volume, it is refused up front.
+                var volumes = UnstatedFormatPackVolumes(subject);
+
+                if (volumes > 1)
+                {
+                    var perVolume = size / volumes;
+                    var minPerVolume = QualityParser.HasEbookGroupTag(subject.Release.Title)
+                        ? Math.Max(minSize, Math.Min(minSize * EbookGroupFactor, EbookGroupCapMegabytes.Megabytes()))
+                        : minSize;
+
+                    if (perVolume < minPerVolume)
+                    {
+                        var reason = new ServerText("Pack states no format and averages {0} per volume, under {1}: probably a light novel, not {2}", perVolume.SizeSuffix(), minPerVolume.SizeSuffix(), quality.Name);
+                        _logger.Debug(reason.English);
+                        return Decision.Reject(reason);
+                    }
+                }
             }
 
             if (qualityDefinition.MaxSize.HasValue && qualityDefinition.MaxSize.Value > 0)
@@ -64,6 +93,25 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             _logger.Debug("Item: {0}, meets size constraints", subject);
             return Decision.Accept();
+        }
+
+        // How many volumes a pack's title claims, when only the volume-token default graded it an archive;
+        // 0 for anything else: a single volume, an open-ended range, a stated format or manga wording.
+        private static int UnstatedFormatPackVolumes(RemoteBook subject)
+        {
+            var parsed = subject.ParsedBookInfo;
+            var title = subject.Release.Title;
+
+            if (parsed.VolumeStart == null || parsed.VolumeEnd == null || parsed.VolumeEnd.Value >= 9999 ||
+                MediaTypes.OfQuality(parsed.Quality.Quality) != MediaType.Archive ||
+                QualityParser.HasExplicitArchiveToken(title) ||
+                QualityParser.LooksLikeManga(title) ||
+                QualityParser.LooksLikeDigitalManga(title))
+            {
+                return 0;
+            }
+
+            return (int)(Math.Floor(parsed.VolumeEnd.Value) - Math.Ceiling(parsed.VolumeStart.Value)) + 1;
         }
     }
 }

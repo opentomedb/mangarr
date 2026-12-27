@@ -168,6 +168,80 @@ namespace NzbDrone.Core.Test.MediaFiles
             Mocker.GetMock<IDiskProvider>().Verify(v => v.FolderExists(It.IsAny<string>()), Times.Never());
         }
 
+        private void GivenCalibreReports(string path)
+        {
+            Mocker.GetMock<ICalibreProxy>().Setup(p => p.GetSampleBookFilePath(It.IsAny<CalibreSettings>())).Returns(path);
+        }
+
+        [Test]
+        public void a_calibre_library_folder_mangarr_cannot_see_is_named()
+        {
+            GivenCalibreReports("/library/Overlord/Overlord (Vol. 1) (2)/Overlord (Vol. 1) - Overlord.epub");
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/library")).Returns(false);
+
+            Subject.TestCalibre(_calibre).Should().BeEquivalentTo("LightNovelStorageCalibreFolderNotVisible /library");
+        }
+
+        [Test]
+        public void a_calibre_library_folder_mangarr_sees_at_the_same_path_is_fine_even_when_that_book_is_gone()
+        {
+            GivenCalibreReports("/library/Overlord/Overlord (Vol. 1) (2)/Overlord (Vol. 1) - Overlord.epub");
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns(false);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/library")).Returns(true);
+
+            Subject.TestCalibre(_calibre).Should().BeEmpty();
+        }
+
+        [Test]
+        public void a_calibre_library_outside_the_mapped_calibre_path_is_named()
+        {
+            _calibre.RemotePath = "/books";
+            _calibre.LocalPath = "/calibre";
+            GivenCalibreReports("/library/Overlord/Overlord (Vol. 1) (2)/Overlord (Vol. 1) - Overlord.epub");
+
+            Subject.TestCalibre(_calibre).Should().BeEquivalentTo("LightNovelStorageCalibreFolderNotVisible /library");
+        }
+
+        [Test]
+        public void a_calibre_library_inside_the_mapped_calibre_path_is_fine()
+        {
+            _calibre.RemotePath = "/library";
+            _calibre.LocalPath = "/calibre";
+            GivenCalibreReports("/library/Overlord/Overlord (Vol. 1) (2)/Overlord (Vol. 1) - Overlord.epub");
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists("/library")).Returns(false);
+
+            Subject.TestCalibre(_calibre).Should().BeEmpty();
+        }
+
+        [Test]
+        public void a_windows_calibre_without_a_path_pair_is_named()
+        {
+            GivenCalibreReports(@"C:\Calibre Library\Overlord\Overlord (Vol. 1) (2)\Overlord (Vol. 1) - Overlord.epub");
+
+            // the real disk provider refuses a path that is not one on this system
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(@"C:\Calibre Library")).Throws(new System.ArgumentException("not a valid *nix path"));
+
+            Subject.TestCalibre(_calibre).Should().BeEquivalentTo(@"LightNovelStorageCalibreFolderNotVisible C:\Calibre Library");
+        }
+
+        [Test]
+        public void a_windows_calibre_with_the_right_path_pair_is_fine()
+        {
+            _calibre.RemotePath = @"C:\Calibre Library";
+            _calibre.LocalPath = "/calibre";
+            GivenCalibreReports(@"C:\Calibre Library\Overlord\Overlord (Vol. 1) (2)\Overlord (Vol. 1) - Overlord.epub");
+
+            Subject.TestCalibre(_calibre).Should().BeEmpty();
+        }
+
+        [Test]
+        public void a_failing_sample_request_is_not_a_problem_of_its_own()
+        {
+            Mocker.GetMock<ICalibreProxy>().Setup(p => p.GetSampleBookFilePath(It.IsAny<CalibreSettings>())).Throws(new CalibreException("no"));
+
+            Subject.TestCalibre(_calibre).Should().BeEmpty();
+        }
+
         [Test]
         public void calibre_libraries_lists_the_servers_libraries_and_its_default()
         {

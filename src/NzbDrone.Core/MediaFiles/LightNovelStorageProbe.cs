@@ -100,8 +100,51 @@ namespace NzbDrone.Core.MediaFiles
             {
                 problems.Add(Say("LightNovelStorageCalibrePathMissing", connection.LocalPath));
             }
+            else if (problems.Count == 0)
+            {
+                var unseen = UnseenCalibreFolder(connection, settings);
+
+                if (unseen != null)
+                {
+                    problems.Add(Say("LightNovelStorageCalibreFolderNotVisible", unseen));
+                }
+            }
 
             return problems;
+        }
+
+        // Clean-install test (2026-12-27): with the library folder not mounted here, or mounted elsewhere with
+        // no path pair, everything above passes; the import then adds the book to calibre and fails on reading
+        // it back. The folder comes from a book calibre holds: library/author/title/file. An empty library, or
+        // no answer to this one question, says nothing.
+        private string UnseenCalibreFolder(CalibreConnection connection, CalibreSettings settings)
+        {
+            try
+            {
+                var file = _calibreProxy.GetSampleBookFilePath(settings);
+
+                if (file.IsNullOrWhiteSpace())
+                {
+                    return null;
+                }
+
+                var mapped = LightNovelPathMap.Map(file, connection.RemotePath, connection.LocalPath);
+
+                // A Windows calibre's path is not one here at all, and FolderExists throws on it.
+                var visible = mapped != null && mapped.IsPathValid(PathValidationType.CurrentOs) && _diskProvider.FolderExists(LibraryFolderOf(mapped));
+
+                return visible ? null : LibraryFolderOf(file);
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "calibre did not name a book file at {0}", connection.Url);
+                return null;
+            }
+        }
+
+        private static string LibraryFolderOf(string bookFile)
+        {
+            return new OsPath(bookFile).Directory.Directory.Directory.FullPath.TrimEnd('/', '\\');
         }
 
         public LightNovelLibraryList CalibreLibraries(CalibreConnection connection)

@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         public NewznabSettings()
         {
             ApiPath = "/api";
-            Categories = new[] { 3030, 7020, 8010 };
+            Categories = new[] { 3030, 7020, 7030, 8010 };
         }
 
         [FieldDefinition(0, Label = "GazelleBaseUrl")]

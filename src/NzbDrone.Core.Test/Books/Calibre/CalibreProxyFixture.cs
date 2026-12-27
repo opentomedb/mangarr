@@ -58,6 +58,26 @@ namespace NzbDrone.Core.Test.BookTests.Calibre
             CalibreProxy.InputFormatOf(path).Should().Be(expected);
         }
 
+        // Clean-install test (2026-12-27): the sample path is what calibre said, unmapped, and one page is asked for.
+        [Test]
+        public void sample_book_file_path_is_calibres_own_path_of_the_first_book_with_a_text_format()
+        {
+            var settings = new LightNovelCalibreServerSettings { Host = "calibre.test", Port = 8081, Library = "books", RemotePath = "/calibre/", LocalPath = "/srv/calibre/" };
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get<CalibreCategory>(It.IsAny<HttpRequest>()))
+                .Returns<HttpRequest>(r => new HttpResponse<CalibreCategory>(new HttpResponse(r, new HttpHeader(), "{\"book_ids\": [1, 7]}")));
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get<Dictionary<int, CalibreBook>>(It.IsAny<HttpRequest>()))
+                .Returns<HttpRequest>(r => new HttpResponse<Dictionary<int, CalibreBook>>(new HttpResponse(r,
+                    new HttpHeader(),
+                    "{\"1\": {\"application_id\": 1, \"format_metadata\": {}}, \"7\": {\"application_id\": 7, \"format_metadata\": {\"EPUB\": {\"path\": \"/calibre/A/B (7)/B.epub\", \"size\": 3, \"mtime\": \"2026-01-01T00:00:00+00:00\"}}}}")));
+
+            Subject.GetSampleBookFilePath(settings).Should().Be("/calibre/A/B (7)/B.epub");
+
+            Mocker.GetMock<IHttpClient>().Verify(c => c.Get<CalibreCategory>(It.IsAny<HttpRequest>()), Times.Once());
+        }
+
         // Light-novel storage (2026-09-22): the light-novel server's own path pair maps calibre's paths;
         // Readarr's Remote Path Mappings are not consulted for it (a stock root still uses them).
         [Test]

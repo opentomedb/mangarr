@@ -46,3 +46,15 @@ export function mangaRoot(rootFolders, qualityProfiles) {
 export function libraryRoot(rootFolders, qualityProfiles, isLightNovel) {
   return isLightNovel ? lightNovelRoot(rootFolders, qualityProfiles) : mangaRoot(rootFolders, qualityProfiles);
 }
+
+// The default quality profile a new root folder starts with. The profile decides which library the
+// folder belongs to, and the select's own fallback is the first profile by name, "Light Novel Audio"
+// on a fresh install: a manga folder saved as it stood became the light-novel root (clean-install
+// test, 2026-12-27). The library that has no root yet comes first, manga before light novels.
+// 0 when no profile has that class; the select then falls back as before.
+export function newRootProfileId(rootFolders, qualityProfiles) {
+  const needsLightNovel = !!mangaRoot(rootFolders, qualityProfiles) && !lightNovelRoot(rootFolders, qualityProfiles);
+  const wanted = needsLightNovel ? EBOOK : ARCHIVE;
+
+  return ((qualityProfiles || []).find((p) => profileClass(p) === wanted) || {}).id || 0;
+}

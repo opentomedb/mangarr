@@ -15,7 +15,8 @@ services:
       - UMASK=002
       # Your time zone (a tz database name).
       - TZ=America/Chicago
-      # Optional: a Google Books API key raises the lookup quota (README: "Google Books key").
+      # Recommended: a free Google Books API key, for volume descriptions and more covers
+      # (README: "Google Books key").
       # The key in Settings -> Metadata Source wins over this variable when both are set.
       # - GOOGLE_BOOKS_API_KEY=your-key-here
     volumes:

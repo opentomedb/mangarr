@@ -44,8 +44,8 @@ Collections group a franchise's series, so the spin-offs you don't have yet are 
 
 ## Beta status
 
-This is the first public beta. It runs every day on the maintainer's server, but you are one of
-its first outside users. Back up your library before you point Mangarr at it, expect rough
+Mangarr is in public beta. It runs every day on the maintainer's server, but you are one of its
+first outside users. Back up your library before you point Mangarr at it, expect rough
 edges, and please [report what you find](#reporting-bugs). Mangarr does not update itself:
 watch the [releases](https://github.com/opentomedb/mangarr/releases) or Discord #beta for new
 images. See [Known limitations](#known-limitations) before you start.
@@ -74,7 +74,7 @@ paths, and you tell Mangarr which ones to use in the first-run steps.
 | `PUID` / `PGID` | The user and group Mangarr runs as. The image default is `99` / `100` (Unraid's nobody:users). On most Linux hosts use your own user, usually `1000` / `1000`. |
 | `UMASK` | Permissions for new files. Default `002`. |
 | `TZ` | Your time zone, for example `America/Chicago`. |
-| `GOOGLE_BOOKS_API_KEY` | Optional. See [Google Books key](#google-books-key-optional). |
+| `GOOGLE_BOOKS_API_KEY` | Recommended. See [Google Books key](#google-books-key-recommended). |
 
 On start the container takes ownership of `/config` (as `PUID:PGID`). It doesn't change the
 permissions of your media or download folders, so those must already be writable by that user.
@@ -146,7 +146,7 @@ Open `http://<your-server>:8787`.
    → API Key. In **Sync Categories**, make sure **Books/Comics (7030)** is selected; that's where
    indexers put manga. Keep the ebook and audiobook categories for light novels. Prowlarr then
    adds its indexers to Mangarr. You can also add Newznab or Torznab indexers directly under
-   Settings → Indexers; their default categories don't include 7030, so add it.
+   Settings → Indexers; their default categories include it.
 
    **Check your trackers' rules before you sync them.** Mangarr is largely AI-written (see
    [AI disclosure](#ai-disclosure)), and some private trackers don't allow AI-written tools to
@@ -157,10 +157,13 @@ Open `http://<your-server>:8787`.
    Prowlarr instead: give Mangarr's entry under Settings → Apps a tag, and put the same tag on
    every indexer except the ones Mangarr must not get.
 
-4. **A download client.** Settings → Download Clients → **+**. Give Mangarr its own category
-   (for example `mangarr`) and check the [download paths](#download-paths).
+4. **A download client.** Settings → Download Clients → **+**. Give Mangarr its own category,
+   so it leaves other apps' downloads alone. Most clients start with `mangarr`; Transmission,
+   Vuze and Download Station start without one, so fill it in there. Check the [download paths](#download-paths).
 
 5. **Recommended.**
+   - A free **[Google Books key](#google-books-key-recommended)**. Without one, volumes have no
+     descriptions and some show the series cover instead of their own.
    - A **Recycling Bin** (Settings → Media Management → File Management, under **Show
      Advanced**). Without one, a replaced or deleted file is deleted for good.
 
@@ -200,7 +203,7 @@ Each kind has its own card:
 - **Ebooks Go To**: **Entry Folder** (the default: the series folder in your light-novel root)
   or **Calibre Library**. Calibre needs its **Content Server** (not Calibre-Web or the desktop
   app), its URL, a user with write access (or this container listed in Calibre's
-  `trusted_ips`), and the library. Calibre can also add a converted copy (AZW3 for Kindle,
+  `trusted_ips`), the library, and its library folder mounted into Mangarr. Calibre can also add a converted copy (AZW3 for Kindle,
   KEPUB for Kobo) beside the EPUB.
 - **Audiobooks Go To**: **Entry Folder** or **Audiobookshelf Library**. Audiobookshelf needs its
   URL, an API key, the library, **Rename Volumes** on, and its library folder mounted into
@@ -208,7 +211,8 @@ Each kind has its own card:
 
 If Calibre or Audiobookshelf sees the library at a different path than Mangarr does, fill in
 **Path As Calibre Sees It** / **Path As Audiobookshelf Sees It** and **Path As Mangarr Sees It**
-(under **Show Advanced**). The **Test** button checks the whole setup, and a health warning
+(under **Show Advanced**). A Calibre on Windows works too: enter its path as Windows writes it, for
+example `C:\Calibre Library`. The **Test** button checks the whole setup, and a health warning
 appears if it breaks later. These settings affect new imports only.
 
 Already have light novels in Calibre or Audiobookshelf? The light-novel series page's **Import
@@ -288,7 +292,7 @@ Mangarr has no telemetry, no analytics and no update server. It talks to:
   series and English covers.
 - **MangaUpdates** (`api.mangaupdates.com`).
 - **Google Books** (`www.googleapis.com`): per-volume release dates, page counts, ISBNs,
-  descriptions and covers. Works without a key, at a low shared quota.
+  descriptions and covers. Without a key it rarely answers (see below).
 - **Open Library** (`openlibrary.org`): dates and covers Google doesn't have.
 - **Audible** (`api.audible.com`): light-novel audiobook details, from the US store's public
   catalogue API (unofficial).
@@ -305,10 +309,11 @@ Mangarr has no telemetry, no analytics and no update server. It talks to:
 Lookups are cached in `/config/metadata` (Google Books ISBN records and Audible answers), so a
 volume isn't asked about again on every refresh.
 
-### Google Books key (optional)
+### Google Books key (recommended)
 
-Without a key, Google's anonymous quota runs out quickly on a large library, and volumes the
-catalogue doesn't cover get fewer dates, blurbs and covers. To get a free key:
+Without a key, Mangarr shares one daily quota with every other keyless user of Google Books, and it's
+usually used up. Expect no volume descriptions, and the series cover on volumes the other sources
+have no cover for. Volume lists and most dates still come from the catalogue. To get a free key:
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project.
 2. Under APIs & Services → Library, enable the **Books API**.

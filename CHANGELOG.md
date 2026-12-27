@@ -3,6 +3,31 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.13
+
+### Grabs
+
+- **A light-novel pack is no longer grabbed for the manga of the same name.** A pack whose title states no format
+  ("Series v01-17 [Publisher] [Group]") was taken for CBZ, and the minimum size in Settings → Quality was compared
+  with the whole pack, so many small ebooks together passed it. Such a pack is now measured per volume, with a higher
+  bar when it carries an ebook group's tag. A stated format, manga wording or "(Digital)" is treated as before, a
+  minimum of 0 switches the rule off, and a manual grab still takes whatever you pick.
+
+### First setup
+
+- **A new root folder starts with the right quality profile.** The dialog preselected Light Novel Audio, the first
+  profile by name, so a manga folder saved as it stood became the light-novel folder. It now starts with the Manga
+  profile, and with Light Novel EPUB once you have a manga folder. If you have only one root folder, check its
+  profile under Settings → Media Management.
+- **Calibre's library folder is checked.** With that folder not mounted into Mangarr, or mounted at another path, Test
+  said nothing, and an import added the book to Calibre and then failed. Test and the health page now name the folder.
+- **Calibre on Windows works with the path settings.** Its paths ("C:\Calibre Library") were never matched, so every
+  import into it failed. Enter the path as Windows writes it, and the folder where Mangarr has the same library.
+- **Better starting values.** A new qBittorrent, Deluge, rTorrent, uTorrent, Flood or Hadouken client uses the category
+  `mangarr` (it was `readarr`, shared with a Readarr beside it), and a hand-added Newznab or Torznab indexer includes Comics (7030). Existing ones keep their settings.
+- **The README and settings are plain about the Google Books key.** Without one, Google rarely answers, and volumes
+  have no descriptions and fewer covers.
+
 ## 0.1.0-beta.12
 
 ### Upgrading
