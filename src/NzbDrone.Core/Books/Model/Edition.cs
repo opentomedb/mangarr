@@ -110,6 +110,10 @@ namespace NzbDrone.Core.Books
         [MemberwiseEqualityIgnore]
         public List<string> RejectedCoverUrls { get; set; }
 
+        // 2026-12-29: the other format's records this pass's title search answered with (MangaVolumeMetadata). Not a column.
+        [MemberwiseEqualityIgnore]
+        public List<VolumeDetails> RejectedRecords { get; set; }
+
         // These are dynamically queried from other tables
         [MemberwiseEqualityIgnore]
         public LazyLoaded<Book> Book { get; set; }
@@ -124,6 +128,8 @@ namespace NzbDrone.Core.Books
         public override void UseMetadataFrom(Edition other)
         {
             var localTitle = Title;
+
+            DropRejectedFields(other);
 
             ForeignEditionId = other.ForeignEditionId;
             TitleSlug = other.TitleSlug;
@@ -202,6 +208,30 @@ namespace NzbDrone.Core.Books
             Images = other.Images.Any() ? other.Images : Images;
             Links = other.Links;
             Ratings = other.Ratings;
+        }
+
+        // The keep-what-we-have rule below also kept what an earlier build took from the other format's record. This row's
+        // ISBN is the evidence that it did: when the pass names that record and gives no such ISBN itself, the ISBN goes,
+        // and with it the fields equal to that record's (2026-12-29).
+        private void DropRejectedFields(Edition other)
+        {
+            var record = RejectedRecordOf(other.RejectedRecords);
+
+            if (record == null || other.Isbn13 == Isbn13)
+            {
+                return;
+            }
+
+            Isbn13 = null;
+            PageCount = PageCount == record.PageCount ? 0 : PageCount;
+            ReleaseDate = ReleaseDate?.Date == record.ReleaseDate?.Date ? null : ReleaseDate;
+            Overview = Overview == record.Description ? string.Empty : Overview;
+        }
+
+        // The rejected record this stored row took its ISBN from, or null.
+        public VolumeDetails RejectedRecordOf(List<VolumeDetails> rejected)
+        {
+            return Isbn13.IsNullOrWhiteSpace() ? null : rejected?.FirstOrDefault(r => r.Isbn13 == Isbn13);
         }
 
         // The placeholder had exactly one form — the edition title with " Vol. N" turned into

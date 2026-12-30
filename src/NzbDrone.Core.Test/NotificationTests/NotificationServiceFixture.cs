@@ -3,6 +3,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Notifications;
@@ -47,6 +48,19 @@ namespace NzbDrone.Core.Test.NotificationTests
         private void Import(List<BookFile> imported, List<BookFile> old)
         {
             Subject.Handle(new BookImportedEvent(_author, _book, imported, old, true, null));
+        }
+
+        [Test]
+        public void a_download_marked_as_failed_from_history_is_announced()
+        {
+            Mocker.GetMock<INotificationFactory>()
+                .Setup(f => f.OnDownloadFailureEnabled(It.IsAny<bool>()))
+                .Returns(new List<INotification> { _notification.Object });
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAuthor(5)).Returns(_author);
+
+            Subject.Handle(new DownloadFailedEvent { AuthorId = 5, SourceTitle = "Weddingvenom v09", Message = "Manually marked as failed" });
+
+            _notification.Verify(n => n.OnDownloadFailure(It.Is<DownloadFailedMessage>(m => m.SourceTitle == "Weddingvenom v09")), Times.Once());
         }
 
         [Test]

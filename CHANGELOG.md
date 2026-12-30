@@ -3,6 +3,62 @@
 Mangarr's user-facing changes, newest first. Each beta image also carries a build number
 (`10.0.0.N`, shown in System → Status); the release notes on GitHub give both.
 
+## 0.1.0-beta.14
+
+### Upgrading
+
+- No migration and no settings change. Four things happen without any switch:
+  - Side volumes such as 4.5 join their series, so some series gain volumes and may show new missing ones.
+  - Volumes without a release date are now searched when they are evidently out, so the first search after the update
+    can find more than usual.
+  - A torrent Mangarr rejects at import is left seeding instead of being removed. It takes disk space until you or
+    your client's seed limit removes it.
+  - Dates, ISBNs, page counts and descriptions that came from the wrong format's record are taken back at a refresh.
+
+### Finding volumes
+
+- **Volumes without a release date are no longer skipped.** A series whose volumes had no dates was never counted as
+  missing and never searched. An undated volume now counts as out when it is on disk in some edition, when a later
+  volume is out, or when an ended series has no dates at all. A volume that has not been announced says "Not
+  Announced" and is not searched, so nothing wrong is grabbed for it.
+- **Side volumes are part of the series.** Volumes numbered 4.5 are listed, searched, matched and filed under their own
+  number, for English editions.
+- **More complete sets are recognised.** A set that names only its years ("Ember Vale (2019-2020)") can fill the volumes
+  you lack, and a finished set is no longer downloaded again. A series with a subtitle is also searched by its short name.
+- **A series no longer loses its dates and ISBNs at a refresh** when its title differs from the catalogue's.
+
+### Imports
+
+- **Unlabelled fan translations are recognised by their pages.** A CBZ whose files are laid out or marked as a scanlation
+  counts as a fan translation, whatever the release is called. If your quality profile does not allow those, it is
+  rejected and another release is looked for. Files already in your library are never regraded.
+- **An official chapter set with a plain title is built into volumes** instead of being rejected as a chapter rip.
+- **Downloads you add by hand match more often.** "Ember Vale v05" and "Ember Vale 5.5" find their volume, and an ebook
+  set filed under the manga of the same name goes to the light novel.
+- **A new spin-off no longer takes the main series' light-novel files.**
+- **A better audiobook is kept.** One of the same quality with a known lower bitrate no longer replaces it.
+
+### Covers and details
+
+- **Manga and light novels of the same name no longer swap records.** A record that says it is the other format is
+  refused for covers, dates, ISBNs, pages and descriptions.
+- **A cover stays until its replacement has been downloaded,** and PNG covers are shown.
+
+### Pages
+
+- **Collections list related series**: sequels, prequels and spin-offs by the same author, with a way to add them.
+- **A notice tells you when a series you follow in another language now has volumes in yours.** You can dismiss it.
+- **The queue shows a failed import as a warning,** as Sonarr and Radarr do. Red is kept for a failed download.
+- **A volume page no longer goes blank** when it is opened while the series is being read again, and a series page
+  shows new volumes without a reload.
+- The note on a series in another language says "no volumes in your languages" rather than that no edition exists.
+
+### Known
+
+- If Mangarr is restarted while it is importing a large set, the volumes that were already copied are picked up by the
+  next folder scan, but the queue can go on showing "import failed". The files are fine: remove the entry from the
+  queue with "Ignore Download" as the removal method, which leaves the download in your client.
+
 ## 0.1.0-beta.13
 
 ### Grabs

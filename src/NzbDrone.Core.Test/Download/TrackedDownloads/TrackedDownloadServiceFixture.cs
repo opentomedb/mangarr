@@ -92,6 +92,30 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteBook.Books.First().Id.Should().Be(4);
         }
 
+        // 2026-12-29: "Series, Vol. 12.5" has nothing the generic parser can split.
+        [Test]
+        public void a_download_added_by_hand_under_a_plain_title_is_mapped_by_its_series_name()
+        {
+            const string title = "Ember Vale Year 2, Vol. 12.5";
+            var mapped = new RemoteBook { Author = new Author { Id = 5 }, Books = new List<Book> { new Book { Id = 4 } }, ParsedBookInfo = new ParsedBookInfo() };
+            Mocker.GetMock<IHistoryService>().Setup(s => s.FindByDownloadId(It.IsAny<string>())).Returns(new List<EntityHistory>());
+            Mocker.GetMock<IParsingService>().Setup(s => s.MapPlainTitle(title)).Returns(mapped);
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var item = new DownloadClientItem
+            {
+                Title = title,
+                DownloadId = "777",
+                DownloadClientInfo = new DownloadClientItemClientInfo { Protocol = client.Protocol, Id = client.Id, Name = "client" }
+            };
+
+            Subject.TrackDownload(client, item).RemoteBook.Should().Be(mapped);
+
+            // A removed volume maps it again the same way.
+            Subject.Handle(new BookInfoRefreshedEvent(mapped.Author, new List<Book>(), new List<Book>(), mapped.Books));
+            Subject.Find("777").RemoteBook.Should().Be(mapped);
+        }
+
         [Test]
         public void should_unmap_tracked_download_if_book_deleted()
         {

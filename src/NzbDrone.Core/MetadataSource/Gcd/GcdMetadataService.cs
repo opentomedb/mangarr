@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -25,6 +26,10 @@ namespace NzbDrone.Core.MetadataSource.Gcd
         // The lines whose parent_series_id is this series (collection members: arcs, side
         // stories, spin-off editions). Empty when the artifact predates the column.
         List<GcdSeries> GetChildren(int gcdSeriesId);
+
+        // Sequels and prequels: other works' main lines by the same author, in this line's language and medium, whose
+        // name continues this one ("Dragon Ball" -> "Dragon Ball Super"). Works carry no parent link in the catalogue.
+        List<GcdSeries> GetRelated(GcdSeries line);
         GcdSeries FindSeriesByTitle(string title);
         GcdSeries FindSeriesBySubtitle(string title);
 
@@ -33,6 +38,10 @@ namespace NzbDrone.Core.MetadataSource.Gcd
         GcdSeries FindSeriesByTitle(string title, LibraryType library);
         GcdSeries FindSeriesBySubtitle(string title, LibraryType library);
         List<GcdVolume> GetVolumes(int gcdSeriesId);
+
+        // Side volumes (2026-12-29): the line's decimal-numbered volumes (4.5), which the artifact keeps apart
+        // from the whole ones in volumes_special. Labels that are no number ("SP", "+") are left out. Never null.
+        List<GcdSideVolume> GetSideVolumes(int gcdSeriesId);
 
         // The line's series_alias rows (raw and normalised forms), stored order, never null. The
         // AniList alias retry (D3) tries them after the name and the entry's own de-slugged id.
@@ -144,6 +153,39 @@ namespace NzbDrone.Core.MetadataSource.Gcd
                 catch (SQLiteException)
                 {
                     return new List<GcdSeries>();   // artifact without parent_series_id
+                }
+            }) ?? new List<GcdSeries>();
+        }
+
+        public List<GcdSeries> GetRelated(GcdSeries line)
+        {
+            if (line == null || !line.IsMain || line.Author.IsNullOrWhiteSpace() || line.TomeWorkId.IsNullOrWhiteSpace() || (line.Name?.Length ?? 0) < 4)
+            {
+                return new List<GcdSeries>();
+            }
+
+            return Query(conn =>
+            {
+                try
+                {
+                    var rows = conn.Query<GcdSeries>(
+                        SeriesSelect + @" WHERE is_main = 1 AND volume_count > 0 AND language = @Language AND medium = @Medium
+                              AND tome_work_id <> @TomeWorkId AND lower(author) = lower(@Author)
+                              AND lower(substr(name, 1, length(@Name))) = lower(@Name)
+                              AND substr(name, length(@Name) + 1, 1) IN (' ', ':', ',')
+                            ORDER BY name",
+                        line).ToList();
+
+                    if (rows.Count > 0)
+                    {
+                        LoadOptionalColumns(conn, rows, string.Join(",", rows.Select(r => r.GcdSeriesId)));
+                    }
+
+                    return rows;
+                }
+                catch (SQLiteException)
+                {
+                    return new List<GcdSeries>();   // an artifact without works or authors
                 }
             }) ?? new List<GcdSeries>();
         }
@@ -851,6 +893,51 @@ namespace NzbDrone.Core.MetadataSource.Gcd
 
                 return volumes;
             }) ?? new List<GcdVolume>();
+        }
+
+        public List<GcdSideVolume> GetSideVolumes(int gcdSeriesId)
+        {
+            return Query(conn =>
+            {
+                try
+                {
+                    return conn.Query<SideVolumeRow>(
+                            @"SELECT volume_label AS VolumeLabel, title AS Title, release_date AS ReleaseDate,
+                                     isbn13 AS Isbn13, page_count AS PageCount
+                              FROM volumes_special WHERE gcd_series_id = @id",
+                            new { id = gcdSeriesId })
+                        .Select(r => r.ToSideVolume())
+                        .Where(v => v != null)
+                        .GroupBy(v => v.VolumeNumber)
+                        .Select(g => g.First())
+                        .OrderBy(v => v.VolumeNumber)
+                        .ToList();
+                }
+                catch (SQLiteException)
+                {
+                    return null;   // an artifact without volumes_special
+                }
+            }) ?? new List<GcdSideVolume>();
+        }
+
+        private class SideVolumeRow
+        {
+            public string VolumeLabel { get; set; }
+            public string Title { get; set; }
+            public string ReleaseDate { get; set; }
+            public string Isbn13 { get; set; }
+            public int? PageCount { get; set; }
+
+            // Null for a label that is no number ("SP") or a whole one, which the volumes table holds.
+            public GcdSideVolume ToSideVolume()
+            {
+                if (!double.TryParse(VolumeLabel, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) || !VolumeRange.IsSide(number))
+                {
+                    return null;
+                }
+
+                return new GcdSideVolume { VolumeNumber = number, Title = Title, ReleaseDate = ReleaseDate, Isbn13 = Isbn13, PageCount = PageCount };
+            }
         }
 
         public string LocalDumpVersion()

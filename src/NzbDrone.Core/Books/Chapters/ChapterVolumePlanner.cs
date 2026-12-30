@@ -319,11 +319,11 @@ namespace NzbDrone.Core.Books.Chapters
             return highestVolume > 0 && range.End > highestVolume;
         }
 
-        // The highest numbered volume the series' catalogue holds; 0 when it has none.
+        // The highest whole volume the series' catalogue holds; 0 when it has none.
         public static double HighestVolume(IEnumerable<Book> books)
         {
             return (books ?? Enumerable.Empty<Book>())
-                .Where(b => b.VolumeNumber > 0)
+                .Where(b => b.VolumeNumber > 0 && !VolumeRange.IsSide(b.VolumeNumber))
                 .Select(b => b.VolumeNumber)
                 .DefaultIfEmpty(0)
                 .Max();

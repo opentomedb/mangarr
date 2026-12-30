@@ -14,6 +14,7 @@ import Popover from 'Components/Tooltip/Popover';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
 import formatChapterSpan from 'Utilities/Book/formatChapterSpan';
 import formatRuntime from 'Utilities/Book/formatRuntime';
+import { NOT_ANNOUNCED, RELEASED } from 'Utilities/Book/getVolumeReleaseStates';
 import isVolumeReleased from 'Utilities/Book/isVolumeReleased';
 import { AUDIO } from 'Utilities/Book/mediaTypes';
 import volumeRowTitle from 'Utilities/Book/volumeRowTitle';
@@ -85,6 +86,7 @@ class BookRow extends Component {
       monitored,
       releaseDate,
       releaseDatePrecision,
+      releaseState,
       title,
       displayTitle,
       displaySubtitle,
@@ -133,8 +135,9 @@ class BookRow extends Component {
     const shownLength = audioTab ? formatRuntime(selectedEdition ? selectedEdition.runtimeMinutes : null) : pageCount;
     const coveredByVolume = mediaTypeEntry && mediaTypeEntry.coveredByVolume != null ? mediaTypeEntry.coveredByVolume : null;
 
-    // Released (isVolumeReleased): a past or unknown release date; a future one greys the row.
-    const isAvailable = isVolumeReleased(releaseDate);
+    // Released (getVolumeReleaseStates, from the series page's volume table); any other state greys the row.
+    const isAvailable = releaseState ? releaseState === RELEASED : isVolumeReleased(releaseDate);
+    const isNotAnnounced = releaseState === NOT_ANNOUNCED;
 
     return (
       <TableRow className={isAvailable ? undefined : styles.unreleased}>
@@ -238,7 +241,7 @@ class BookRow extends Component {
                     key={name}
                     className={styles.releaseDate}
                   >
-                    {translate('TBA')}
+                    {translate(isNotAnnounced && !audioTab ? 'NotAnnounced' : 'TBA')}
                   </TableRowCell>
                 );
               }
@@ -312,6 +315,7 @@ class BookRow extends Component {
                 >
                   <BookStatus
                     isAvailable={isAvailable}
+                    isNotAnnounced={isNotAnnounced}
                     monitored={isLightNovel ? (monitored && rowMonitored) : monitored}
                     pending={pending}
                     unreleased={unreleased}
@@ -352,6 +356,7 @@ BookRow.propTypes = {
   monitored: PropTypes.bool.isRequired,
   releaseDate: PropTypes.string,
   releaseDatePrecision: PropTypes.string,
+  releaseState: PropTypes.string,
   title: PropTypes.string.isRequired,
   displayTitle: PropTypes.string,
   displaySubtitle: PropTypes.string,

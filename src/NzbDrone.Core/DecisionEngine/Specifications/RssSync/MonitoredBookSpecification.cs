@@ -53,7 +53,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
                 return Decision.Accept();
             }
 
-            // Search spellings (2026-12-04): a pack with a bounded range that fills a monitored, fileless volume is
+            // Search spellings (2026-12-04): a pack with a bounded range (or a run of years) that fills a monitored, fileless volume is
             // taken even though its other volumes are off (as search already does); a pack of only unmonitored ones is not.
             if (PackFillRule.FillsMissingVolume(subject))
             {

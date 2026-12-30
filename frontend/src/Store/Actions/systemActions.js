@@ -1,6 +1,6 @@
 import { createAction } from 'redux-actions';
-import { filterTypes, sortDirections } from 'Helpers/Props';
-import { setAppValue } from 'Store/Actions/appActions';
+import { filterTypes, messageTypes, sortDirections } from 'Helpers/Props';
+import { setAppValue, showMessage } from 'Store/Actions/appActions';
 import { createThunk, handleThunks } from 'Store/thunks';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import serverSideCollectionHandlers from 'Utilities/serverSideCollectionHandlers';
@@ -187,6 +187,7 @@ export const persistState = [
 
 export const FETCH_STATUS = 'system/status/fetchStatus';
 export const FETCH_HEALTH = 'system/health/fetchHealth';
+export const DISMISS_HEALTH = 'system/health/dismissHealth';
 export const FETCH_DISK_SPACE = 'system/diskSpace/fetchDiskSPace';
 
 export const FETCH_TASK = 'system/tasks/fetchTask';
@@ -221,6 +222,7 @@ export const SHUTDOWN = 'system/shutdown';
 
 export const fetchStatus = createThunk(FETCH_STATUS);
 export const fetchHealth = createThunk(FETCH_HEALTH);
+export const dismissHealth = createThunk(DISMISS_HEALTH);
 export const fetchDiskSpace = createThunk(FETCH_DISK_SPACE);
 
 export const fetchTask = createThunk(FETCH_TASK);
@@ -256,6 +258,24 @@ export const shutdown = createThunk(SHUTDOWN);
 export const actionHandlers = handleThunks({
   [FETCH_STATUS]: createFetchHandler('system.status', '/system/status'),
   [FETCH_HEALTH]: createFetchHandler('system.health', '/health'),
+
+  [DISMISS_HEALTH]: function(getState, payload, dispatch) {
+    createAjaxRequest({
+      url: `/health/dismiss/${payload.source}`,
+      method: 'POST'
+    }).request
+      .fail(() => {
+        dispatch(showMessage({
+          id: 'dismissHealth',
+          name: 'CheckHealth',
+          message: translate('DismissHealthFailed'),
+          type: messageTypes.ERROR,
+          hideAfter: 10
+        }));
+      })
+      .always(() => dispatch(fetchHealth()));
+  },
+
   [FETCH_DISK_SPACE]: createFetchHandler('system.diskSpace', '/diskspace'),
   [FETCH_TASK]: createFetchHandler('system.tasks', '/system/task'),
   [FETCH_TASKS]: createFetchHandler('system.tasks', '/system/task'),

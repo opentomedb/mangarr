@@ -196,9 +196,12 @@ namespace NzbDrone.Core.Books
             .Where(NotPendingClause())
             .Where(NotCoveredClause())
             .Where(NotUnreleasedAudioClause(), new { unreleasedNow = currentTime })
-            .Where<Book>(a => a.ReleaseDate <= currentTime)
+            .Where(ReleasedClause, new { releasedNow = currentTime })
             .GroupBy<Book>(x => x.Id);
 #pragma warning restore CS0472
+
+        private static readonly string ReleasedClause =
+            "(\"Books\".\"ReleaseDate\" <= @releasedNow OR " + VolumeReleases.UndatedReleasedClause("@releasedNow") + ")";
 
         public PagingSpec<Book> BooksWithoutFiles(PagingSpec<Book> pagingSpec, LibraryType? library = null, WantedMediaTypeFilter? mediaType = null)
         {

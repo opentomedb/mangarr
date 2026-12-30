@@ -4,6 +4,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Messaging;
 using NzbDrone.Common.Reflection;
 using NzbDrone.Core.Lifecycle;
@@ -15,6 +16,7 @@ namespace NzbDrone.Core.HealthCheck
     public interface IHealthCheckService
     {
         List<HealthCheck> Results();
+        bool Dismiss(string source);
     }
 
     public class HealthCheckService : IHealthCheckService,
@@ -58,6 +60,22 @@ namespace NzbDrone.Core.HealthCheck
         public List<HealthCheck> Results()
         {
             return _healthCheckResults.Values.ToList();
+        }
+
+        // False for a check that cannot be put away: a warning or an error stays until its cause is gone.
+        public bool Dismiss(string source)
+        {
+            var healthCheck = _healthChecks.FirstOrDefault(h => h.GetType().Name == source);
+
+            if (healthCheck is not IDismissableHealthCheck dismissable)
+            {
+                return false;
+            }
+
+            dismissable.Dismiss();
+            PerformHealthCheck(new[] { healthCheck });
+
+            return true;
         }
 
         private Dictionary<Type, IEventDrivenHealthCheck[]> GetEventDrivenHealthChecks()
@@ -176,6 +194,11 @@ namespace NzbDrone.Core.HealthCheck
                     filteredChecks.Add(eventDrivenHealthCheck.HealthCheck);
                     continue;
                 }
+            }
+
+            if (filteredChecks.Empty())
+            {
+                return;
             }
 
             // TODO: Add debounce

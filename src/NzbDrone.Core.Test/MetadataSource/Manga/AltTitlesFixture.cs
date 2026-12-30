@@ -267,5 +267,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             MangaSeriesMetadataProvider.BuildAltTitles("The Fragrant Garden", null, rows).Should().Equal("Fragrant Garden in Bloom");
         }
+
+        // Spin-off names (2026-12-29): "Series (Spin-Off)" is released as "Spin-Off v01"; that name is this entry's own.
+        [Test]
+        public void the_spin_off_named_in_parentheses_is_the_first_alias()
+        {
+            var ani = new AniListSeries { Synonyms = new List<string> { "Re:Dawn", "Tsukiakari no Haitatsunin" } };
+
+            MangaSeriesMetadataProvider.BuildAltTitles("Re:Dawn (The Moonlit Courier)", ani)
+                .Should().Equal("The Moonlit Courier", "Tsukiakari no Haitatsunin");
+        }
     }
 }

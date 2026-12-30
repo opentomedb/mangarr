@@ -276,7 +276,6 @@ namespace NzbDrone.Core.Test.ParserTests
         // Fractional volumes (2026-09-20, review fix): normalising drops the dot, so "2.5" and "25"
         // are one string. A side story therefore keys nothing and satisfies no prefix -- otherwise
         // it would double-hit its integer twin (volume 25 would never bridge) or take it outright.
-        // A release naming one bridges nothing either; side stories keep the volume-token path.
         [TestCase("Reki Kawahara - Blade Arc Online 25 (epub)", 25)]
         [TestCase("Reki Kawahara - Blade Arc Online 2 (epub)", 2)]
         public void a_side_story_volume_never_shadows_its_integer_twin(string title, int expected)
@@ -284,11 +283,31 @@ namespace NzbDrone.Core.Test.ParserTests
             EbookReleaseMatcher.Match(title, _saoVolumes, _sao).VolumeNumber.Should().Be(expected);
         }
 
-        [Test]
-        public void a_release_naming_a_fractional_volume_never_bridges()
+        // 2026-12-29: a side story is matched on its own number, dot and all.
+        [TestCase("Reki Kawahara - Blade Arc Online 2.5 (epub)")]
+        [TestCase("Blade Arc Online 02.5 (epub)")]
+        [TestCase("Reki Kawahara - Blade Arc Online 2.5 - Early and Late (epub)")]
+        public void a_release_naming_a_side_story_bridges_to_it(string title)
         {
-            EbookReleaseMatcher.Match("Reki Kawahara - Blade Arc Online 2.5 (epub)", _saoVolumes, _sao)
-                .Should().BeNull();
+            var match = EbookReleaseMatcher.Match(title, _saoVolumes, _sao);
+
+            match.Should().NotBeNull();
+            match.VolumeNumber.Should().Be(2.5);
+        }
+
+        [TestCase("Reki Kawahara - Blade Arc Online 12.5 (epub)")]
+        [TestCase("Reki Kawahara - Blade Arc Online Progressive 2.5 (epub)")]
+        [TestCase("Reki Kawahara - Blade Arc Online 2.5 - Part 3 (epub)")]
+        [TestCase("Blade Arc Online 2.5 something else (epub)")]
+        public void a_fractional_number_that_is_not_the_side_story_bridges_nothing(string title)
+        {
+            EbookReleaseMatcher.Match(title, _saoVolumes, _sao).Should().BeNull();
+        }
+
+        [Test]
+        public void a_side_story_release_never_bridges_to_a_whole_volume()
+        {
+            EbookReleaseMatcher.Match("Reki Kawahara - Blade Arc Online 2.5 (epub)", _saoVolumes.Where(b => b.VolumeNumber != 2.5), _sao).Should().BeNull();
         }
 
         // Final review M2 (2026-09-20): the fractional refusal used to read the raw release, where

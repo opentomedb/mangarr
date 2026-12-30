@@ -5,6 +5,7 @@ using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.MediaCover;
+using NzbDrone.Core.MetadataSource;
 
 namespace NzbDrone.Core.Test.BookTests
 {
@@ -454,6 +455,72 @@ namespace NzbDrone.Core.Test.BookTests
             untouched.CoveredByVolume.Should().BeNull();
         }
 
+        // 2026-12-29: fields an earlier build took from the other format's record go when that record is rejected.
+        private const string WrongBlurb = "Another book entirely, whose blurb was stored here by an earlier build of the program.";
+        private static readonly DateTime WrongDate = new DateTime(2020, 3, 24);
+
+        private static VolumeDetails WrongRecord()
+        {
+            return new VolumeDetails { Isbn13 = "9780000000019", PageCount = 260, ReleaseDate = WrongDate, Description = WrongBlurb };
+        }
+
+        private static Edition StoredEdition(string isbn)
+        {
+            return new Edition { Title = "Song of the Stars Vol. 2", Isbn13 = isbn, PageCount = 260, ReleaseDate = WrongDate, Overview = WrongBlurb };
+        }
+
+        [Test]
+        public void what_a_rejected_record_gave_an_edition_is_cleared()
+        {
+            var local = StoredEdition("9780000000019");
+
+            local.UseMetadataFrom(new Edition { Title = local.Title, RejectedRecords = new List<VolumeDetails> { WrongRecord() } });
+
+            local.Isbn13.Should().BeNull();
+            local.PageCount.Should().Be(0);
+            local.ReleaseDate.Should().BeNull();
+            local.Overview.Should().BeEmpty();
+        }
+
+        [Test]
+        public void a_stored_value_the_rejected_record_did_not_give_stays()
+        {
+            var local = StoredEdition("9780000000019");
+            local.PageCount = 192;
+            local.ReleaseDate = new DateTime(2021, 5, 4);
+
+            local.UseMetadataFrom(new Edition { Title = local.Title, RejectedRecords = new List<VolumeDetails> { WrongRecord() } });
+
+            local.Isbn13.Should().BeNull();
+            local.PageCount.Should().Be(192);
+            local.ReleaseDate.Should().Be(new DateTime(2021, 5, 4));
+        }
+
+        [TestCase("9780000000026", null)]
+        [TestCase("9780000000019", "9780000000019")]
+        public void a_row_with_another_isbn_or_one_the_catalogue_confirms_keeps_its_fields(string stored, string remote)
+        {
+            var local = StoredEdition(stored);
+
+            local.UseMetadataFrom(new Edition { Title = local.Title, Isbn13 = remote, RejectedRecords = new List<VolumeDetails> { WrongRecord() } });
+
+            local.Isbn13.Should().Be(stored);
+            local.PageCount.Should().Be(260);
+            local.ReleaseDate.Should().Be(WrongDate);
+            local.Overview.Should().Be(WrongBlurb);
+        }
+
+        [TestCase("9780000000019", true)]
+        [TestCase("9780000000026", false)]
+        public void a_volume_date_from_a_rejected_record_is_cleared(string isbn, bool cleared)
+        {
+            var local = new Book { ReleaseDate = WrongDate, Editions = new List<Edition> { StoredEdition(isbn) } };
+
+            local.UseMetadataFrom(new Book { RejectedRecords = new List<VolumeDetails> { WrongRecord() } });
+
+            local.ReleaseDate.HasValue.Should().Be(!cleared);
+        }
+
         private static Edition AudioEdition(double? coveredBy, string source)
         {
             return new Edition { MediaType = MediaType.Audio, CoveredByVolume = coveredBy, CoveredSource = source };
@@ -778,6 +845,16 @@ namespace NzbDrone.Core.Test.BookTests
         public void placeholder_form_is_exact(string overview, string title, bool placeholder)
         {
             Edition.IsPlaceholderOverview(overview, title).Should().Be(placeholder);
+        }
+
+        [Test]
+        public void a_volume_date_stays_when_the_catalogue_confirms_the_isbn()
+        {
+            var local = new Book { ReleaseDate = WrongDate, Editions = new List<Edition> { StoredEdition("9780000000019") } };
+
+            local.UseMetadataFrom(new Book { Editions = new List<Edition> { new Edition { Isbn13 = "9780000000019" } }, RejectedRecords = new List<VolumeDetails> { WrongRecord() } });
+
+            local.ReleaseDate.Should().Be(WrongDate);
         }
     }
 }

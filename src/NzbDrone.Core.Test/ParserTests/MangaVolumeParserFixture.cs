@@ -47,6 +47,21 @@ namespace NzbDrone.Core.Test.ParserTests
             info.VolumeNumber.Should().BeNull();
         }
 
+        // Side volumes (2026-12-29): a range may start or end on one; a year or date after it is no fraction.
+        [TestCase("Blade Arc Online v01-11.5 (Digital)", 1, 11.5)]
+        [TestCase("Blade Arc Online Volumes 1 to 4.5", 1, 4.5)]
+        [TestCase("Blade Arc Online v7.5-11", 7.5, 11)]
+        [TestCase("Blade Arc Online v04.5-v07.5", 4.5, 7.5)]
+        [TestCase("Blade.Arc.Online.v01-12.2021.Digital", 1, 12)]
+        [TestCase("Blade.Arc.Online.v01-12.10.2021.Digital", 1, 12)]
+        public void should_parse_a_range_with_a_side_volume(string title, double start, double end)
+        {
+            var info = Parse(title);
+            info.VolumeStart.Should().Be(start);
+            info.VolumeEnd.Should().Be(end);
+            info.VolumeNumber.Should().BeNull();
+        }
+
         [TestCase("第5巻 ダンダダン")]
         public void should_parse_cjk_volume(string title)
         {

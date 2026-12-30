@@ -3,7 +3,7 @@ import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import { testAllDownloadClients, testAllIndexers } from 'Store/Actions/settingsActions';
-import { fetchHealth } from 'Store/Actions/systemActions';
+import { dismissHealth, fetchHealth } from 'Store/Actions/systemActions';
 import createHealthCheckSelector from 'Store/Selectors/createHealthCheckSelector';
 import Health from './Health';
 
@@ -31,6 +31,7 @@ function createMapStateToProps() {
 }
 
 const mapDispatchToProps = {
+  dispatchDismissHealth: dismissHealth,
   dispatchFetchHealth: fetchHealth,
   dispatchTestAllDownloadClients: testAllDownloadClients,
   dispatchTestAllIndexers: testAllIndexers

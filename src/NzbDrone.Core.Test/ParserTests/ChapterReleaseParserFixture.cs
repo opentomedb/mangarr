@@ -472,5 +472,15 @@ namespace NzbDrone.Core.Test.ParserTests
         {
             ChapterReleaseParser.IsOfficial(title).Should().Be(expected);
         }
+
+        // 2026-12-29: the word itself says fan translation. "Scan" alone does not: official volumes are scanned too.
+        [TestCase("Sample Series (2014) [Various Scanlations] [CBZ]", true)]
+        [TestCase("Sample Series v05 (Some Scanlators).cbz", true)]
+        [TestCase("Sample Series v05 (2004) (c2c scan) [CBZ]", false)]
+        [TestCase("Sample Series v05 (Scanlation).epub", false)]
+        public void a_scanlation_grades_as_a_fan_translation(string name, bool fan)
+        {
+            (QualityParser.ParseQuality(name).Quality == Quality.CbzFanTranslation).Should().Be(fan);
+        }
     }
 }

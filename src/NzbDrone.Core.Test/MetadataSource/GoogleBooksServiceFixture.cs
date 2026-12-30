@@ -619,6 +619,43 @@ namespace NzbDrone.Core.Test.MetadataSource
             _requests.Should().Contain(r => r.Contains("q=Re DAWN Starting Life in Another World Chapter 4 The Sanctuary and the Witch of Greed 2&"));
         }
 
+        // 2026-12-29: the search for one format passes over the other's records, named in the title or the subtitle.
+        [TestCase(true, "9780000000026")]
+        [TestCase(false, "9780000000033")]
+        public void a_format_search_takes_the_record_that_names_the_format(bool lightNovel, string isbn)
+        {
+            var items = new[]
+            {
+                Item("p1", "Song of the Stars, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9780000000019"),
+                Item("n1", "Song of the Stars, Vol. 2 (light novel)", "en", Blurb, Thumbnails, isbn13: "9780000000026"),
+                Item("m1", "Song of the Stars Volume 2", "en", Blurb, Thumbnails, isbn13: "9780000000033", subtitle: "The Manga Companion")
+            };
+            _lists["Song of the Stars light novel Vol 2"] = items;
+            _lists["Song of the Stars manga Vol 2"] = items;
+            _records["n1"] = items[1];
+            _records["m1"] = items[2];
+
+            Subject.LookupVolumeOfFormat("Song of the Stars", 2, "en", lightNovel).Isbn13.Should().Be(isbn);
+        }
+
+        [Test]
+        public void a_format_search_never_answers_with_the_other_format_and_is_cached_apart()
+        {
+            var novel = Item("n1", "Song of the Stars, Vol. 2 (light novel)", "en", Blurb, Thumbnails, isbn13: "9780000000026");
+            _lists["Song of the Stars manga Vol 2"] = new[] { novel };
+            _lists["Song of the Stars Vol 2"] = new[] { novel };
+            _records["n1"] = novel;
+
+            Subject.LookupVolume("Song of the Stars", 2).Isbn13.Should().Be("9780000000026");
+            Subject.LookupVolumeOfFormat("Song of the Stars", 2, "en", false).Should().BeNull();
+
+            var asked = _requests.Count;
+            Subject.LookupVolumeOfFormat("Song of the Stars", 2, "en", false).Should().BeNull();
+            _requests.Count.Should().Be(asked);
+
+            Subject.LookupVolumeOfFormat("Song of the Stars", 2, "en", true).Isbn13.Should().Be("9780000000026");
+        }
+
         [Test]
         public void a_plain_words_hit_naming_another_series_is_no_match()
         {
@@ -1007,6 +1044,22 @@ namespace NzbDrone.Core.Test.MetadataSource
             var d = new VolumeDetails { Description = description, Language = language, CoverSize = "medium", CoverUrl = "https://x/y.jpg", Title = "T" };
 
             GoogleBooksService.IsComplete(d).Should().Be(complete);
+        }
+
+        // An untagged record may be either format: one that names the format wins even without a cover or blurb.
+        [Test]
+        public void a_format_search_prefers_a_bare_record_that_names_the_format_to_a_rich_untagged_one()
+        {
+            var items = new[]
+            {
+                Item("p1", "Song of the Stars, Vol. 2", "en", Blurb, Thumbnails, isbn13: "9780000000019"),
+                Item("n1", "Song of the Stars, Vol. 2 (light novel)", "en", null, null, isbn13: "9780000000026")
+            };
+            _lists["Song of the Stars light novel Vol 2"] = items;
+            _records["p1"] = items[0];
+            _records["n1"] = items[1];
+
+            Subject.LookupVolumeOfFormat("Song of the Stars", 2, "en", true).Isbn13.Should().Be("9780000000026");
         }
     }
 }

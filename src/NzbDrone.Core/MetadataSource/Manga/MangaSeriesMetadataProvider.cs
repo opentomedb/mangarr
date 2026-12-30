@@ -396,6 +396,14 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 .ToHashSet();
             var baseKey = StrippedNameKey(displayName);
 
+            // "Series (Spin-Off)" is released as "Spin-Off" (2026-12-29): its own name, ahead of any other spelling.
+            var spinOff = SpinOffName.Of(displayName);
+
+            if (spinOff != null && TryAddAltTitle(spinOff, seen, cleanSeen, wordSeen, false, out var spinOffTitle))
+            {
+                result.Add(spinOffTitle);
+            }
+
             foreach (var candidate in candidates)
             {
                 if (qualifiers.Contains(QualifierKey(candidate)) ||
@@ -626,21 +634,19 @@ namespace NzbDrone.Core.MetadataSource.Manga
         // raw title: normalising drops the dash, and "vol13" would read as volume 13.
         private static readonly Regex BundleMarker = new Regex(@"\d\s*[-\u2013\u2014]\s*\d|\b\d+\s*-?\s*in\s*-?\s*(?:1|one)\b|\bomnibus\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        private static readonly Regex EditionTag = new Regex(@"\s*\((light novel|novel|manga|comic)\)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        private static bool IsNovelTag(Match tag)
-        {
-            return tag.Groups[1].Value.Contains("novel", StringComparison.OrdinalIgnoreCase);
-        }
-
         private static bool NovelTagBeforeNumber(string title)
         {
-            return title != null && EditionTag.Matches(title).Any(t => IsNovelTag(t) && title.Substring(t.Index + t.Length).Any(char.IsDigit));
+            return title != null && RecordFormat.Tag.Matches(title).Any(t => RecordFormat.IsNovel(t) && title.Substring(t.Index + t.Length).Any(char.IsDigit));
         }
 
         private static bool SameIsbn(VolumeDetails hit, VolumeDetails ownRecord)
         {
             return hit.Isbn13.IsNotNullOrWhiteSpace() && hit.Isbn13 == ownRecord?.Isbn13;
+        }
+
+        private static bool IsUntaggedMangaTwin(VolumeDetails hit, bool lightNovel, VolumeDetails ownRecord)
+        {
+            return lightNovel && !RecordFormat.Tag.IsMatch(hit.Title ?? string.Empty) && NovelTagBeforeNumber(ownRecord?.Title) && !SameIsbn(hit, ownRecord);
         }
 
         public static bool TitleHitNamesThisVolume(VolumeDetails hit, string displayName, IEnumerable<string> aliases, int volumeNumber, bool lightNovel, VolumeDetails ownRecord = null)
@@ -655,9 +661,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // The tag sits at the end ("Series, Vol. 5 (light novel)") or before the number ("Series (Light Novel)
             // Vol. 5"), by publisher (2026-12-14).
             // A record naming both formats belongs to neither library.
-            var tags = EditionTag.Matches(raw);
-
-            if (tags.Any(t => IsNovelTag(t) != lightNovel))
+            if (RecordFormat.NamesOther(raw, hit.Subtitle, lightNovel))
             {
                 return false;
             }
@@ -667,12 +671,12 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // manga's volume of the same number. Publishers that put the tag at the end tag their manga too, and an
             // untagged hit of theirs can be the novel's own scan, so they stay on the plain path; so does a hit
             // carrying this volume's own ISBN (2026-12-14).
-            if (lightNovel && tags.Count == 0 && NovelTagBeforeNumber(ownRecord?.Title) && !SameIsbn(hit, ownRecord))
+            if (IsUntaggedMangaTwin(hit, lightNovel, ownRecord))
             {
                 return false;
             }
 
-            var untagged = EditionTag.Replace(raw, string.Empty);
+            var untagged = RecordFormat.Tag.Replace(raw, string.Empty);
 
             // A series whose own name carries the pattern is exempt.
             if (BundleMarker.IsMatch(untagged) && !BundleMarker.IsMatch(displayName ?? string.Empty))
@@ -879,6 +883,20 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 else
                 {
                     gcd = _gcdMetadataService.FindSeriesByTitle(displayName, library) ?? hint;
+
+                    // Lost line (2026-12-29): an entry added from a catalogue line is stored under AniList's title,
+                    // which may not be one of the line's names; without this a refresh dropped to live sources and
+                    // lost the dates and ISBNs. The stored AniList id finds the line that carries it. New entries
+                    // (scope set) and bound non-English editions keep their own lookups below.
+                    if (gcd == null && anilistId.HasValue && FallbackChain.Value == null && EditionLanguages.IsEnglish(edition?.Language))
+                    {
+                        var byId = _gcdMetadataService.FindSeriesByAnilistId(anilistId.Value, library);
+
+                        if (byId?.AnilistId == anilistId && EditionLanguages.IsEnglish(byId.Language) && !GcdMetadataService.IsLightNovel(byId.Medium))
+                        {
+                            gcd = byId;
+                        }
+                    }
                 }
             }
 
@@ -1493,7 +1511,35 @@ namespace NzbDrone.Core.MetadataSource.Manga
                     {
                         rejections.Add("title hit names a sibling series or the other format: " + byTitle.Title);
                         RememberRejectedCover(volume, byTitle);
+
+                        var lightNovel = library == LibraryType.LightNovel;
+                        var namesOther = RecordFormat.NamesOther(byTitle.Title, byTitle.Subtitle, lightNovel);
+                        var otherFormat = namesOther || IsUntaggedMangaTwin(byTitle, lightNovel, byIsbn);
+
+                        if (namesOther)
+                        {
+                            (volume.RejectedRecords ??= new List<VolumeDetails>()).Add(byTitle);
+                        }
+
                         byTitle = null;
+
+                        // The other format's volume ranked first: ask for this one's (2026-12-29).
+                        if (otherFormat)
+                        {
+                            var ownFormat = Google(() => _googleBooksService.LookupVolumeOfFormat(displayName, i, englishText ? EditionLanguages.English : editionLanguage, lightNovel), out var formatQuotaMiss);
+                            googleMissed |= formatQuotaMiss;
+
+                            if (ownFormat != null && TitleHitNamesThisVolume(ownFormat, displayName, recordKeys, i, lightNovel, byIsbn))
+                            {
+                                byTitle = ownFormat;
+                            }
+
+                            if (held != null)
+                            {
+                                held.ByTitle = byTitle ?? held.ByTitle;
+                                held.TitleQuotaMiss |= formatQuotaMiss;
+                            }
+                        }
                     }
 
                     if (byTitle != null)
@@ -1525,6 +1571,55 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 volume.GoogleMissed = googleMissed;
                 volume.GoogleRejected = googleRejected;
                 volumes.Add(volume);
+            }
+
+            // Side volumes (2026-12-29): the English line's decimal volumes (4.5), which the artifact keeps apart from
+            // the whole ones. Catalogue data and the ISBN's own record only -- "Vol. 4.5" finds nothing in a title
+            // search. They are rows on the lookup path too, or one would come and go with each kind of pass. A
+            // collected edition numbers another unit; a capped lookup asks for the first whole volumes.
+            if (line != null && editionLine == null && !lineCollected && maxVolumeCap <= 0)
+            {
+                foreach (var side in _gcdMetadataService.GetSideVolumes(line.GcdSeriesId) ?? new List<GcdSideVolume>())
+                {
+                    var volume = new MangaVolumeMetadata { VolumeNumber = side.VolumeNumber };
+                    volumes.Add(volume);
+
+                    if (!resolveVolumeDetails)
+                    {
+                        continue;
+                    }
+
+                    volume.ReleaseDate = ParseDate(side.ReleaseDate);
+                    volume.Isbn13 = side.Isbn13;
+                    volume.PageCount = side.PageCount ?? 0;
+                    volume.ArtifactTitle = side.Title != null && GoogleBooksService.HasCjkScript(side.Title) ? null : side.Title;
+                    volume.CoverSource = "series";
+                    volume.OverviewSource = "none";
+
+                    if (side.Isbn13.IsNullOrWhiteSpace())
+                    {
+                        continue;
+                    }
+
+                    var record = Google(() => _googleBooksService.LookupByIsbn(side.Isbn13), out _);
+
+                    if (record == null)
+                    {
+                        volume.GoogleMissed = true;
+                        googleMisses++;
+                    }
+                    else if (record.Title.IsNotNullOrWhiteSpace() && !RecordNamesSeries(record, displayName, recordKeys))
+                    {
+                        volume.GoogleRejected = true;
+                        heldRecords.Add(new HeldRecord(volume, record, side.Isbn13));
+                    }
+                    else
+                    {
+                        TakeIsbnRecord(volume, record, new List<string>(), out _, out _);
+                    }
+                }
+
+                volumes = volumes.OrderBy(v => v.VolumeNumber).ToList();
             }
 
             // Audiobook identity B1 (2026-09-17, D1): light novels on the refresh path only (D7) — a
@@ -1637,7 +1732,8 @@ namespace NzbDrone.Core.MetadataSource.Manga
             // Preferred Edition (2026-09-24, D6): a year/month-precision date is a deliberate stand-in
             // (Dec 31, a month's end); volumes sharing it are no batch stamp and it is no outlier. Edition
             // path only -- the English list is passed whole, as before.
-            var dateChecked = editionLine == null ? volumes : volumes.Where(v => v.ReleaseDatePrecision == null).ToList();
+            // Side volumes come out in any order: they neither judge the whole volumes' dates nor are judged by them.
+            var dateChecked = volumes.Where(v => !VolumeRange.IsSide(v.VolumeNumber) && (editionLine == null || v.ReleaseDatePrecision == null)).ToList();
             NullBatchStampDates(dateChecked);
             NullDateOutliers(dateChecked);
 
@@ -2000,7 +2096,7 @@ namespace NzbDrone.Core.MetadataSource.Manga
                 {
                     MangaVolumeMetadata carrier = null;
 
-                    foreach (var volume in volumes.Where(v => v.VolumeNumber >= pack.Start && v.VolumeNumber <= pack.End).OrderBy(v => v.VolumeNumber))
+                    foreach (var volume in volumes.Where(v => VolumeRange.Covers(pack.Start, pack.End, v.VolumeNumber)).OrderBy(v => v.VolumeNumber))
                     {
                         if (volume.Audio != null)
                         {

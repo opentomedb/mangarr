@@ -17,6 +17,10 @@ namespace NzbDrone.Core.Download.TrackedDownloads
         public string Indexer { get; set; }
         public bool IsTrackable { get; set; }
 
+        // Never removed from the client by Mangarr (2026-12-29), whatever became of the download here. Kept on the
+        // tracked download, not its DownloadItem: a client refresh replaces that one at any moment.
+        public bool KeepInClient { get; set; }
+
         public TrackedDownload()
         {
             StatusMessages = new TrackedDownloadStatusMessage[] { };

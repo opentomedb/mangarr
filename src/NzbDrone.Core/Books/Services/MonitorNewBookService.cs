@@ -33,11 +33,11 @@ namespace NzbDrone.Core.Books
 
             if (monitorNewItems == NewItemMonitorTypes.New)
             {
-                // Manga: "new" = a higher volume number than any existing volume.
+                // Manga: "new" = a higher volume number than any existing whole volume (a side volume can be 99.9).
                 // Fall back to ReleaseDate when volume numbers aren't set (non-manga libraries).
                 if (addedBook.VolumeNumber > 0 || existingBooks.Any(x => x.VolumeNumber > 0))
                 {
-                    var newestVolume = existingBooks.Select(x => x.VolumeNumber).DefaultIfEmpty(0).Max();
+                    var newestVolume = existingBooks.Select(x => x.VolumeNumber).Where(n => !VolumeRange.IsSide(n)).DefaultIfEmpty(0).Max();
 
                     return addedBook.VolumeNumber >= newestVolume;
                 }

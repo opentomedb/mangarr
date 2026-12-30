@@ -238,6 +238,15 @@ namespace NzbDrone.Core.Indexers.Newznab
                 "search",
                 $"&q={NewsnabifyTitle(searchCriteria.AuthorQuery)}"));
 
+            // Short names (2026-12-29): the rare series whose name before the colon is one of its own stored names.
+            if (!Settings.SeriesQueryOnly && searchCriteria is AuthorSearchCriteria named && named.ShortNameQuery != null)
+            {
+                chain.Add(GetPagedRequests(MaxPages,
+                    CategoriesFor(searchCriteria),
+                    "search",
+                    $"&q={NewsnabifyTitle(named.ShortNameQuery)}"));
+            }
+
             // Search spellings (2026-12-04): torrent indexers get one extra query, the first searchable other
             // spelling, in the same tier. Usenet keeps its daily allowance; a series-query-only indexer
             // (a private tracker) keeps its traffic exactly.

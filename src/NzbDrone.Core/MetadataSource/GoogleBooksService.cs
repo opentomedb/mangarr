@@ -48,6 +48,10 @@ namespace NzbDrone.Core.MetadataSource
         // language, reading its volume label ("Tome 5", "Band 5", "第5巻"). Cached apart from English.
         VolumeDetails LookupVolume(string seriesTitle, int volumeNumber, string language);
 
+        // The title search again when its answer was the other format's volume (2026-12-29): records that name the other
+        // format are passed over and those that name this one come first. Cached apart from the plain search.
+        VolumeDetails LookupVolumeOfFormat(string seriesTitle, int volumeNumber, string language, bool lightNovel);
+
         // Drops every cached lookup so a re-resolve gets fresh provider answers instead
         // of the 7-day cache re-supplying the same wrong edition. The on-disk ISBN records
         // survive (an ISBN answer is exact; they expire on their own after 30 days).
@@ -359,6 +363,62 @@ namespace NzbDrone.Core.MetadataSource
             }
         }
 
+        public VolumeDetails LookupVolumeOfFormat(string seriesTitle, int volumeNumber, string language, bool lightNovel)
+        {
+            if (seriesTitle.IsNullOrWhiteSpace() || volumeNumber <= 0)
+            {
+                return null;
+            }
+
+            var code = EditionLanguages.IsEnglish(language) ? "en" : language.Trim();
+            var key = TitleKey(code, seriesTitle, volumeNumber) + (lightNovel ? "|light novel" : "|manga");
+
+            try
+            {
+                return _cache.Get("vol:" + key, () => FindStoredTitleAnswer(key, out var stored) ? stored : LookupVolumeOfFormatUncached(key, seriesTitle, volumeNumber, code, lightNovel), TimeSpan.FromDays(7));
+            }
+            catch (TransientLookupException)
+            {
+                _logger.Debug("GoogleBooks: transient failure for '{0}' v{1} ({2}), not caching", seriesTitle, volumeNumber, lightNovel ? "light novel" : "manga");
+                return null;
+            }
+        }
+
+        // Two queries at most: the format's own words, then the plain ones. A blip in either is not cached (it throws).
+        private VolumeDetails LookupVolumeOfFormatUncached(string key, string seriesTitle, int volumeNumber, string language, bool lightNovel)
+        {
+            var words = PlainWords(seriesTitle);
+            var queries = new[] { $"{words} {(lightNovel ? "light novel" : "manga")} Vol {volumeNumber}", $"{words} Vol {volumeNumber}" };
+
+            try
+            {
+                var match = queries.Select(q => QueryBestVolume(q, volumeNumber, null, 20, language, seriesTitle, lightNovel)).FirstOrDefault(m => m != null);
+
+                if (match == null)
+                {
+                    return StoreTitleNoMatch(key, true);
+                }
+
+                var details = DetailsFrom(FetchVolumeById((string)match["id"]) ?? match, null);
+                BackfillFromOpenLibrary(details);
+
+                return StoreTitleAnswer(key, details);
+            }
+            catch (TransientLookupException)
+            {
+                throw;
+            }
+            catch (GoogleBooksQuotaException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "GoogleBooks format lookup failed for '{0}' v{1}", seriesTitle, volumeNumber);
+                return null;
+            }
+        }
+
         private VolumeDetails LookupVolumeUncached(string seriesTitle, int volumeNumber, string language = "en")
         {
             var titleKey = TitleKey(language, seriesTitle, volumeNumber);
@@ -530,7 +590,7 @@ namespace NzbDrone.Core.MetadataSource
         // the pool so the right edition surfaces alongside stubs. Preferred Edition (2026-09-24): language
         // is the edition's ("en" everywhere on the English path) -- the restriction, the record filter and
         // the blurb gate all follow it.
-        private JToken QueryBestVolume(string queryString, int volumeNumber, string filter, int maxResults = 10, string language = "en", string requiredSeries = null)
+        private JToken QueryBestVolume(string queryString, int volumeNumber, string filter, int maxResults = 10, string language = "en", string requiredSeries = null, bool? lightNovel = null)
         {
             var intitle = queryString.StartsWith("intitle:", StringComparison.Ordinal);
 
@@ -587,6 +647,16 @@ namespace NzbDrone.Core.MetadataSource
                     IsLanguage(x, language) &&
                     (requiredSeries == null || NamesSeries((string)x["volumeInfo"]["title"], requiredSeries)))
                 .ToList();
+
+            // A search for one format: only the records that name it, or without any, those that name neither.
+            if (lightNovel.HasValue)
+            {
+                var own = rightVolumes.Where(x => RecordFormat.NamesOwn((string)x["volumeInfo"]["title"], (string)x["volumeInfo"]["subtitle"], lightNovel.Value)).ToList();
+
+                rightVolumes = own.Any()
+                    ? own
+                    : rightVolumes.Where(x => !RecordFormat.NamesOther((string)x["volumeInfo"]["title"], (string)x["volumeInfo"]["subtitle"], lightNovel.Value)).ToList();
+            }
 
             // Google Books returns BOTH a metadata-only catalog stub (no cover/blurb) and the real
             // ebook edition, in unstable order. Prefer the richest: art + a blurb that passes D2 (a

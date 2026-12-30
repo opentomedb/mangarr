@@ -6,6 +6,7 @@ import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import * as commandNames from 'Commands/commandNames';
 import { toggleAuthorMonitored } from 'Store/Actions/authorActions';
+import { fetchBooks } from 'Store/Actions/bookActions';
 import { clearBookFiles, fetchBookFiles } from 'Store/Actions/bookFileActions';
 import { saveBookEditor } from 'Store/Actions/bookIndexActions';
 import { executeCommand } from 'Store/Actions/commandActions';
@@ -195,6 +196,7 @@ function createMapStateToProps() {
         isRenamingAuthor,
         isFetching,
         isPopulated,
+        isBooksPopulated,
         booksError,
         isSaving,
         saveError,
@@ -217,6 +219,7 @@ function createMapStateToProps() {
 }
 
 const mapDispatchToProps = {
+  fetchBooks,
   fetchSeries,
   clearSeries,
   saveBookEditor,
@@ -285,6 +288,12 @@ class AuthorDetailsConnector extends Component {
 
   populate = () => {
     const authorId = this.props.id;
+
+    // The whole list is read once, when the app opens: volumes added since are only known by asking again. Until that
+    // first read is in, it is the one that brings them.
+    if (this.props.isBooksPopulated) {
+      this.props.fetchBooks({ authorId });
+    }
 
     this.props.fetchSeries({ authorId });
     this.props.fetchBookFiles({ authorId });
@@ -388,6 +397,8 @@ AuthorDetailsConnector.propTypes = {
   isRenamingFiles: PropTypes.bool.isRequired,
   isRenamingAuthor: PropTypes.bool.isRequired,
   isMediaManagementPopulated: PropTypes.bool.isRequired,
+  isBooksPopulated: PropTypes.bool.isRequired,
+  fetchBooks: PropTypes.func.isRequired,
   fetchSeries: PropTypes.func.isRequired,
   clearSeries: PropTypes.func.isRequired,
   saveBookEditor: PropTypes.func.isRequired,

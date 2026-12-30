@@ -688,6 +688,14 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
         {
             var existing = edition.BookFiles.Value;
 
+            // A spin-off named "Series (Spin-Off)" also answers to "Series" (SeriesNames), so the main series'
+            // files come up here (2026-12-29): a file another volume already has stays with it.
+            if (_mediaFileService.GetFileWithPath(files).Any(f => f.EditionId != 0 && f.EditionId != edition.Id))
+            {
+                report.Skipped.Add($"{what}: already belongs to another volume in the library");
+                return false;
+            }
+
             if (existing.Any(f => f.Home != FileHome.Entry))
             {
                 report.Skipped.Add($"{what}: {volume} already adopted");
@@ -825,7 +833,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Existing
                 return;
             }
 
-            var covered = volumes.Where(v => v.Id != carrier.Id && v.VolumeNumber >= range.From && v.VolumeNumber <= range.To).ToList();
+            var covered = volumes.Where(v => v.Id != carrier.Id && VolumeRange.Covers(range.From, range.To, v.VolumeNumber)).ToList();
 
             foreach (var edition in _coveredVolumeService.MarkCoveredByImport(carrier, covered, $"abs '{item.Title}'"))
             {

@@ -388,8 +388,9 @@ export const actionHandlers = handleThunks({
       dispatch(set({
         section,
         isFetching: false,
-        isPopulated: false,
-        error: xhr.aborted ? null : xhr
+        // One series' volumes could not be read again: the list already held still stands.
+        isPopulated: payload.hasOwnProperty('authorId') && getState().books.isPopulated,
+        error: xhr.aborted || payload.hasOwnProperty('authorId') ? null : xhr
       }));
     });
 

@@ -117,6 +117,7 @@ namespace NzbDrone.Core.Configuration
         // Preferred Edition (2026-09-24): ordered CSV of OpenTome language codes for NEW series
         // ("fr,en"); default "en". Settings -> UI -> Language.
         string PreferredEditionLanguages { get; set; }
+        string DismissedEditionNotices { get; set; }
 
         //Forms Auth
         string RijndaelPassphrase { get; }

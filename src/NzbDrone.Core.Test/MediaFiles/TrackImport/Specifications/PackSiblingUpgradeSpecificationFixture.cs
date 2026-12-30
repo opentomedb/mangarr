@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -86,6 +87,40 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Specifications
         [Test]
         public void a_single_volume_download_of_equal_quality_still_replaces_the_file()
         {
+            Subject.IsSatisfiedBy(_file, null).Accepted.Should().BeTrue();
+        }
+
+        // An audiobook of the same quality and a lower bitrate never replaces the one on disk (2026-12-29). An
+        // unknown bitrate says nothing, and a proper replaces as it always has.
+        [TestCase(125, 64, 1, false)]
+        [TestCase(64, 125, 1, true)]
+        [TestCase(125, 125, 1, true)]
+        [TestCase(0, 64, 1, true)]
+        [TestCase(125, 0, 1, true)]
+        [TestCase(125, 64, 2, true)]
+        public void an_audiobook_of_equal_quality_needs_at_least_the_bitrate_on_disk(int onDisk, int incoming, int version, bool accepted)
+        {
+            _author.AudioQualityProfile = _author.QualityProfile.Value;
+            _file.Edition = _file.Book.WithEdition(MediaType.Audio, new List<BookFile> { new BookFile { Quality = new QualityModel(Quality.M4B), MediaInfo = new MediaInfoModel { AudioBitrate = onDisk } } });
+            _file.Quality = new QualityModel(Quality.M4B, new Revision(version));
+            _file.FileTrackInfo = new ParsedTrackInfo { MediaInfo = new MediaInfoModel { AudioBitrate = incoming } };
+
+            Subject.IsSatisfiedBy(_file, null).Accepted.Should().Be(accepted);
+        }
+
+        // An audiobook in parts is one book: judged part by part, some would replace the whole and the rest be
+        // turned away. The bitrate rule leaves it alone.
+        [TestCase(2, 1)]
+        [TestCase(1, 2)]
+        public void an_audiobook_in_parts_is_not_judged_on_bitrate(int partsOnDisk, int partsIncoming)
+        {
+            _author.AudioQualityProfile = _author.QualityProfile.Value;
+            _file.Edition = _file.Book.WithEdition(MediaType.Audio,
+                Enumerable.Range(0, partsOnDisk).Select(_ => new BookFile { Quality = new QualityModel(Quality.MP3), MediaInfo = new MediaInfoModel { AudioBitrate = 125 } }).ToList());
+            _file.Quality = new QualityModel(Quality.MP3);
+            _file.PartCount = partsIncoming;
+            _file.FileTrackInfo = new ParsedTrackInfo { MediaInfo = new MediaInfoModel { AudioBitrate = 64 } };
+
             Subject.IsSatisfiedBy(_file, null).Accepted.Should().BeTrue();
         }
 

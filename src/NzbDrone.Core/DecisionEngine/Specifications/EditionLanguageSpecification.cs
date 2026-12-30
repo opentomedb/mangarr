@@ -21,6 +21,8 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
     // "Raw Hero" is not Japanese evidence against itself.
     public class EditionLanguageSpecification : IDecisionEngineSpecification
     {
+        private static readonly string[] OriginalLanguages = { "ja", "ko", "zh" };
+
         private readonly Logger _logger;
 
         public EditionLanguageSpecification(Logger logger)
@@ -71,6 +73,14 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
         private Decision English(RemoteBook subject)
         {
             var evidence = Evidence(subject, WithoutSeriesNames(subject.Release?.Title, subject.Author?.Metadata?.Value));
+
+            // A tracker's language attribute can be the work's own. A scanlation is a translation, so there it proves
+            // nothing; a language in the title still counts (2026-12-29).
+            if (QualityParser.IsScanlation(subject.Release?.Title))
+            {
+                var tagged = ReleaseLanguageParser.Parse(WithoutSeriesNames(subject.Release?.Title, subject.Author?.Metadata?.Value));
+                evidence = evidence.Where(l => tagged.Contains(l) || !OriginalLanguages.Contains(l)).ToList();
+            }
 
             if (evidence.Count == 0 || evidence.Contains("en"))
             {

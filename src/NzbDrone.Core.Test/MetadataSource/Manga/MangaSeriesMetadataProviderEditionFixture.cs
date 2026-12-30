@@ -656,6 +656,27 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             s.NotInCatalogue.Should().BeTrue();
         }
 
+        // Lost line (2026-12-29): stored under AniList's title, which is none of the line's names.
+        [TestCase("en", "manga", 778899, "rl_en_trail")]
+        [TestCase("ja", "manga", 778899, null)]
+        [TestCase("en", "light_novel", 778899, null)]
+        [TestCase("en", "manga", 112233, null)]
+        public void a_refresh_whose_title_misses_finds_the_line_by_the_stored_anilist_id(string language, string medium, int lineAnilistId, string expected)
+        {
+            var gcd = Mocker.GetMock<IGcdMetadataService>();
+            gcd.Setup(s => s.FindSeriesByAnilistId(778899, LibraryType.Manga)).Returns(new GcdSeries
+            {
+                GcdSeriesId = 8200, Name = "Guild Tale: Frost Trail", Language = language, Medium = medium, VolumeCount = 2, Status = "completed", TomeId = "rl_en_trail", AnilistId = lineAnilistId
+            });
+            gcd.Setup(s => s.GetVolumes(8200)).Returns(new List<GcdVolume> { new GcdVolume { VolumeNumber = 1, ReleaseDate = "2015-12-29" } });
+            Mocker.GetMock<IAniListService>().Setup(s => s.GetById(778899)).Returns(new AniListSeries { Id = 778899, EnglishTitle = "Tale of Guild Tale: Frost Trail", Status = "FINISHED", Volumes = 2 });
+
+            var s = Subject.GetSeries("Tale of Guild Tale: Frost Trail", 0, false, LibraryType.Manga, 778899);
+
+            s.TomeLineId.Should().Be(expected);
+            s.DisplayName.Should().Be("Tale of Guild Tale: Frost Trail");
+        }
+
         // KR/CN consumer (2026-09-29, spec §3.2).
         private static readonly GcdSeries Japanese = new GcdSeries
         {

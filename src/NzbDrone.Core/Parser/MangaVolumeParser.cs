@@ -19,14 +19,15 @@ namespace NzbDrone.Core.Parser
     {
         private static readonly Logger Logger = NzbDroneLogger.GetLogger(typeof(MangaVolumeParser));
 
-        // "Volumes 1 to 13", "Books 1 to 13"
+        // "Volumes 1 to 13", "Books 1 to 13". Either end may be a side volume ("v01-11.5"): one digit, so a date
+        // after the range is none.
         private static readonly Regex VolRangeToRegex = new Regex(
-            @"\b(?:volumes?|books?)\s+(?<start>[0-9]{1,3})\s+to\s+(?<end>[0-9]{1,3})\b",
+            @"\b(?:volumes?|books?)\s+(?<start>[0-9]{1,3}(?:\.[1-9])?)\s+to\s+(?<end>[0-9]{1,3}(?:\.[1-9])?)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "Vol. 1-13", "v01-v13", "Volumes 1-13", "Books 1-13" (any Unicode dash: en/em dash, horizontal bar)
         private static readonly Regex VolRangeDashRegex = new Regex(
-            @"\b(?:v|vol\.?|volume|book)s?\.?\s*(?<start>[0-9]{1,3})\s*\p{Pd}\s*(?:(?:v|vol\.?)\s*)?(?<end>[0-9]{1,3})\b",
+            @"\b(?:v|vol\.?|volume|book)s?\.?\s*(?<start>[0-9]{1,3}(?:\.[1-9])?)\s*\p{Pd}\s*(?:(?:v|vol\.?)\s*)?(?<end>[0-9]{1,3}(?:\.[1-9])?)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // "v01", "Vol. 5", "Volume 12", "Vol. 3.5" (fractional side-story volumes), "Book 4".
@@ -567,6 +568,16 @@ namespace NzbDrone.Core.Parser
             "Shogakukan",
             "Kadokawa",
         };
+
+        private static readonly Regex OfficialSourceRegex = new Regex(
+            @"\bdigital\b|\b(?:manga\s?plus|k\s?manga|book\s?walker|kobo|comikey)\b|(?<![\p{L}\p{N}])(?:" + string.Join("|", LeadingPublishers.Select(p => Regex.Escape(p).Replace(@"\ ", @"[ ._-]+"))) + @")(?![\p{L}\p{N}])",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        // The name says it is a digital copy, or names a publisher or an official reader (2026-12-29).
+        public static bool NamesOfficialSource(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name) && OfficialSourceRegex.IsMatch(name);
+        }
 
         // The cleaned series-name readings of a TOKENLESS release title ("That Time I Got
         // Reborn as a Puddle [Yen Press] [Stick]" -> "That Time I Got Reborn as a

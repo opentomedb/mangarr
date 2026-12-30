@@ -60,6 +60,18 @@ namespace NzbDrone.Common.Test.DiskTests
             result.Should().BeTrue();
         }
 
+        // Two checks of one folder at the same moment used to fail each other over one file name.
+        [Test]
+        public void FolderWritable_should_not_depend_on_another_check_of_the_same_folder()
+        {
+            var tempFolder = GetTempFilePath();
+            Directory.CreateDirectory(tempFolder);
+
+            using var other = new FileStream(Path.Combine(tempFolder, "readarr_write_test.txt"), FileMode.Create, FileAccess.Write, FileShare.None);
+
+            Subject.FolderWritable(tempFolder).Should().BeTrue();
+        }
+
         [Test]
         public void FolderWritable_should_return_false_for_unwritable_directory()
         {

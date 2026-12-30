@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -91,6 +92,25 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             return remote;
         }
 
+        // Full sets (2026-12-29): the tokenless whole-series mapping of a title that states its run of years.
+        protected RemoteBook YearSpanZipReleaseFor(string title, params Book[] books)
+        {
+            var remote = ZipReleaseFor(books);
+            remote.ParsedBookInfo.VolumeStart = 1;
+            remote.ParsedBookInfo.VolumeEnd = 9999;
+            remote.Release = new ReleaseInfo { Title = title };
+
+            return remote;
+        }
+
+        protected static Book MissingBookReleasedIn(int year)
+        {
+            var book = MonitoredBookWithoutFiles();
+            book.ReleaseDate = new DateTime(year, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            return book;
+        }
+
         protected static Book MonitoredBookWithoutFiles()
         {
             var book = BookWithoutFiles();
@@ -181,6 +201,41 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
         }
+
+        // Full sets (2026-12-29): "Series (2019-2020)" states no volumes, but its years cover the missing one.
+        [TestCase("Flame Brigade - City Tales (2019-2020) (Digital)", 2020, true)]
+        [TestCase("Flame.Brigade.City.Tales.2019-2020.Digital", 2019, true)]
+        [TestCase("Flame Brigade - City Tales (2019-2020) (Digital)", 2022, false)]
+        [TestCase("Flame Brigade - City Tales (2019) (Digital)", 2019, false)]
+        [TestCase("Flame Brigade - City Tales (2020-2019) (Digital)", 2020, false)]
+        [TestCase("Flame Brigade - City Tales [Digital]", 2020, false)]
+        public void a_full_set_fills_a_missing_volume_only_when_its_years_cover_that_volume(string title, int released, bool accepted)
+        {
+            var remote = YearSpanZipReleaseFor(title, BookWithFile(Quality.ZIP), MissingBookReleasedIn(released));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().Be(accepted);
+        }
+
+        // "Series (2025)" is a set, not volume 1, only when the series had several volumes out that year.
+        [TestCase(2025, 2025, true)]
+        [TestCase(2024, 2025, false)]
+        [TestCase(2025, 2026, false)]
+        public void a_one_year_set_fills_a_missing_volume_when_several_came_out_that_year(int ownedYear, int missingYear, bool accepted)
+        {
+            var owned = BookWithFile(Quality.ZIP);
+            owned.ReleaseDate = new DateTime(ownedYear, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+            var remote = YearSpanZipReleaseFor("Flame Brigade - City Tales (2025) (Digital)", owned, MissingBookReleasedIn(missingYear));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().Be(accepted);
+        }
+
+        [Test]
+        public void a_full_set_is_rejected_when_the_missing_volume_has_no_release_date()
+        {
+            var remote = YearSpanZipReleaseFor("Flame Brigade - City Tales (2019-2020)", BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
     }
 
     [TestFixture]
@@ -241,6 +296,41 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void a_pack_without_an_explicit_range_is_still_rejected_when_a_sibling_has_an_equal_file()
         {
             var remote = ZipReleaseFor(BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
+        }
+
+        // Full sets (2026-12-29): "Series (2019-2020)" states no volumes, but its years cover the missing one.
+        [TestCase("Flame Brigade - City Tales (2019-2020) (Digital)", 2020, true)]
+        [TestCase("Flame.Brigade.City.Tales.2019-2020.Digital", 2019, true)]
+        [TestCase("Flame Brigade - City Tales (2019-2020) (Digital)", 2022, false)]
+        [TestCase("Flame Brigade - City Tales (2019) (Digital)", 2019, false)]
+        [TestCase("Flame Brigade - City Tales (2020-2019) (Digital)", 2020, false)]
+        [TestCase("Flame Brigade - City Tales [Digital]", 2020, false)]
+        public void a_full_set_fills_a_missing_volume_only_when_its_years_cover_that_volume(string title, int released, bool accepted)
+        {
+            var remote = YearSpanZipReleaseFor(title, BookWithFile(Quality.ZIP), MissingBookReleasedIn(released));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().Be(accepted);
+        }
+
+        // "Series (2025)" is a set, not volume 1, only when the series had several volumes out that year.
+        [TestCase(2025, 2025, true)]
+        [TestCase(2024, 2025, false)]
+        [TestCase(2025, 2026, false)]
+        public void a_one_year_set_fills_a_missing_volume_when_several_came_out_that_year(int ownedYear, int missingYear, bool accepted)
+        {
+            var owned = BookWithFile(Quality.ZIP);
+            owned.ReleaseDate = new DateTime(ownedYear, 4, 1, 0, 0, 0, DateTimeKind.Utc);
+            var remote = YearSpanZipReleaseFor("Flame Brigade - City Tales (2025) (Digital)", owned, MissingBookReleasedIn(missingYear));
+
+            Subject.IsSatisfiedBy(remote, null).Accepted.Should().Be(accepted);
+        }
+
+        [Test]
+        public void a_full_set_is_rejected_when_the_missing_volume_has_no_release_date()
+        {
+            var remote = YearSpanZipReleaseFor("Flame Brigade - City Tales (2019-2020)", BookWithFile(Quality.ZIP), MonitoredBookWithoutFiles());
 
             Subject.IsSatisfiedBy(remote, null).Accepted.Should().BeFalse();
         }

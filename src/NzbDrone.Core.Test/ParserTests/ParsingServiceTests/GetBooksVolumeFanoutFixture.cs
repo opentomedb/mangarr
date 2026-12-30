@@ -75,6 +75,42 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             result.Select(b => b.VolumeNumber).Should().BeEquivalentTo(new[] { 3, 4, 5, 6, 7 });
         }
 
+        private void GivenSideVolume(double number)
+        {
+            _volumes.Add(new Book { Id = 100 + (int)number, Title = $"Zanzazan Vol. {number}", VolumeNumber = number, AuthorMetadataId = 1 });
+        }
+
+        // Side volumes (2026-12-29): a range promises the whole volumes; mapping 4.5 would grab such a pack again and
+        // again for a volume it seldom holds. A range that ends on one names it.
+        [Test]
+        public void a_range_does_not_claim_a_side_volume_it_does_not_name()
+        {
+            GivenSideVolume(4.5);
+            GivenSideVolume(12.5);
+
+            Subject.GetBooks(PackInfo(1, 13), _author, null).Select(b => b.VolumeNumber).Should().BeEquivalentTo(Enumerable.Range(1, 13));
+        }
+
+        [Test]
+        public void a_range_that_ends_on_a_side_volume_claims_it()
+        {
+            GivenSideVolume(4.5);
+            GivenSideVolume(12.5);
+            var pack = PackInfo(1, 13);
+            pack.VolumeEnd = 12.5;
+
+            Subject.GetBooks(pack, _author, null).Select(b => b.VolumeNumber).Should().BeEquivalentTo(Enumerable.Range(1, 12).Select(n => (double)n).Append(12.5));
+        }
+
+        [Test]
+        public void an_unnumbered_set_claims_no_side_volume()
+        {
+            GivenSideVolume(13.5);
+            _volumes.ForEach(v => v.ReleaseDate = new System.DateTime(2020, 1, 1));
+
+            Subject.GetBooks(PackInfo(1, 9999), _author, null).Select(b => b.VolumeNumber).Should().BeEquivalentTo(Enumerable.Range(1, 13));
+        }
+
         [Test]
         public void should_clamp_range_to_existing_volumes()
         {

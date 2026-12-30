@@ -50,6 +50,7 @@ namespace NzbDrone.Core.AuthorStats
             var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
             var falseIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "false" : "0";
             var audio = (int)MediaType.Audio;
+            var undatedReleased = VolumeReleases.UndatedReleasedClause("@currentDate");
 
             // Per (author, book) over the book's MONITORED editions. "Primary" = every non-Audio
             // edition: a manga volume's single Archive edition (so BookFileCount and
@@ -62,13 +63,13 @@ namespace NzbDrone.Core.AuthorStats
                      SUM(COALESCE(""BookFiles"".""Size"", 0)) AS ""SizeOnDisk"",
                      1 AS ""TotalBookCount"",
                      MAX(CASE WHEN ""Editions"".""MediaType"" <> {audio} AND ""BookFiles"".""Id"" IS NOT NULL THEN 1 ELSE 0 END) AS ""AvailableBookCount"",
-                     CASE WHEN (""Books"".""Monitored"" = {trueIndicator} AND (""Books"".""ReleaseDate"" < @currentDate) OR ""Books"".""ReleaseDate"" IS NULL) OR MIN(""BookFiles"".""Id"") IS NOT NULL THEN 1 ELSE 0 END AS ""BookCount"",
+                     CASE WHEN (""Books"".""Monitored"" = {trueIndicator} AND (""Books"".""ReleaseDate"" < @currentDate OR {undatedReleased})) OR MIN(""BookFiles"".""Id"") IS NOT NULL THEN 1 ELSE 0 END AS ""BookCount"",
                      COUNT(CASE WHEN ""Editions"".""MediaType"" <> {audio} THEN ""BookFiles"".""Id"" END) AS ""BookFileCount"",
                      -- unreleased audio (2026-09-21): an available series counts an audio edition only once
                      -- Audible lists it with a past date (or it has a file / is covered); a pending series
                      -- (AudioAvailable off) counts as before so its not-yet row keeps its total.
                      CASE WHEN MAX(CASE WHEN ""Editions"".""MediaType"" = {audio} THEN 1 ELSE 0 END) = 1
-                          AND (((""Books"".""Monitored"" = {trueIndicator} AND (""Books"".""ReleaseDate"" < @currentDate) OR ""Books"".""ReleaseDate"" IS NULL)
+                          AND ((""Books"".""Monitored"" = {trueIndicator} AND (""Books"".""ReleaseDate"" < @currentDate OR {undatedReleased})
                                 AND (""Authors"".""AudioAvailable"" = {falseIndicator}
                                      OR MAX(CASE WHEN ""Editions"".""MediaType"" = {audio} AND ""Editions"".""Asin"" IS NOT NULL AND ""Editions"".""AudioReleaseDate"" IS NOT NULL AND ""Editions"".""AudioReleaseDate"" <= @currentDate THEN 1 ELSE 0 END) = 1))
                                OR MAX(CASE WHEN ""Editions"".""MediaType"" = {audio} AND (""BookFiles"".""Id"" IS NOT NULL OR ""Editions"".""CoveredByVolume"" IS NOT NULL) THEN 1 ELSE 0 END) = 1)

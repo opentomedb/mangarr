@@ -494,5 +494,64 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             results.GetAllTiers().SelectMany(r => r).Select(r => r.Url.Query).Select(u => u.Substring(u.IndexOf("&q="))).Distinct()
                 .Should().ContainSingle().Which.Should().EndWith("&q=Wedlocktoxin");
         }
+
+        // Short names (2026-12-29): releases of "Starlight: Tales of the Courier" are named "Starlight v01", which the
+        // full name never finds. The part before the colon is sent too, but only when it is a stored name of THIS
+        // series -- otherwise it is the parent series'.
+        private static AuthorSearchCriteria SubtitledSeries(string alias)
+        {
+            const string name = "Starlight S: Tales of the Courier";
+
+            return new AuthorSearchCriteria
+            {
+                Author = new Books.Author
+                {
+                    Name = name,
+                    Metadata = new Books.AuthorMetadata { Name = name, Aliases = new System.Collections.Generic.List<string> { alias } }
+                }
+            };
+        }
+
+        private System.Collections.Generic.List<string> SeriesQueries(AuthorSearchCriteria criteria)
+        {
+            return Subject.GetSearchRequests(criteria).GetAllTiers().SelectMany(r => r).Select(r => r.Url.Query)
+                .Where(u => u.Contains("&q=")).Select(u => u.Substring(u.IndexOf("&q="))).Distinct().ToList();
+        }
+
+        [Test]
+        public void series_search_also_sends_the_name_before_the_colon_when_it_is_a_stored_name()
+        {
+            SeriesQueries(SubtitledSeries("STARLIGHT S")).Should().Equal("&q=Starlight%20S%20Tales%20of%20the%20Courier", "&q=Starlight%20S");
+        }
+
+        [Test]
+        public void series_search_does_not_send_the_name_before_the_colon_when_it_is_not_a_stored_name()
+        {
+            SeriesQueries(SubtitledSeries("Hoshi no Haitatsu")).Should().Equal("&q=Starlight%20S%20Tales%20of%20the%20Courier");
+        }
+
+        [Test]
+        public void series_query_only_never_sends_the_short_name()
+        {
+            Subject.Settings.SeriesQueryOnly = true;
+
+            SeriesQueries(SubtitledSeries("STARLIGHT S")).Should().Equal("&q=Starlight%20S%20Tales%20of%20the%20Courier");
+        }
+
+        // Spin-off names (2026-12-29): its words are all in the full name, so the alias query leaves it out.
+        [TestCase("The Moonlit Courier", 2)]
+        [TestCase("Tsukiakari no Haitatsunin", 1)]
+        public void series_search_also_sends_the_spin_off_named_in_parentheses_when_it_is_a_stored_name(string alias, int queries)
+        {
+            const string name = "Starlight (The Moonlit Courier)";
+
+            var sent = SeriesQueries(new AuthorSearchCriteria
+            {
+                Author = new Books.Author { Name = name, Metadata = new Books.AuthorMetadata { Name = name, Aliases = new System.Collections.Generic.List<string> { alias } } }
+            });
+
+            sent.Should().HaveCount(queries);
+            sent.Contains("&q=Moonlit%20Courier").Should().Be(queries == 2);
+        }
     }
 }

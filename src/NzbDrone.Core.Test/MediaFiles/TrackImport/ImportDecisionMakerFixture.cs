@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
+using System.IO.Compression;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -225,6 +227,32 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport
             var result = Subject.GetImportDecisions(_fileInfos, _idOverrides, null, _idConfig);
 
             result.Single().Item.Quality.Quality.Should().Be(Quality.CbzChapters);
+        }
+
+        // An unlabelled fan copy (2026-12-29) is graded by its pages as it is downloaded. A library file is not:
+        // a rescan never turns a volume the user already has into a stand-in.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void only_a_downloaded_archive_is_graded_by_the_fan_group_in_its_pages(bool downloaded)
+        {
+            GivenAugmentationSuccess();
+            GivenSpecifications(_pass1);
+
+            Directory.CreateDirectory(TempFolder);
+            var path = Path.Combine(TempFolder, "Sample Series v07.cbz");
+
+            using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+            {
+                using var entry = zip.CreateEntry("Ch.0061 - Flexibility (en) [Sample Fanclub]/001.jpg").Open();
+                entry.WriteByte(1);
+            }
+
+            GivenAudioFiles(new[] { path });
+
+            var info = downloaded ? new ImportDecisionMakerInfo { DownloadClientItem = new DownloadClientItem { Title = "Sample Series" } } : null;
+            var quality = Subject.GetImportDecisions(_fileInfos, _idOverrides, info, _idConfig).Single().Item.Quality?.Quality;
+
+            (quality == Quality.CbzFanTranslation).Should().Be(downloaded);
         }
 
         // Fan translations (2026-11-05): the renamed library file no longer says "(Fan translation"; its tracked

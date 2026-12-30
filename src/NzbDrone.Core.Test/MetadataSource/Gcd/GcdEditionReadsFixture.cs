@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Data.SQLite;
 using System.IO;
+using System.Linq;
 using Dapper;
 using FluentAssertions;
 using NUnit.Framework;
@@ -219,6 +220,35 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
 
             // Computed from series.language when meta has no markets row.
             Subject.Markets().Should().BeEquivalentTo(new Dictionary<string, int> { { "de", 1 }, { "en", 1 }, { "fr", 1 }, { "ja", 1 } });
+        }
+
+        // 2026-12-29: a sequel or prequel is its own work in the catalogue, with no parent link to follow.
+        [Test]
+        public void related_series_are_the_same_writers_main_lines_whose_name_continues_this_one()
+        {
+            GivenArtifact(true);
+            ExecuteOnArtifact("v0", @"INSERT INTO series (gcd_series_id, name, language, is_omnibus, volume_count, medium, is_main, author, tome_work_id) VALUES
+                (7001, 'Ember Vale', 'en', 0, 63, 'manga', 1, 'A Writer', 'w_1'),
+                (7002, 'Ember Vale: 100 Winters', 'en', 0, 24, 'manga', 1, 'a writer', 'w_2'),
+                (7003, 'Ember Vale Zero', 'en', 0, 1, 'manga', 1, 'A Writer', 'w_3'),
+                (7004, 'Ember Vale Side Story', 'en', 0, 2, 'manga', 0, 'A Writer', 'w_1'),
+                (7005, 'Ember Valentine', 'en', 0, 5, 'manga', 1, 'A Writer', 'w_4'),
+                (7006, 'Ember Vale Cooking', 'en', 0, 5, 'manga', 1, 'Someone Else', 'w_5'),
+                (7007, 'Ember Vale: 100 Winters', 'de', 0, 9, 'manga', 1, 'A Writer', 'w_2'),
+                (7008, 'Ember Vale: The Novel', 'en', 0, 3, 'light_novel', 1, 'A Writer', 'w_6')");
+
+            Subject.GetRelated(Subject.FindSeriesById(7001)).Select(s => s.GcdSeriesId).Should().Equal(7003, 7002);
+            Subject.GetRelated(Subject.FindSeriesById(7002)).Should().BeEmpty();
+            Subject.GetRelated(Subject.FindSeriesById(1001)).Should().BeEmpty();
+            Subject.GetRelated(null).Should().BeEmpty();
+        }
+
+        [Test]
+        public void an_older_artifact_has_no_related_series()
+        {
+            GivenArtifact(false);
+
+            Subject.GetRelated(Subject.FindSeriesById(1001)).Should().BeEmpty();
         }
     }
 }

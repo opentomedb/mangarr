@@ -55,8 +55,9 @@ export default function getQueueItemState(item) {
     // A completed download's errorMessage alone is the client's note (NZBGet's "PAR Status:
     // SUCCESS"), not a failure: only the tracked state/status say the import failed or is blocked.
     if (hasError || trackedDownloadState === 'importFailed') {
+      // Orange, as Sonarr, Radarr and the queue page show it: red is for an error (2026-12-29).
       label = translate('DownloadedImportFailed');
-      kind = kinds.DANGER;
+      kind = hasError ? kinds.DANGER : kinds.WARNING;
       shownReasons = reasons;
     } else if (hasWarning) {
       label = translate('DownloadedUnableToImport');

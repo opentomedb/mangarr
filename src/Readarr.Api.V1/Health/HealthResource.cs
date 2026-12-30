@@ -11,6 +11,7 @@ namespace Readarr.Api.V1.Health
         public HealthCheckResult Type { get; set; }
         public string Message { get; set; }
         public string WikiUrl { get; set; }
+        public bool Dismissable { get; set; }
     }
 
     public static class HealthResourceMapper
@@ -28,7 +29,8 @@ namespace Readarr.Api.V1.Health
                 Source = model.Source.Name,
                 Type = model.Type,
                 Message = model.Message,
-                WikiUrl = model.WikiUrl.FullUri
+                WikiUrl = model.WikiUrl.FullUri,
+                Dismissable = typeof(IDismissableHealthCheck).IsAssignableFrom(model.Source)
             };
         }
 

@@ -158,6 +158,7 @@ class AuthorDetailsSeason extends Component {
       selectedMediaType,
       downloadingMediaTypes,
       volumeCounts,
+      releaseStates,
       authorMonitored,
       onMediaTypeSelect
     } = this.props;
@@ -195,8 +196,10 @@ class AuthorDetailsSeason extends Component {
     }
 
     // Placeholder volumes (volumes within totalVolumes not in items) — display-only
-    // "Coming Soon" rows for volumes that exist upstream but aren't in the library yet.
+    // rows for volumes that exist upstream but aren't in the library yet.
     const existingVolumes = new Set(items.map((item) => item.volumeNumber));
+    const datedVolumes = items.filter((item) => item.releaseDate && Number.isInteger(item.volumeNumber)).map((item) => item.volumeNumber);
+    const lastDatedVolume = datedVolumes.length ? Math.max(...datedVolumes) : Infinity;
     const placeholderVolumes = [];
     for (let volumeNumber = 1; volumeNumber <= totalVolumes; volumeNumber++) {
       if (!existingVolumes.has(volumeNumber)) {
@@ -305,6 +308,7 @@ class AuthorDetailsSeason extends Component {
                         key={row.key}
                         columns={columns}
                         {...row.item}
+                        releaseState={releaseStates[row.item.id]}
                         onMonitorBookPress={this.onMonitorBookPress}
                         onMonitorEditionPress={this.onMonitorEditionPress}
                         isEditorActive={isEditorActive}
@@ -318,6 +322,7 @@ class AuthorDetailsSeason extends Component {
                     <PlaceholderBookRow
                       key={row.key}
                       volumeNumber={row.volumeNumber}
+                      isNotAnnounced={row.volumeNumber > lastDatedVolume}
                       columns={columns}
                     />
                   );
@@ -351,6 +356,7 @@ AuthorDetailsSeason.propTypes = {
   selectedMediaType: PropTypes.string.isRequired,
   downloadingMediaTypes: PropTypes.arrayOf(PropTypes.string),
   volumeCounts: PropTypes.object.isRequired,
+  releaseStates: PropTypes.object.isRequired,
   authorMonitored: PropTypes.bool.isRequired,
   onMediaTypeSelect: PropTypes.func.isRequired,
   onMonitorEditionPress: PropTypes.func.isRequired,

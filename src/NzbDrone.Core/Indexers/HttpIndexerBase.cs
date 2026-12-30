@@ -9,6 +9,7 @@ using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Localization;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Http.CloudFlare;
 using NzbDrone.Core.Indexers.Exceptions;
@@ -74,7 +75,7 @@ namespace NzbDrone.Core.Indexers
         // another volume falls through (as 12-01). A hit with no volume counts only when it is not a chapter release
         // and its series reading is exactly this entry's name or an alias -- a chapter pack or another series' one-shot
         // no longer ends the search before the recall tier.
-        private static bool CountsForVolume(string title, double volume, BookSearchCriteria criteria)
+        internal static bool CountsForVolume(string title, double volume, BookSearchCriteria criteria)
         {
             var info = new ParsedBookInfo();
             MangaVolumeParser.ParseVolume(title, info);
@@ -84,7 +85,8 @@ namespace NzbDrone.Core.Indexers
                 return !NamesAnotherVolume(title, volume);
             }
 
-            if (ChapterReleaseParser.HasChapterToken(title))
+            // A set that names no volume promises the whole ones only (VolumeRange).
+            if (ChapterReleaseParser.HasChapterToken(title) || VolumeRange.IsSide(volume))
             {
                 return false;
             }
@@ -108,7 +110,7 @@ namespace NzbDrone.Core.Indexers
 
             if (info.VolumeStart.HasValue && info.VolumeEnd.HasValue)
             {
-                return volume < info.VolumeStart.Value || volume > info.VolumeEnd.Value;
+                return !VolumeRange.Covers(info.VolumeStart.Value, info.VolumeEnd.Value, volume);
             }
 
             return info.VolumeNumber.HasValue && info.VolumeNumber.Value != volume;

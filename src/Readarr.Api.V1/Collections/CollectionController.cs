@@ -52,10 +52,17 @@ namespace Readarr.Api.V1.Collections
             // different entries, so both maps carry the library.
             var byId = new Dictionary<string, NzbDrone.Core.Books.Author>();
             var byName = new Dictionary<(string Name, LibraryType Library), NzbDrone.Core.Books.Author>();
+            var byLine = new Dictionary<string, NzbDrone.Core.Books.Author>();
             foreach (var a in authors)
             {
                 byId[a.Metadata.Value.ForeignAuthorId] = a;
                 byName[(GcdMetadataService.Normalize(a.Name), a.Library)] = a;
+
+                if (a.Metadata.Value.TomeLineId.IsNotNullOrWhiteSpace())
+                {
+                    byLine[a.Metadata.Value.TomeLineId] = a;
+                }
+
                 foreach (var alias in a.Metadata.Value.Aliases ?? new List<string>())
                 {
                     byName.TryAdd((GcdMetadataService.Normalize(alias), a.Library), a);
@@ -110,9 +117,10 @@ namespace Readarr.Api.V1.Collections
                         c.RemotePoster = _posters.PosterFor(line);
                     }
 
-                    foreach (var child in _gcd.GetChildren(line.GcdSeriesId))
+                    // Its arcs and side stories, then its sequels and prequels (works of their own).
+                    foreach (var child in _gcd.GetChildren(line.GcdSeriesId).Concat(_gcd.GetRelated(line)))
                     {
-                        var member = Find(child.Name, library);
+                        var member = (child.TomeId == null ? null : byLine.GetValueOrDefault(child.TomeId)) ?? Find(child.Name, library);
                         AddMember(c, child.Name, member, child, member == null ? _posters.PosterFor(child) : null, member == null ? SpinOffOf(child, library, workLines) : null);
                     }
                 }
@@ -132,7 +140,7 @@ namespace Readarr.Api.V1.Collections
                 foreach (var a in authors)
                 {
                     var line = WorkLines.LibraryLine(_gcd, a.Metadata.Value.TomeLineId, a.Name, a.Library);
-                    if (line != null && _gcd.GetChildren(line.GcdSeriesId).Any())
+                    if (line != null && (_gcd.GetChildren(line.GcdSeriesId).Any() || _gcd.GetRelated(line).Any()))
                     {
                         Collection(a.Name, a.Library);
                     }

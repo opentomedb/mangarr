@@ -435,6 +435,14 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("PreferredEditionLanguages", value); }
         }
 
+        // The catalogue lines (comma-separated ids) whose "available in your language" notice was dismissed.
+        public string DismissedEditionNotices
+        {
+            get { return GetValue("DismissedEditionNotices", string.Empty); }
+
+            set { SetValue("DismissedEditionNotices", value); }
+        }
+
         public string CalibreContentServerUrl
         {
             get { return GetValue("CalibreContentServerUrl", string.Empty); }

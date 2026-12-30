@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Qualities;
 
@@ -105,6 +106,16 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex FanTranslationRegex = new Regex(
             @"\(fan translation",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        // The word itself says so. "Scan" alone does not: official volumes are scanned too.
+        private static readonly Regex ScanlationRegex = new Regex(
+            @"\bscanlat(?:ions?|ors?|ed)\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        public static bool IsScanlation(string name)
+        {
+            return name != null && ScanlationRegex.IsMatch(name.Replace('_', ' '));
+        }
 
         public static bool IsFanTranslation(string name)
         {
@@ -326,7 +337,7 @@ namespace NzbDrone.Core.Parser
                 result.QualityDetectionSource = QualityDetectionSource.Name;
             }
 
-            if (IsFanTranslation(name))
+            if (IsFanTranslation(name) || (IsScanlation(name) && MediaTypes.OfQuality(result.Quality) == MediaType.Archive))
             {
                 result.Quality = Quality.CbzFanTranslation;
                 result.QualityDetectionSource = QualityDetectionSource.Name;

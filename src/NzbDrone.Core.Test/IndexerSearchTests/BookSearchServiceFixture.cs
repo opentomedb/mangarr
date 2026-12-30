@@ -133,8 +133,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             var volumes = new List<Book>
             {
-                new Book { Id = 31, AuthorId = 3, Monitored = true, Author = _lightNovel },
-                new Book { Id = 32, AuthorId = 3, Monitored = true, Author = _lightNovel }
+                new Book { Id = 31, AuthorId = 3, VolumeNumber = 1, ReleaseDate = DateTime.UtcNow.AddDays(-60), Monitored = true, Author = _lightNovel },
+                new Book { Id = 32, AuthorId = 3, VolumeNumber = 2, ReleaseDate = DateTime.UtcNow.AddDays(-60), Monitored = true, Author = _lightNovel }
             };
 
             foreach (var volume in volumes)
@@ -284,6 +284,25 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             // search it either, so the probe's one wanted volume takes the per-volume search.
             var volumes = GivenLightNovelSeries(audioAvailable: false, lastAudioSearch: null, epubOnDisk: true);
             volumes[1].ReleaseDate = DateTime.UtcNow.AddDays(30);
+
+            Subject.Execute(new MissingBookSearchCommand { Trigger = CommandTrigger.Scheduled });
+
+            Mocker.GetMock<ISearchForReleases>()
+                .Verify(v => v.BookSearch(31, MediaType.Audio, false, false, false, true), Times.Once());
+
+            Mocker.GetMock<ISearchForReleases>()
+                .Verify(v => v.BookSearch(32, It.IsAny<MediaType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+
+            Mocker.GetMock<ISearchForReleases>()
+                .Verify(v => v.AuthorSearch(3, It.IsAny<MediaType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void the_weekly_audio_probe_leaves_out_an_undated_last_volume()
+        {
+            // The last volume has no date: not announced, so the probe searches volume 31 only.
+            var volumes = GivenLightNovelSeries(audioAvailable: false, lastAudioSearch: null);
+            volumes[1].ReleaseDate = null;
 
             Subject.Execute(new MissingBookSearchCommand { Trigger = CommandTrigger.Scheduled });
 

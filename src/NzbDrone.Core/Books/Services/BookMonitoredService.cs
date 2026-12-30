@@ -86,6 +86,7 @@ namespace NzbDrone.Core.Books
                             ToggleBooksMonitoredState(books, false);
                             ToggleBooksMonitoredState(
                                 books.OrderByDescending(b => b.VolumeNumber > 0)
+                                     .ThenBy(b => VolumeRange.IsSide(b.VolumeNumber))
                                      .ThenByDescending(b => b.VolumeNumber)
                                      .ThenByDescending(b => b.ReleaseDate)
                                      .Take(1),

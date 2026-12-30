@@ -24,6 +24,14 @@ namespace NzbDrone.Core.Parser
 
         ParsedBookInfo ParseBookTitleFuzzy(string title);
 
+        // A title that is only a series' name, a volume and tags ("Series, Vol. 12.5", "Series v05 (2004) (Digital)"),
+        // which the generic parser cannot split. Null unless one series carries exactly that name.
+        RemoteBook MapPlainTitle(string title);
+
+        // The same release for the entry of the same name in the other library, when the files turned out to be of a
+        // class only that one holds. Null when there is no such entry, or it has none of the volumes.
+        RemoteBook MapToTwin(RemoteBook remoteBook, MediaType payloadType);
+
         // Music stuff here
         Book GetLocalBook(string filename, Author author);
     }
@@ -300,7 +308,7 @@ namespace NzbDrone.Core.Parser
                 {
                     var now = DateTime.UtcNow;
                     var highestReleased = authorBooks
-                        .Where(b => b.ReleaseDate.HasValue && b.ReleaseDate.Value <= now)
+                        .Where(b => b.ReleaseDate.HasValue && b.ReleaseDate.Value <= now && !VolumeRange.IsSide(b.VolumeNumber))
                         .Select(b => b.VolumeNumber)
                         .DefaultIfEmpty(0)
                         .Max();
@@ -314,7 +322,7 @@ namespace NzbDrone.Core.Parser
                 var packBooks = new List<Book>();
                 foreach (var book in authorBooks)
                 {
-                    if (book.VolumeNumber >= start && book.VolumeNumber <= end)
+                    if (VolumeRange.Covers(start, end, book.VolumeNumber))
                     {
                         packBooks.Add(book);
                     }
@@ -474,6 +482,14 @@ namespace NzbDrone.Core.Parser
             var otherNames = (meta?.Aliases ?? new List<string>()).Append(meta?.AnchorName);
 
             return ChapterReleaseParser.ParseTitle(title, author.Name, otherNames, EditionLanguages.ReleaseLanguage(meta));
+        }
+
+        // The title is one of the series' names and tags, nothing else ("Series (2026) (Digital) (group)").
+        public static bool NamesOnlyTheSeries(string title, Author author)
+        {
+            var meta = author.Metadata?.Value;
+
+            return ChapterReleaseParser.IsOnlyTheName(title, (meta?.Aliases ?? new List<string>()).Append(meta?.AnchorName).Append(author.Name));
         }
 
         // Reads a chapter range from the release title against this series' names; on a match the
@@ -756,7 +772,9 @@ namespace NzbDrone.Core.Parser
                     return false;
                 }
 
+                // "Series (Spin-Off)": the spin-off's name is this entry's own, though it adds no word (2026-12-29).
                 return meta.Name.IsNullOrWhiteSpace() ||
+                       aliasKey == SpinOffName.Of(meta.Name)?.CleanAuthorName() ||
                        (aliasKey != MangaVolumeParser.StripParentheticals(meta.Name).CleanAuthorName() &&
                         !AuthorSearchCriteria.AddsNoWordsTo(alias, meta.Name));
             });
@@ -849,6 +867,137 @@ namespace NzbDrone.Core.Parser
             }
 
             return null;
+        }
+
+        public RemoteBook MapPlainTitle(string title)
+        {
+            if (title.IsNullOrWhiteSpace())
+            {
+                return null;
+            }
+
+            var releaseTitle = Parser.RemoveFileExtension(title);
+            var info = new ParsedBookInfo { ReleaseTitle = releaseTitle, Quality = QualityParser.ParseQuality(title) };
+            MangaVolumeParser.ParseVolume(releaseTitle, info);
+
+            if (!info.VolumeNumber.HasValue && !info.VolumeStart.HasValue)
+            {
+                return null;
+            }
+
+            // An exact name only: with no search behind it, a near match would file the download under another series.
+            var author = FindAuthorBySeriesReading(info);
+
+            if (author == null ||
+                (NamesCollectedBook(releaseTitle) && !NamesCollectedBook(author.Name)) ||
+                (author.Library == LibraryType.LightNovel && QualityParser.LooksLikeManga(title)) ||
+                SaysMoreAfterTheVolume(releaseTitle, info))
+            {
+                return null;
+            }
+
+            info.AuthorName = author.Name;
+            info.BookTitle = author.Name;
+
+            RegradeForLibrary(info, title, author, null, null);
+
+            // No format in the name at all: the light novel's text edition, as a search would grade it.
+            if (author.Library == LibraryType.LightNovel && info.Quality.Quality == Quality.Unknown)
+            {
+                info.Quality.Quality = Quality.EPUB;
+            }
+
+            return new RemoteBook
+            {
+                ParsedBookInfo = info,
+                Author = author,
+                Books = VolumesOf(info, author),
+                MediaType = ResolveMediaType(info, author, null, title)
+            };
+        }
+
+        public RemoteBook MapToTwin(RemoteBook remoteBook, MediaType payloadType)
+        {
+            var author = remoteBook?.Author;
+
+            if (author == null || remoteBook.ParsedBookInfo == null || author.Name.IsNullOrWhiteSpace())
+            {
+                return null;
+            }
+
+            var library = payloadType == MediaType.Archive ? LibraryType.Manga : LibraryType.LightNovel;
+            var title = remoteBook.ParsedBookInfo.ReleaseTitle;
+
+            // A title that says which of the two it is stays where it is.
+            if (library == LibraryType.Manga ? QualityParser.LooksLikeEbook(title) || QualityParser.LooksLikeAudiobook(title) : QualityParser.LooksLikeManga(title))
+            {
+                return null;
+            }
+
+            var twin = author.Library == library ? null : _authorService.FindByName(author.Name, library);
+
+            if (twin == null || twin.Library != library)
+            {
+                return null;
+            }
+
+            var parsed = remoteBook.ParsedBookInfo;
+            var info = new ParsedBookInfo
+            {
+                ReleaseTitle = parsed.ReleaseTitle,
+                AuthorName = twin.Name,
+                BookTitle = twin.Name,
+                VolumeNumber = parsed.VolumeNumber,
+                VolumeStart = parsed.VolumeStart,
+                VolumeEnd = parsed.VolumeEnd,
+                ReleaseGroup = parsed.ReleaseGroup,
+                Quality = MediaTypes.OfQuality(parsed.Quality?.Quality) == payloadType
+                    ? parsed.Quality
+                    : new QualityModel(payloadType == MediaType.Audio ? Quality.UnknownAudio : payloadType == MediaType.Ebook ? Quality.EPUB : Quality.CBZ)
+            };
+            var books = VolumesOf(info, twin);
+
+            return books.Empty() ? null : new RemoteBook { ParsedBookInfo = info, Author = twin, Books = books, MediaType = payloadType };
+        }
+
+        // The volumes a title numbers. Never GetBooks' lookup by title, which could answer with some other volume.
+        private List<Book> VolumesOf(ParsedBookInfo info, Author author)
+        {
+            if (info.VolumeStart.HasValue && info.VolumeEnd.HasValue)
+            {
+                return GetBooks(info, author);
+            }
+
+            return _bookService.GetBooksByAuthor(author.Id)
+                .Where(b => info.VolumeNumber.HasValue && Math.Abs(b.VolumeNumber - info.VolumeNumber.Value) < 0.001)
+                .ToList();
+        }
+
+        private static readonly Regex VolumeToken = new Regex(@"(?:\bv(?:ol(?:ume)?s?)?|\bbooks?)[ .]*\d+(?:\.\d+)?|第\s*\d+(?:\.\d+)?\s*巻", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // A chapter, a part of the volume, or a further volume ("Vol. 1 + 2", "Vol. 1, Vol. 2"). Not the tags "(c2c)", a
+        // cover-to-cover scan, and "(v2)", a second version of the file.
+        private static readonly Regex MoreThanTheVolume = new Regex(@"\bc(?:h(?:ap(?:ter)?s?)?)?[ .]*\d+\b|第\s*\d+\s*[話巻]|\bpart[ .]*(?:\d|[ivx]+\b|one\b|two\b|three\b)|(?<!\()\bv(?:ol(?:ume)?s?)?[ .]*\d|\bbooks?[ .]*\d|^\s*(?:\+|&|,|and\b)\s*\d", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // Whether what follows a single volume's number says the download is not simply that volume.
+        private static bool SaysMoreAfterTheVolume(string title, ParsedBookInfo info)
+        {
+            if (info.VolumeStart.HasValue)
+            {
+                return false;
+            }
+
+            var spaced = Regex.Replace(title.Replace('_', ' '), @"(?<!\d)\.|\.(?!\d)", " ");
+            var volume = VolumeToken.Match(spaced);
+
+            return volume.Success && MoreThanTheVolume.IsMatch(spaced.Substring(volume.Index + volume.Length));
+        }
+
+        private static readonly Regex CollectedBook = new Regex(@"\bomnibus\b|\bdeluxe\b|\bbox(?:ed)?[ ._-]*set\b|\b\d[ ._-]*in[ ._-]*(?:1|one)\b|\bcollector'?s\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static bool NamesCollectedBook(string title)
+        {
+            return title != null && (CollectedBook.IsMatch(title) || EditionVolumeTokens.IsCollectedEdition(title));
         }
 
         public Book GetLocalBook(string filename, Author author)

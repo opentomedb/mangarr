@@ -13,6 +13,7 @@ import styles from './BookStatus.css';
 function BookStatus(props) {
   const {
     isAvailable,
+    isNotAnnounced,
     monitored,
     pending,
     unreleased,
@@ -164,6 +165,19 @@ function BookStatus(props) {
     );
   }
 
+  if (isNotAnnounced) {
+    return (
+      <div className={styles.center}>
+        <Label
+          title={translate('NotAnnouncedHelpText')}
+          kind={kinds.DISABLED}
+        >
+          {translate('Unreleased')}
+        </Label>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.center}>
       <Label
@@ -178,6 +192,7 @@ function BookStatus(props) {
 
 BookStatus.propTypes = {
   isAvailable: PropTypes.bool,
+  isNotAnnounced: PropTypes.bool,
   monitored: PropTypes.bool.isRequired,
   pending: PropTypes.bool,
   unreleased: PropTypes.bool,
@@ -190,6 +205,7 @@ BookStatus.propTypes = {
 };
 
 BookStatus.defaultProps = {
+  isNotAnnounced: false,
   pending: false,
   unreleased: false,
   audioReleaseDate: null,

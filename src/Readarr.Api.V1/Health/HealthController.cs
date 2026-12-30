@@ -39,6 +39,12 @@ namespace Readarr.Api.V1.Health
             return _healthCheckService.Results().ToResource();
         }
 
+        [HttpPost("dismiss/{source}")]
+        public ActionResult Dismiss(string source)
+        {
+            return _healthCheckService.Dismiss(source) ? NoContent() : NotFound();
+        }
+
         [NonAction]
         public void Handle(HealthCheckCompleteEvent message)
         {

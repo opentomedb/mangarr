@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -63,12 +64,14 @@ namespace NzbDrone.Core.Parser
 
         // A fractional number ("Vol. 3.5", "Series 2.5"): normalising drops the dot, so "2.5" and
         // "25" are one string and a side story would claim volume 25. Fractional volumes are not
-        // this bridge's -- they keep the volume-token path, which reads the number properly -- so
-        // neither a fractional release nor a fractional searched volume ever bridges here.
+        // the keys' business: such a reading is matched on its number apart (SideVolumeOf), never on
+        // the joined text, and a fractional searched volume has no keys.
         // The right-hand run is 1-2 digits (final review M2): a 4-digit run is a year
         // ("...21.2024.Retail"), never a fraction. The check runs on each reading of the release
         // once its bracket tags are off it, so "[8.5 MB]" is no longer a refusal.
         private static readonly Regex FractionalNumber = new Regex(@"\d\.\d{1,2}(?!\d)", RegexOptions.Compiled);
+
+        private static readonly Regex SideNumber = new Regex(@"(?<![\d.])[0-9]{1,3}\.[0-9]{1,2}(?![\d.])", RegexOptions.Compiled);
 
         // The separator a writer credit is followed by: "Reki Kawahara - ...", "Kawahara, Reki: ...".
         private static readonly char[] WriterSeparators = { '-', '–', '—', ':', ',' };
@@ -115,6 +118,13 @@ namespace NzbDrone.Core.Parser
                 .Select(keep => keep ? Parentheses.Replace(unwrapped, " ") : Parenthetical.Replace(unwrapped, " "))
                 .ToList();
 
+            var sides = searched.Where(b => VolumeRange.IsSide(b.VolumeNumber) && readings.Any(r => NamesSideVolume(r, b, seriesKeys, writerRemoved))).ToList();
+
+            if (sides.Count == 1)
+            {
+                return sides[0];
+            }
+
             // A fractional number refuses the reading that KEEPS it (final review M2): "2.5" and
             // "25" normalise alike, so a side story must never key its integer twin. Judged here
             // rather than on the raw release, where a size tag "[8.5 MB]" or a "(v1.1)" repack
@@ -151,6 +161,23 @@ namespace NzbDrone.Core.Parser
             }
 
             return hits.SingleOrDefault();
+        }
+
+        // Side volumes (2026-12-29): "<Series> 4.5" and nothing more -- or, behind a writer credit, a subtitle without
+        // a second number (rule 5) -- with the number read as a number.
+        private static bool NamesSideVolume(string reading, Book book, List<string> seriesKeys, bool writerRemoved)
+        {
+            var numbers = SideNumber.Matches(reading);
+
+            if (numbers.Count != 1 || double.Parse(numbers[0].Value, CultureInfo.InvariantCulture) != book.VolumeNumber)
+            {
+                return false;
+            }
+
+            var after = Normalise(reading.Substring(numbers[0].Index + numbers[0].Length));
+
+            return seriesKeys.Contains(Normalise(reading.Substring(0, numbers[0].Index))) &&
+                   (after.Length == 0 || (writerRemoved && !after.Any(char.IsDigit)));
         }
 
         // The release without its leading writer credit: with the dots-as-spaces title, when it

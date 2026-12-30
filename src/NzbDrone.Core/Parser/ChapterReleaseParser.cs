@@ -281,6 +281,14 @@ namespace NzbDrone.Core.Parser
             };
         }
 
+        // One of the names once, then nothing but tags in brackets.
+        public static bool IsOnlyTheName(string title, IEnumerable<string> names)
+        {
+            var text = BracketGroupRegex.Replace(MarkNames(Normalize(title ?? string.Empty), names), " ");
+
+            return text.Contains(NameMark) && !WordCharRegex.IsMatch(text);
+        }
+
         // Official = "(Digital)" and no scan marker: the only releases volumes are ever built from.
         public static bool IsOfficial(string title)
         {

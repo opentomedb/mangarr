@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NzbDrone.Core.Books;
+using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.IndexerSearch.Definitions
 {
@@ -39,6 +40,41 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
                 }
 
                 return null;
+            }
+        }
+
+        // Short names (2026-12-29): releases of "<Name>: <Subtitle>" are often named "<Name>" alone, which the full
+        // name never finds. Sent only when that part is itself a stored name of THIS series: otherwise it is the
+        // parent series' name, and would bring back the parent's releases.
+        // Likewise the spin-off of "<Series> (<Spin-Off>)" (SpinOffName, 2026-12-29).
+        public string ShortNameQuery
+        {
+            get
+            {
+                var shortName = SpinOffName.Of(Author?.Name);
+
+                if (shortName == null)
+                {
+                    var colon = Author?.Name?.IndexOf(':') ?? -1;
+
+                    if (colon <= 0)
+                    {
+                        return null;
+                    }
+
+                    shortName = Author.Name.Substring(0, colon);
+                }
+
+                if (string.IsNullOrWhiteSpace(shortName))
+                {
+                    return null;
+                }
+
+                var query = GetQueryTitle(shortName);
+                var stored = Author.Metadata?.Value?.Aliases?.Any(a => !string.IsNullOrWhiteSpace(a) &&
+                                                                       string.Equals(GetQueryTitle(a), query, StringComparison.OrdinalIgnoreCase)) == true;
+
+                return stored ? query : null;
             }
         }
 

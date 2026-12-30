@@ -96,6 +96,64 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.PrioritizeDecisions(Enumerable.Reverse(decisions).ToList()).First().RemoteBook.ParsedBookInfo.Quality.Quality.Should().Be(Quality.CBZ);
         }
 
+        // A bare name goes last (2026-12-29): between releases of the same quality, the one that says it is a
+        // digital copy or names its publisher is taken first, whatever the protocol and the indexer.
+        [TestCase("Sample Series v01 (2023) (Digital) (group)")]
+        [TestCase("Sample Series (2020) [Yen Press] [CBZ]")]
+        [TestCase("VIZ.Media.-.Sample.Series.Vol.01.2020.eBook-GROUP")]
+        public void a_release_that_names_its_source_beats_a_bare_name(string named)
+        {
+            var bare = GivenRemoteBook(new List<Book> { GivenBook(1) }, new QualityModel(Quality.CBZ), downloadProtocol: DownloadProtocol.Usenet, indexerPriority: 1);
+            var official = GivenRemoteBook(new List<Book> { GivenBook(1) }, new QualityModel(Quality.CBZ), downloadProtocol: DownloadProtocol.Torrent, indexerPriority: 50);
+            bare.Release.Title = "Sample Series Vol. 1";
+            official.Release.Title = named;
+
+            foreach (var remoteBook in new[] { bare, official })
+            {
+                remoteBook.MediaType = MediaType.Archive;
+            }
+
+            var decisions = new List<DownloadDecision> { new DownloadDecision(bare), new DownloadDecision(official) };
+
+            Subject.PrioritizeDecisions(decisions).First().RemoteBook.Should().Be(official);
+            Subject.PrioritizeDecisions(Enumerable.Reverse(decisions).ToList()).First().RemoteBook.Should().Be(official);
+        }
+
+        // A name that says digital but no volumes is no better than a bare one that says which volumes it holds:
+        // the contents of a batch without numbers are unknown until it is downloaded.
+        [Test]
+        public void a_digital_batch_without_volumes_does_not_beat_a_bounded_pack()
+        {
+            var batch = GivenRemoteBook(new List<Book> { GivenBook(1), GivenBook(2) }, new QualityModel(Quality.CBZ));
+            var pack = GivenRemoteBook(new List<Book> { GivenBook(1), GivenBook(2) }, new QualityModel(Quality.CBZ));
+            batch.Release.Title = "Sample Series [Digital]";
+            batch.ParsedBookInfo.VolumeStart = 1;
+            batch.ParsedBookInfo.VolumeEnd = 9999;
+            pack.Release.Title = "Sample Series v01-02 (2020)";
+            pack.ParsedBookInfo.VolumeStart = 1;
+            pack.ParsedBookInfo.VolumeEnd = 2;
+            batch.MediaType = pack.MediaType = MediaType.Archive;
+
+            Subject.PrioritizeDecisions(new List<DownloadDecision> { new DownloadDecision(batch), new DownloadDecision(pack) }).First().RemoteBook.Should().Be(pack);
+        }
+
+        // Only comics: an ebook or audiobook rarely says "digital", and a fan copy of one is not this problem.
+        [Test]
+        public void a_bare_ebook_name_ranks_as_before()
+        {
+            var bare = GivenRemoteBook(new List<Book> { GivenBook(1) }, new QualityModel(Quality.EPUB), downloadProtocol: DownloadProtocol.Usenet);
+            var named = GivenRemoteBook(new List<Book> { GivenBook(1) }, new QualityModel(Quality.EPUB), downloadProtocol: DownloadProtocol.Torrent);
+            bare.Release.Title = "Sample Series Vol. 1";
+            named.Release.Title = "Sample Series Vol. 1 [Yen Press]";
+
+            foreach (var remoteBook in new[] { bare, named })
+            {
+                remoteBook.MediaType = MediaType.Ebook;
+            }
+
+            Subject.PrioritizeDecisions(new List<DownloadDecision> { new DownloadDecision(named), new DownloadDecision(bare) }).First().RemoteBook.Should().Be(bare);
+        }
+
         // Loose chapters in a pack (2026-12-08, final review): a pack maps the volumes past its own range from the
         // loose chapters its title announces ("v01-04 + 141-150"), and builds them. A release that carries such a
         // volume as a volume is the better copy of it and goes first, whatever book counts and indexer priorities

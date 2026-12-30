@@ -406,5 +406,19 @@ namespace NzbDrone.Core.Test.MediaCoverTests
             Mocker.GetMock<IImageResizer>()
                   .Verify(v => v.Resize(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()), Times.Exactly(2));
         }
+
+        [Test]
+        public void a_cover_that_is_not_stored_yet_is_served_from_the_one_before_it()
+        {
+            var covers = new List<MediaCover.MediaCover> { new MediaCover.MediaCover { Url = "http://dummy.com/new.jpg", CoverType = MediaCoverTypes.Poster } };
+
+            Mocker.GetMock<IDiskProvider>().Setup(c => c.FileExists(It.Is<string>(p => p.EndsWith("poster.png")))).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(c => c.FileGetLastWrite(It.IsAny<string>())).Returns(new DateTime(1234));
+
+            Subject.ConvertToLocalUrls(12, MediaCoverEntity.Author, covers);
+
+            covers.Single().Url.Should().Be("/MediaCover/12/poster.png?lastWrite=1234");
+            covers.Single().RemoteUrl.Should().Be("http://dummy.com/new.jpg");
+        }
     }
 }

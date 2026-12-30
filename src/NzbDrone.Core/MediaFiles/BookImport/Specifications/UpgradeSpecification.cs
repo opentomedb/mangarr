@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NLog;
 using NzbDrone.Common;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
@@ -31,6 +32,8 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
             _logger = logger;
         }
 
+        public const string FanNeverReplaces = "A fan translation never replaces an existing file";
+
         public const string PackSiblingKeptPrefix = "Pack sibling kept";
 
         // Matches this spec's pack rejection as rendered into ImportResult.Errors: CompletedDownloadService
@@ -58,7 +61,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
             if (item.Quality?.Quality == Quality.CbzFanTranslation &&
                 files.Any(f => f.Path == null || item.Path == null || !PathEqualityComparer.Instance.Equals(f.Path, item.Path)))
             {
-                return Decision.Reject("A fan translation never replaces an existing file");
+                return Decision.Reject(FanNeverReplaces);
             }
 
             var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
@@ -95,6 +98,19 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Specifications
                 {
                     _logger.Debug("This file isn't a quality upgrade for all books. Skipping {0}", item.Path);
                     return Decision.Reject("Not an upgrade for existing book file(s)");
+                }
+
+                // Audiobooks (2026-12-29): the same quality at a lower bitrate is a worse copy, unless it is a
+                // proper. An unknown bitrate (0) says nothing, and a book in parts is never judged part by part.
+                var bitrate = item.FileTrackInfo?.MediaInfo?.AudioBitrate ?? 0;
+                var existingBitrate = bookFile.MediaInfo?.AudioBitrate ?? 0;
+
+                if (item.Edition.MediaType == MediaType.Audio && files.Count == 1 && item.PartCount <= 1 && qualityCompare == 0 &&
+                    item.Quality.Revision.CompareTo(bookFile.Quality.Revision) <= 0 &&
+                    bitrate > 0 && bitrate < existingBitrate)
+                {
+                    _logger.Debug("The audiobook on disk has the higher bitrate. Skipping {0}", item.Path);
+                    return Decision.Reject("The audiobook already on disk has a higher bitrate: {0} kbps against {1} kbps", existingBitrate, bitrate);
                 }
             }
 

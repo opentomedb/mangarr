@@ -243,5 +243,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be("No Italian language marker on this release (the series is the Italian edition)");
         }
+
+        // 2026-12-29: a tracker lists a scanlation under the work's own language. It is a translation all the same.
+        [Test]
+        public void a_scanlation_the_indexer_calls_japanese_is_not_japanese_to_an_english_series()
+        {
+            Subject.IsSatisfiedBy(Release("en", "Ember Vale (2014) [Various Scanlations] [CBZ]", MediaType.Archive, Language.Japanese), null).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(Release("en", "Ember Vale (2014) [CBZ]", MediaType.Archive, Language.Japanese), null).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(Release("en", "Ember Vale (2014) [Scanlation] [FR]", MediaType.Archive, Language.Japanese), null).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(Release("en", "Ember Vale (2014) [Scanlation]", MediaType.Archive, Language.French), null).Accepted.Should().BeFalse();
+        }
     }
 }

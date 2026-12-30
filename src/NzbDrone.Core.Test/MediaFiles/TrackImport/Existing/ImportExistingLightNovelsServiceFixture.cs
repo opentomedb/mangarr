@@ -113,6 +113,7 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             // the entry's rows as the rescan left them: none until a case says otherwise; the shelf
             // sync aligns them unless a case says otherwise
             Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesByAuthor(It.IsAny<int>())).Returns(new List<BookFile>());
+            Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFileWithPath(It.IsAny<List<string>>())).Returns(new List<BookFile>());
             GivenShelfSync(true, null);
             GivenCalibreTitleSync(true, null);
 
@@ -1047,6 +1048,24 @@ namespace NzbDrone.Core.Test.MediaFiles.BookImport.Existing
             Mocker.GetMock<ICalibreProxy>().Verify(v => v.GetBook(It.IsAny<int>(), It.IsAny<CalibreSettings>()), Times.Never());
             Mocker.GetMock<IDiskProvider>().Verify(v => v.GetFiles(It.IsAny<string>(), It.IsAny<bool>()), Times.Never());
             _imported.Should().BeEmpty();
+        }
+
+        // 2026-12-29: a spin-off "Overlord (Side Story)" also answers to "Overlord"; the main series keeps its files.
+        [Test]
+        public void a_file_that_belongs_to_another_series_is_not_adopted()
+        {
+            _author.Name = "Overlord (Side Story)";
+            _author.Metadata.Value.Name = "Overlord (Side Story)";
+            _author.Metadata.Value.Aliases = new List<string>();
+            var owned = Abs1Files.Append(Epub101).ToList();
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(s => s.GetFileWithPath(It.IsAny<List<string>>()))
+                .Returns<List<string>>(paths => paths.Where(owned.Contains).Select(p => new BookFile { Path = p, EditionId = 900 }).ToList());
+
+            var report = Subject.ImportAuthor(_author);
+
+            _decisionCalls.SelectMany(c => c.Files).Should().NotContain(owned);
+            report.Skipped.Count(s => s.Contains("already belongs to another volume")).Should().Be(2);
         }
 
         // Alias widening (2026-09-17): "(Second edition)" is the catalogue's disambiguation, not

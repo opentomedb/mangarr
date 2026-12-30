@@ -646,6 +646,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                     // 2026-09-24 -- in which case UseMetadataFrom clears it instead).
                     Subtitle = vol.Subtitle,
                     SubtitleRejected = vol.SubtitleRejected,
+                    RejectedRecords = vol.RejectedRecords,
                     VolumeNumber = i,
                     TitleSlug = foreignBookId,
                     CleanTitle = Clean(title),
@@ -701,6 +702,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 IsEbook = mediaType == MediaType.Ebook,
                 MediaType = mediaType,
                 Isbn13 = vol.Isbn13,
+                RejectedRecords = vol.RejectedRecords,
                 PageCount = vol.PageCount,
                 ReleaseDate = vol.ReleaseDate,
                 Chapters = vol.Chapters,

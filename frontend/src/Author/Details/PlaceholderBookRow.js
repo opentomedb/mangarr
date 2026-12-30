@@ -10,14 +10,15 @@ import styles from './BookRow.css';
 // A display-only row for a volume that exists in the original language but has not been released
 // in the user's language yet (volume number within the series' total but absent from the owned/
 // acquirable book list). It is NOT a real Book: no link, no monitor toggle, no actions, not in
-// stats, never searched — it just surfaces the gap as "Coming Soon", greyed to match the
+// stats, never searched — it just surfaces the gap, greyed to match the
 // future-dated real rows (BookRow's .unreleased treatment).
 //
 // Mirrors BookRow's per-column cells (same classNames/widths) so the row lines up with the real
-// rows. The English release date is unknown for these volumes, so the date column shows "TBA".
+// rows. A volume past the last dated one is "Not Announced", any other is "TBA".
 function PlaceholderBookRow(props) {
   const {
     volumeNumber,
+    isNotAnnounced,
     columns
   } = props;
 
@@ -56,7 +57,7 @@ function PlaceholderBookRow(props) {
                 key={name}
                 className={styles.releaseDate}
               >
-                {translate('TBA')}
+                {translate(isNotAnnounced ? 'NotAnnounced' : 'TBA')}
               </TableRowCell>
             );
           }
@@ -68,10 +69,10 @@ function PlaceholderBookRow(props) {
                 className={styles.status}
               >
                 <Label
-                  title={translate('ComingSoon')}
-                  kind={kinds.INFO}
+                  title={translate(isNotAnnounced ? 'NotAnnouncedHelpText' : 'ComingSoon')}
+                  kind={isNotAnnounced ? kinds.DISABLED : kinds.INFO}
                 >
-                  {translate('ComingSoon')}
+                  {translate(isNotAnnounced ? 'Unreleased' : 'ComingSoon')}
                 </Label>
               </TableRowCell>
             );
@@ -93,6 +94,7 @@ function PlaceholderBookRow(props) {
 
 PlaceholderBookRow.propTypes = {
   volumeNumber: PropTypes.number.isRequired,
+  isNotAnnounced: PropTypes.bool.isRequired,
   columns: PropTypes.arrayOf(PropTypes.object).isRequired
 };
 

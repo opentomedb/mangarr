@@ -1091,6 +1091,28 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             MangaSeriesMetadataProvider.TitleHitNamesThisVolume(new VolumeDetails { Title = hitTitle }, "Song of the Stars", Enumerable.Empty<string>(), 5, lightNovel, own).Should().Be(expected);
         }
 
+        // 2026-12-29: a publisher that names the format in the SUBTITLE ("Series Volume 5" / "The Manga Companion").
+        [TestCase("The Manga Companion", true, false)]
+        [TestCase("The Manga Companion", false, true)]
+        [TestCase("Manga", true, false)]
+        [TestCase("Light Novel", false, false)]
+        [TestCase("Light Novel", true, true)]
+        [TestCase("The Novel", false, false)]
+        [TestCase("(Manga)", true, false)]
+        [TestCase("A Light Novel", false, false)]
+        [TestCase("The Manga Companion, Volume 5", true, false)]
+        [TestCase("A Graphic Novel", true, false)]
+        [TestCase("A Graphic Novel", false, true)]
+        [TestCase("The Manga Artist's Secret", true, true)]
+        [TestCase("A Novel Approach", false, true)]
+        [TestCase(null, true, true)]
+        public void a_hit_whose_subtitle_names_the_other_format_is_not_this_librarys(string subtitle, bool lightNovel, bool expected)
+        {
+            var hit = new VolumeDetails { Title = "Song of the Stars Volume 5", Subtitle = subtitle };
+
+            MangaSeriesMetadataProvider.TitleHitNamesThisVolume(hit, "Song of the Stars", Enumerable.Empty<string>(), 5, lightNovel).Should().Be(expected);
+        }
+
         // Review fix (2026-12-14): the stub and the scan are two records of one edition when they share the ISBN.
         [Test]
         public void a_hit_without_the_novel_tag_is_taken_when_it_carries_the_volumes_own_isbn()
@@ -1113,6 +1135,61 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
             var volume = RefreshElfinTrail().Volumes.Single();
 
             volume.RejectedCoverUrls.Should().ContainSingle(u => u.Contains("S7qCngEACAAJ"));
+        }
+
+        // 2026-12-29: the title search answered with the light novel's volume; the manga's own record is asked for.
+        [Test]
+        public void a_title_hit_of_the_other_format_is_followed_by_a_search_for_this_one()
+        {
+            GivenElfinTrail(Row(1, null));
+            GivenTitleHit(1, EnglishBlurb, CatalogueThumbnail, isbn13: "9780000000019", title: "Elfin Trail, Vol. 1 (light novel)");
+            Mocker.GetMock<IGoogleBooksService>()
+                  .Setup(s => s.LookupVolumeOfFormat("Elfin Trail", 1, It.IsAny<string>(), false))
+                  .Returns(new VolumeDetails { Title = "Elfin Trail, Vol. 1 (manga)", Isbn13 = "9780000000026", Description = EnglishBlurb, CoverUrl = GoogleCover, CoverSize = "large", Language = "en" });
+
+            var volume = RefreshElfinTrail().Volumes.Single();
+
+            volume.Isbn13.Should().Be("9780000000026");
+            volume.CoverUrl.Should().Be(GoogleCover + "&fife=w800");
+            volume.RejectedRecords.Should().ContainSingle(r => r.Isbn13 == "9780000000019");
+        }
+
+        [Test]
+        public void a_second_answer_that_is_not_this_volume_is_not_taken()
+        {
+            GivenElfinTrail(Row(1, null));
+            GivenTitleHit(1, EnglishBlurb, CatalogueThumbnail, isbn13: "9780000000019", title: "Elfin Trail, Vol. 1 (light novel)");
+            Mocker.GetMock<IGoogleBooksService>()
+                  .Setup(s => s.LookupVolumeOfFormat("Elfin Trail", 1, It.IsAny<string>(), false))
+                  .Returns(new VolumeDetails { Title = "Elfin Trail: 100 Years Quest, Vol. 1 (manga)", Isbn13 = "9780000000033", CoverUrl = GoogleCover, CoverSize = "large", Language = "en" });
+
+            var volume = RefreshElfinTrail().Volumes.Single();
+
+            volume.Isbn13.Should().BeNull();
+            volume.CoverSource.Should().Be("series");
+        }
+
+        [Test]
+        public void a_quota_stop_on_the_second_search_is_a_miss()
+        {
+            GivenElfinTrail(Row(1, null));
+            GivenTitleHit(1, EnglishBlurb, CatalogueThumbnail, isbn13: "9780000000019", title: "Elfin Trail, Vol. 1 (light novel)");
+            Mocker.GetMock<IGoogleBooksService>()
+                  .Setup(s => s.LookupVolumeOfFormat("Elfin Trail", 1, It.IsAny<string>(), false))
+                  .Throws<GoogleBooksQuotaException>();
+
+            RefreshElfinTrail().Volumes.Single().GoogleMissed.Should().BeTrue();
+        }
+
+        [Test]
+        public void a_sibling_series_hit_sends_no_second_search_and_is_no_rejected_record()
+        {
+            GivenElfinTrail(Row(1, null));
+            GivenTitleHit(1, EnglishBlurb, GoogleCover, isbn13: "9780000000019", title: "Elfin Trail: 100 Years Quest, Vol. 1");
+
+            RefreshElfinTrail().Volumes.Single().RejectedRecords.Should().BeNull();
+
+            Mocker.GetMock<IGoogleBooksService>().Verify(s => s.LookupVolumeOfFormat(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never());
         }
 
         [Test]
@@ -2031,6 +2108,98 @@ namespace NzbDrone.Core.Test.MetadataSource.Manga
 
             series.Volumes.Single(v => v.VolumeNumber == 1).Audio.Asin.Should().Be("1975337182");
             series.Volumes.Where(v => v.VolumeNumber != 1).Should().OnlyContain(v => v.Audio == null && v.CoveredByVolume == null);
+        }
+
+        // ---- Side volumes (2026-12-29): the catalogue's decimal volumes are volumes of the series ----
+        private void GivenSideVolumes(params GcdSideVolume[] sides)
+        {
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.GetSideVolumes(9)).Returns(sides.ToList());
+        }
+
+        private static GcdSideVolume Side(double number, string date, string isbn13 = null)
+        {
+            return new GcdSideVolume { VolumeNumber = number, ReleaseDate = date, Isbn13 = isbn13 };
+        }
+
+        [Test]
+        public void a_side_volume_takes_its_place_with_its_date_isbn_and_record()
+        {
+            GivenLightNovelLine(RawName, 3);
+            GivenSideVolumes(Side(2.5, "2020-02-06", "9780000000025"), Side(3.5, "2030-02-06"));
+            GivenIsbnRecord("9780000000025", EnglishBlurb, GoogleCover, title: "Blade Arc Online 2.5");
+
+            var series = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel);
+
+            series.Volumes.Select(v => v.VolumeNumber).Should().Equal(1, 2, 2.5, 3, 3.5);
+            series.VolumeCount.Should().Be(3);
+
+            var side = series.Volumes.Single(v => v.VolumeNumber == 2.5);
+            side.ReleaseDate.Should().Be(new DateTime(2020, 2, 6));
+            side.Isbn13.Should().Be("9780000000025");
+            side.Overview.Should().Be(EnglishBlurb);
+            side.CoverSource.Should().Be("google");
+            side.GoogleMissed.Should().BeFalse();
+        }
+
+        [Test]
+        public void a_side_volumes_record_of_another_series_gives_nothing()
+        {
+            GivenLightNovelLine(RawName, 3);
+            GivenSideVolumes(Side(2.5, "2020-02-06", "9780000000025"));
+            GivenIsbnRecord("9780000000025", EnglishBlurb, GoogleCover, title: "A Cookbook");
+
+            var side = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel).Volumes.Single(v => v.VolumeNumber == 2.5);
+
+            side.Overview.Should().BeNull();
+            side.CoverUrl.Should().BeNull();
+            side.GoogleRejected.Should().BeTrue();
+            side.ReleaseDate.Should().Be(new DateTime(2020, 2, 6));
+        }
+
+        // The add and the first refresh run without details: the row must be there on both, or it would come and go.
+        [Test]
+        public void a_lookup_without_details_lists_the_side_volumes_too()
+        {
+            GivenLightNovelLine(RawName, 3);
+            GivenSideVolumes(Side(2.5, "2020-02-06"));
+
+            Subject.GetSeries(RawName, 0, resolveVolumeDetails: false, LibraryType.LightNovel)
+                   .Volumes.Select(v => v.VolumeNumber).Should().Equal(1, 2, 2.5, 3);
+        }
+
+        // Side stories come out in any order, so their dates neither judge the whole volumes' nor are judged.
+        [Test]
+        public void a_side_volumes_date_is_left_alone_and_moves_no_other()
+        {
+            GivenCatalogueLine(RawName, LibraryType.LightNovel, Line(9, RawName, 3));
+            Mocker.GetMock<IGcdMetadataService>().Setup(s => s.GetVolumes(9)).Returns(new List<GcdVolume>
+            {
+                new GcdVolume { VolumeNumber = 1, ReleaseDate = "2018-01-09" },
+                new GcdVolume { VolumeNumber = 2, ReleaseDate = "2018-06-12" },
+                new GcdVolume { VolumeNumber = 3, ReleaseDate = "2018-11-13" }
+            });
+            GivenSideVolumes(Side(1.5, "2024-02-06"), Side(2.5, "2024-02-06"));
+
+            var volumes = Subject.GetSeries(RawName, 0, resolveVolumeDetails: true, LibraryType.LightNovel).Volumes;
+
+            volumes.Should().OnlyContain(v => v.ReleaseDate.HasValue);
+            volumes.Single(v => v.VolumeNumber == 1.5).ReleaseDate.Should().Be(new DateTime(2024, 2, 6));
+        }
+
+        // "Books 1-2" is volumes 1 and 2: the side volume between them is not in it, and has its own audiobook.
+        [Test]
+        public void an_audio_pack_does_not_cover_a_side_volume()
+        {
+            var side = new AudibleProduct { Asin = "B0SIDE0025", Title = "The Dawn After the Dusk 2.5", Sequence = "2.5" };
+            GivenLightNovelLine(Tbate, 3);
+            GivenSideVolumes(Side(1.5, "2020-02-06"), Side(2.5, "2020-08-06"));
+            GivenAudible(Tbate, TbatePack, side);
+
+            var volumes = Subject.GetSeries(Tbate, 0, resolveVolumeDetails: true, LibraryType.LightNovel).Volumes;
+
+            volumes.Single(v => v.VolumeNumber == 2).CoveredByVolume.Should().Be(1);
+            volumes.Single(v => v.VolumeNumber == 1.5).CoveredByVolume.Should().BeNull();
+            volumes.Single(v => v.VolumeNumber == 2.5).Audio.Asin.Should().Be("B0SIDE0025");
         }
 
         [Test]

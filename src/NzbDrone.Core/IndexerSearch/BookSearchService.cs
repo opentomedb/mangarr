@@ -576,15 +576,18 @@ namespace NzbDrone.Core.IndexerSearch
             foreach (var author in authors)
             {
                 // Covered volumes (2026-09-17, D4): the audiobook is inside another volume's file.
-                var audioEditions = _editionService.GetEditionsByAuthor(author.Id)
+                var editions = _editionService.GetEditionsByAuthor(author.Id);
+                var audioEditions = editions
                     .Where(e => e.Monitored && e.MediaType == MediaType.Audio)
                     .Where(e => !e.CoveredByVolume.HasValue)
                     .ToLookup(e => e.BookId);
                 var files = _mediaFileService.GetFilesByAuthor(author.Id).ToLookup(f => f.EditionId);
 
-                // released volumes only, as BooksWithoutFiles lists them (a volume with no date counts)
-                wanted.AddRange(_bookService.GetBooksByAuthor(author.Id)
-                    .Where(b => b.Monitored && (!b.ReleaseDate.HasValue || b.ReleaseDate.Value <= now))
+                // released volumes only, as BooksWithoutFiles lists them
+                var volumes = _bookService.GetBooksByAuthor(author.Id);
+
+                wanted.AddRange(volumes
+                    .Where(b => b.Monitored && VolumeReleases.IsReleased(b, volumes, author.Metadata?.Value?.Status, editions.Any(e => e.BookId == b.Id && files[e.Id].Any()), now))
                     .Where(b => audioEditions[b.Id].Any(e => files[e.Id].Empty()))
                     .Select(b => (b, MediaType.Audio)));
 

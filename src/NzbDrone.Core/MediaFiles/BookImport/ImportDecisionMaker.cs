@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
 using NLog;
@@ -13,6 +14,7 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.BookImport.Aggregation;
 using NzbDrone.Core.MediaFiles.BookImport.Identification;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
@@ -136,6 +138,16 @@ namespace NzbDrone.Core.MediaFiles.BookImport
                     if (trackedStandInGrades.TryGetValue(localTrack.Path, out var tracked))
                     {
                         localTrack.Quality = tracked;
+                    }
+
+                    // An unlabelled fan translation (2026-12-29): only the pages inside say so. Downloads only: a
+                    // rescan never turns a volume the library already has into a stand-in.
+                    if (downloadClientItem != null &&
+                        MediaTypes.OfExtension(Path.GetExtension(localTrack.Path)) == MediaType.Archive &&
+                        !QualityParser.IsBuiltFromChapters(Path.GetFileName(localTrack.Path)) &&
+                        FanTranslationPages.IsFanTranslation(localTrack.Path))
+                    {
+                        localTrack.Quality = new QualityModel(Quality.CbzFanTranslation) { QualityDetectionSource = QualityDetectionSource.Name };
                     }
 
                     localTracks.Add(localTrack);

@@ -33,10 +33,12 @@ function createMapStateToProps() {
         }
       }
 
+      // While a list is being read again the check above is skipped, so a volume the list does not hold
+      // counts as not loaded yet: the page waits, then says it cannot be found.
       return {
         titleSlug,
         isFetching,
-        isPopulated
+        isPopulated: isPopulated && _.some(books.items, { titleSlug })
       };
     }
   );
@@ -72,7 +74,6 @@ class BookDetailsPageConnector extends Component {
   render() {
     const {
       titleSlug,
-      isFetching,
       isPopulated
     } = this.props;
 
@@ -84,8 +85,8 @@ class BookDetailsPageConnector extends Component {
       );
     }
 
-    if ((isFetching || !this.state.hasMounted) ||
-        (!isFetching && !isPopulated)) {
+    // One series' volumes being read again (its page does that) is no reason to hide a volume already known.
+    if (!this.state.hasMounted || !isPopulated) {
       return (
         <PageContent title={translate('Loading')}>
           <PageContentBody>
@@ -95,13 +96,11 @@ class BookDetailsPageConnector extends Component {
       );
     }
 
-    if (!isFetching && isPopulated && this.state.hasMounted) {
-      return (
-        <BookDetailsConnector
-          titleSlug={titleSlug}
-        />
-      );
-    }
+    return (
+      <BookDetailsConnector
+        titleSlug={titleSlug}
+      />
+    );
   }
 }
 

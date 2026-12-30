@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -86,6 +87,15 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             MapRss("Hollow Crown v01-20 (Digital)", "Hollow Crown v01", entry).Should().BeNull();
         }
 
+        // Spin-off names (2026-12-29): the one alias that adds no word and still is this entry's own name.
+        [Test]
+        public void rss_title_matches_the_spin_off_named_in_the_entrys_parentheses()
+        {
+            var entry = LibraryEntry("Re:Dawn (The Moonlit Courier)", "redawnthemoonlitcourier", "The Moonlit Courier");
+
+            MapRss("The Moonlit Courier v01 (Digital)", "The Moonlit Courier v01", entry).Should().Be(entry);
+        }
+
         [Test]
         public void rss_title_that_matches_two_entries_falls_back_to_the_name_lookup()
         {
@@ -133,6 +143,95 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             var entry = LibraryEntry("Ember Vale", "embervale");
 
             MapRss(title, "Unparsed Name", entry).Should().Be(entry);
+        }
+
+        // 2026-12-29: a download added by hand is often only "Series, Vol. N": no "Author - Title" to split.
+        private RemoteBook MapPlain(string title, params Author[] library)
+        {
+            Mocker.GetMock<IAuthorService>().Setup(s => s.GetAllAuthors()).Returns(new List<Author>(library));
+            Mocker.GetMock<IBookService>()
+                  .Setup(s => s.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new[] { 5, 12, 12.5 }.Select((n, i) => new Book { Id = i + 1, VolumeNumber = n }).ToList());
+
+            return Subject.MapPlainTitle(title);
+        }
+
+        [TestCase("Ember Vale Year 2, Vol. 12.5.m4b", 12.5)]
+        [TestCase("Ember Vale Year 2, Vol. 12.5", 12.5)]
+        [TestCase("Ember Vale Year 2 v05 (2004) (Digital)", 5)]
+        [TestCase("Ember.Vale.Year.2.Vol.12.5.epub", 12.5)]
+        public void a_plain_title_maps_to_the_series_and_volume_it_names(string title, double volume)
+        {
+            var entry = LibraryEntry("Ember Vale: Year 2", "embervaleyear2~ln");
+            entry.Metadata.Value.ForeignAuthorId = "local-ember-vale-year-2~ln";
+
+            var remote = MapPlain(title, LibraryEntry("Ember Vale", "embervale"), entry);
+
+            remote.Author.Should().Be(entry);
+            remote.Books.Select(b => b.VolumeNumber).Should().Equal(volume);
+        }
+
+        [Test]
+        public void a_plain_audiobook_title_is_the_audio_class_of_the_light_novel()
+        {
+            var entry = LibraryEntry("Ember Vale", "embervale~ln");
+            entry.Metadata.Value.ForeignAuthorId = "local-ember-vale~ln";
+
+            MapPlain("Ember Vale, Vol. 12.5.m4b", entry).MediaType.Should().Be(MediaType.Audio);
+            MapPlain("Ember Vale, Vol. 12.5", entry).MediaType.Should().Be(MediaType.Ebook);
+        }
+
+        [TestCase("Ember Vale Progressive, Vol. 5")]
+        [TestCase("Ember Vale 5")]
+        [TestCase("Ember Vale v05 (Omnibus)")]
+        [TestCase("Ember Vale (3-in-1 Edition) v05")]
+        [TestCase("Ember Vale v40")]
+        [TestCase("")]
+        public void a_plain_title_that_names_no_volume_of_a_series_maps_to_nothing(string title)
+        {
+            var remote = MapPlain(title, LibraryEntry("Ember Vale", "embervale"));
+
+            (remote == null || remote.Books.Count == 0).Should().BeTrue();
+        }
+
+        private RemoteBook MapTwin(MediaType payload, params Author[] library)
+        {
+            Mocker.GetMock<IAuthorService>()
+                  .Setup(s => s.FindByName("Ember Vale", It.IsAny<LibraryType>()))
+                  .Returns<string, LibraryType>((_, l) => library.FirstOrDefault(a => a.Library == l));
+            Mocker.GetMock<IBookService>()
+                  .Setup(s => s.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(Enumerable.Range(1, 4).Select(n => new Book { Id = 20 + n, VolumeNumber = n }).ToList());
+
+            var remote = new RemoteBook
+            {
+                Author = LibraryEntry("Ember Vale", "embervale"),
+                Books = new List<Book> { new Book { Id = 1, VolumeNumber = 1 } },
+                ParsedBookInfo = new ParsedBookInfo { ReleaseTitle = "Ember Vale v01-03 (Grp)", BookTitle = "Ember Vale", VolumeStart = 1, VolumeEnd = 3, Quality = new QualityModel(Quality.CBZ) }
+            };
+
+            return Subject.MapToTwin(remote, payload);
+        }
+
+        [TestCase(MediaType.Ebook)]
+        [TestCase(MediaType.Audio)]
+        public void a_set_of_the_light_novels_class_maps_to_the_twin(MediaType payload)
+        {
+            var ln = LibraryEntry("Ember Vale", "embervale~ln");
+            ln.Metadata.Value.ForeignAuthorId = "local-ember-vale~ln";
+
+            var remote = MapTwin(payload, LibraryEntry("Ember Vale", "embervale"), ln);
+
+            remote.Author.Should().Be(ln);
+            remote.Books.Select(b => b.VolumeNumber).Should().Equal(1, 2, 3);
+            remote.MediaType.Should().Be(payload);
+            MediaTypes.OfQuality(remote.ParsedBookInfo.Quality.Quality).Should().Be(payload);
+        }
+
+        [Test]
+        public void without_a_twin_nothing_is_mapped()
+        {
+            MapTwin(MediaType.Ebook, LibraryEntry("Ember Vale", "embervale")).Should().BeNull();
         }
 
         [Test]
@@ -384,6 +483,73 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             MapRss("Overlord v05 (Digital)").Author.Should().BeSameAs(_lightNovel);
 
             Mocker.GetMock<IAuthorService>().Verify(s => s.FindByNameInexact(It.IsAny<string>()), Times.Never());
+        }
+
+        // What follows the number can change what the download holds: a chapter, several volumes, a part, another edition.
+        [TestCase("Ember Vale Vol. 5 Ch. 23")]
+        [TestCase("Ember Vale v05 c023")]
+        [TestCase("Ember Vale Vol. 5 + Vol. 12")]
+        [TestCase("Ember Vale Vol. 5 & 12")]
+        [TestCase("Ember Vale Vol. 5, 12")]
+        [TestCase("Ember Vale Vol. 5 Part 1")]
+        [TestCase("Ember Vale v05 (Deluxe Edition)")]
+        [TestCase("Ember Vale Book 5 Chapter 12 (Digital)")]
+        [TestCase("Ember Vale Book 5 + 12")]
+        [TestCase("Ember Vale Book 5, Book 12")]
+        public void a_plain_title_that_says_more_than_one_whole_volume_maps_to_nothing(string title)
+        {
+            MapPlain(title, LibraryEntry("Ember Vale", "embervale")).Should().BeNull();
+        }
+
+        [TestCase("Ember Vale v05 (2004) (Digital) (Grp)")]
+        [TestCase("Ember Vale Vol. 5 - The Long Winter")]
+        [TestCase("Ember Vale v05 (2004) (c2c) (Grp)")]
+        [TestCase("Ember Vale v05 (2004) (Digital) (v2)")]
+        [TestCase("Ember Vale Book 5 (Digital)")]
+        [TestCase("Ember Vale v05 [Seven Seas] [Stick]")]
+        public void a_plain_title_with_tags_or_a_subtitle_still_maps(string title)
+        {
+            MapPlain(title, LibraryEntry("Ember Vale", "embervale")).Books.Select(b => b.VolumeNumber).Should().Equal(5);
+        }
+
+        [Test]
+        public void a_plain_title_that_says_manga_is_never_the_light_novels()
+        {
+            var entry = LibraryEntry("Ember Vale", "embervale~ln");
+            entry.Metadata.Value.ForeignAuthorId = "local-ember-vale~ln";
+
+            MapPlain("Ember Vale v05 (Manga).epub", entry).Should().BeNull();
+        }
+
+        [TestCase("Ember Vale v01 (Manga) (Digital)", MediaType.Ebook, false)]
+        [TestCase("Ember Vale v01 (Light Novel)", MediaType.Archive, true)]
+        public void a_title_that_names_its_format_is_not_moved_to_the_other(string title, MediaType payload, bool fromLightNovel)
+        {
+            var manga = LibraryEntry("Ember Vale", "embervale");
+            var ln = LibraryEntry("Ember Vale", "embervale~ln");
+            ln.Metadata.Value.ForeignAuthorId = "local-ember-vale~ln";
+            GivenTwins(manga, ln);
+
+            RemoteBook Map(string name) => Subject.MapToTwin(
+                new RemoteBook
+                {
+                    Author = fromLightNovel ? ln : manga,
+                    ParsedBookInfo = new ParsedBookInfo { ReleaseTitle = name, BookTitle = "Ember Vale", VolumeNumber = 1, Quality = new QualityModel(Quality.CBZ) }
+                },
+                payload);
+
+            Map("Ember Vale v01").Author.Should().Be(fromLightNovel ? manga : ln);
+            Map(title).Should().BeNull();
+        }
+
+        private void GivenTwins(params Author[] library)
+        {
+            Mocker.GetMock<IAuthorService>()
+                  .Setup(s => s.FindByName("Ember Vale", It.IsAny<LibraryType>()))
+                  .Returns<string, LibraryType>((_, l) => library.FirstOrDefault(a => a.Library == l));
+            Mocker.GetMock<IBookService>()
+                  .Setup(s => s.GetBooksByAuthor(It.IsAny<int>()))
+                  .Returns(new List<Book> { new Book { Id = 21, VolumeNumber = 1 } });
         }
     }
 }

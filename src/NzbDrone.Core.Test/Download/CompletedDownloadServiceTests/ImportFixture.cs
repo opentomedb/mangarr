@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -11,6 +12,7 @@ using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
+using NzbDrone.Core.Indexers;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.BookImport;
 using NzbDrone.Core.MediaFiles.Chapters;
@@ -30,6 +32,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
     {
         // The chapter-pack grab (2026-10-21) and the monthly pack with its two files that the tests below share.
         private const string ChapterGrab = "Sample Series c072-090 (Digital)";
+        private const string FanPages = "Ch.0061 - Flexibility (en) [Sample Fanclub]";
         private const string PackTitle = "Viz Manga Volumes Update 2026-10 (Digital)";
         private const string KaijuFile = "Golem No. 8 - Relax v02 (2026) (Digital) (Rillant).cbz";
         private const string VolumeRejection = "Volume match is not close enough: 41.2% vs 80% [volume]";
@@ -147,6 +150,64 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             _trackedDownload.RemoteBook.Author.Metadata.Value.ForeignAuthorId = "local-overlord~ln";
             _trackedDownload.RemoteBook.Books = new List<Book> { volume };
+        }
+
+        // 2026-12-29: a set added by hand and matched to the manga by name, whose files are the light novel's.
+        private RemoteBook GivenLightNovelTwin()
+        {
+            var volume = new Book { Id = 50, VolumeNumber = 1 };
+            volume.WithEdition(MediaType.Ebook);
+            volume.WithEdition(MediaType.Audio);
+
+            var twin = new RemoteBook
+            {
+                Author = new Author { Id = 99, Metadata = new AuthorMetadata { Name = "Ember Vale", ForeignAuthorId = "local-ember-vale~ln" } },
+                Books = new List<Book> { volume },
+                ParsedBookInfo = new ParsedBookInfo(),
+                MediaType = MediaType.Ebook
+            };
+
+            _trackedDownload.RemoteBook.Books = new List<Book> { CreateBook(1) };
+            Mocker.GetMock<IParsingService>().Setup(s => s.MapToTwin(It.IsAny<RemoteBook>(), MediaType.Ebook)).Returns(twin);
+
+            return twin;
+        }
+
+        [Test]
+        public void an_ebook_set_added_by_hand_goes_to_the_light_novel_of_the_same_name()
+        {
+            var twin = GivenLightNovelTwin();
+            GivenNothingImportedFrom("Ember Vale v01.epub");
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), twin.Author, It.IsAny<DownloadClientItem>(), twin.Books[0]), Times.Once());
+            _trackedDownload.RemoteBook.Should().Be(twin);
+        }
+
+        [Test]
+        public void an_ebook_payload_grabbed_for_the_manga_still_fails()
+        {
+            GivenLightNovelTwin();
+            GivenGrabbedHistory();
+            GivenNothingImportedFrom("Ember Vale v01.epub");
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
+            Mocker.GetMock<IParsingService>().Verify(s => s.MapToTwin(It.IsAny<RemoteBook>(), It.IsAny<MediaType>()), Times.Never());
+        }
+
+        [Test]
+        public void an_ebook_set_without_a_light_novel_entry_is_parked_as_before()
+        {
+            _trackedDownload.RemoteBook.Books = new List<Book> { CreateBook(1) };
+            GivenNothingImportedFrom("Ember Vale v01.epub");
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
         }
 
         // Covered volumes (2026-09-17, D4): an audio release of a light-novel entry mapped to two volumes.
@@ -289,10 +350,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
         // Rokushin Tensa Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
         // Japanese release force-grabbed for the English edition finished as loose page images and sat in the
-        // client. A grab in a language the series does not take is failed and removed like a wrong-class one.
-        [Test]
-        public void a_grab_in_a_language_the_series_does_not_take_is_failed_and_removed()
+        // client. A grab in a language the series does not take is failed like a wrong-class one.
+        [TestCase(DownloadProtocol.Usenet)]
+        [TestCase(DownloadProtocol.Torrent)]
+        public void a_grab_in_a_language_the_series_does_not_take_is_failed(DownloadProtocol protocol)
         {
+            _trackedDownload.Protocol = protocol;
             GivenGrabbedHistory("(一般小説) [フジカワユカ] 無職転生 ～異世界行ったら本気だす～ 第23巻 [Rokushin Tensa Isekai Ittara Honki dasu vol 23]");
             GivenNothingImportedFrom("001.jpg", "002.jpg", "003.jpg");
 
@@ -303,7 +366,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             Mocker.GetMock<IFailedDownloadService>().Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, "Release is Japanese, the series is the English edition"), Times.Once());
-            Mocker.GetMock<IDownloadClient>().Verify(v => v.RemoveItem(_trackedDownload.DownloadItem, true), Times.Once());
+            AssertOnlyATorrentIsKept(protocol);
             _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
             Mocker.GetMock<IDownloadedBooksImportService>().Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
 
@@ -658,10 +721,145 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             AssertImported();
         }
 
+        private void GivenArchivesInPayload(DownloadProtocol protocol, bool fanAllowed, params string[] folders)
+        {
+            GivenGrabbedHistory("Sample Series");
+            Directory.CreateDirectory(TempFolder);
+
+            var files = folders.Select((folder, i) =>
+            {
+                var path = Path.Combine(TempFolder, $"Sample Series v0{i + 1}.cbz");
+
+                using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+                {
+                    using var entry = zip.CreateEntry($"{folder}/001.jpg").Open();
+                    entry.WriteByte(1);
+                }
+
+                return path;
+            }).ToArray();
+
+            var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.FolderExists(outputPath)).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.GetFiles(outputPath, true)).Returns(files);
+
+            Mocker.GetMock<IDownloadedBooksImportService>()
+                .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()))
+                .Returns(new List<ImportResult>());
+
+            Mocker.GetMock<IDownloadClient>()
+                  .SetupGet(c => c.Definition)
+                  .Returns(new DownloadClientDefinition { Id = 1, Name = "testClient", RemoveFailedDownloads = true });
+
+            _trackedDownload.Protocol = protocol;
+            _trackedDownload.DownloadItem.CanBeRemoved = true;
+            _trackedDownload.RemoteBook.Author.QualityProfile = new QualityProfile
+            {
+                Items = new List<QualityProfileQualityItem>
+                {
+                    new QualityProfileQualityItem { Quality = Quality.CbzFanTranslation, Allowed = fanAllowed },
+                    new QualityProfileQualityItem { Quality = Quality.CBZ, Allowed = true }
+                }
+            };
+        }
+
+        // An unlabelled fan copy (2026-12-29): blocklisted and searched again, but its torrent is a good one that
+        // others are still taking pieces from -- it is handed on to seed, never removed.
         [Test]
-        public void should_remove_ebook_only_download_from_client_when_remove_failed_downloads_is_enabled()
+        public void a_fan_translation_the_profile_does_not_take_is_failed_and_its_torrent_kept()
+        {
+            GivenArchivesInPayload(DownloadProtocol.Torrent, false, FanPages, FanPages);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>().Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, "The files inside are a fan translation, which the quality profile does not allow"), Times.Once());
+            Mocker.GetMock<IDownloadClient>().Verify(v => v.MarkItemAsImported(_trackedDownload.DownloadItem), Times.Once());
+            Mocker.GetMock<IDownloadClient>().Verify(v => v.RemoveItem(It.IsAny<DownloadClientItem>(), It.IsAny<bool>()), Times.Never());
+            _trackedDownload.KeepInClient.Should().BeTrue();
+            _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
+            Mocker.GetMock<IDownloadedBooksImportService>().Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Never());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // The profile takes fan copies, but the volumes have files and a fan copy replaces none: parked in the queue
+        // it would hold off the official release it was taken for.
+        [Test]
+        public void an_allowed_fan_translation_of_volumes_that_have_files_is_failed_too()
+        {
+            GivenArchivesInPayload(DownloadProtocol.Torrent, true, FanPages);
+
+            foreach (var book in _trackedDownload.RemoteBook.Books)
+            {
+                book.Editions = new List<Edition>();
+                book.WithEdition(MediaType.Archive, new List<BookFile> { new BookFile { Quality = new QualityModel(Quality.CbzFanTranslation) } });
+            }
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>().Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, "The files inside are a fan translation, which never replaces an existing file"), Times.Once());
+            _trackedDownload.KeepInClient.Should().BeTrue();
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // Settled, not parked: in the queue the pack would hold off every official copy of the volume it lacks.
+        [TestCase("The files inside are a fan translation, which the quality profile does not allow")]
+        [TestCase("A fan translation never replaces an existing file")]
+        public void a_mixed_pack_whose_only_failure_is_a_fan_copy_is_settled(string rejection)
+        {
+            var results = GivenPackResults(missingVolumeLanded: true, anotherMonitoredHoleLeft: true);
+            results[0] = new ImportResult(new ImportDecision<LocalBook>(results[0].ImportDecision.Item, new Rejection(rejection)), rejection);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void a_usenet_fan_translation_is_removed_like_any_failed_download()
+        {
+            GivenArchivesInPayload(DownloadProtocol.Usenet, false, FanPages);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IDownloadClient>().Verify(v => v.RemoveItem(_trackedDownload.DownloadItem, true), Times.Once());
+            _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // Allowed by the profile, or only some of the files: the import decides file by file.
+        [TestCase(true, FanPages, FanPages)]
+        [TestCase(false, FanPages, "Sample Series v02 (Digital) (group)")]
+        [TestCase(false, "Sample Series v01 (Digital) (group)", "Sample Series v02 (Digital) (group)")]
+        public void any_other_payload_goes_to_the_import(bool allowed, string first, string second)
+        {
+            GivenArchivesInPayload(DownloadProtocol.Torrent, allowed, first, second);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>().Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IDownloadedBooksImportService>().Verify(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Author>(), It.IsAny<DownloadClientItem>(), It.IsAny<Book>()), Times.Once());
+        }
+
+        // A rejected torrent keeps seeding (2026-12-29, the maintainer: "keep those seeding too"): the user owes its tracker a
+        // ratio whatever Mangarr thinks of the files. A usenet download has nothing to seed and is removed.
+        private void AssertOnlyATorrentIsKept(DownloadProtocol protocol)
+        {
+            var torrent = protocol == DownloadProtocol.Torrent;
+
+            Mocker.GetMock<IDownloadClient>().Verify(v => v.RemoveItem(It.IsAny<DownloadClientItem>(), true), Times.Exactly(torrent ? 0 : 1));
+            Mocker.GetMock<IDownloadClient>().Verify(v => v.MarkItemAsImported(It.IsAny<DownloadClientItem>()), Times.Exactly(torrent ? 1 : 0));
+            _trackedDownload.KeepInClient.Should().Be(torrent);
+        }
+
+        [TestCase(DownloadProtocol.Usenet)]
+        [TestCase(DownloadProtocol.Torrent)]
+        public void an_ebook_only_download_is_removed_from_the_client_unless_it_is_a_torrent(DownloadProtocol protocol)
         {
             GivenGrabbedHistory();
+            _trackedDownload.Protocol = protocol;
 
             var outputPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
 
@@ -687,10 +885,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             Subject.Import(_trackedDownload);
 
-            Mocker.GetMock<IDownloadClient>()
-                .Verify(v => v.RemoveItem(_trackedDownload.DownloadItem, true), Times.Once());
-
-            _trackedDownload.DownloadItem.Removed.Should().BeTrue();
+            AssertOnlyATorrentIsKept(protocol);
+            _trackedDownload.DownloadItem.Removed.Should().Be(protocol == DownloadProtocol.Usenet);
             _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
 
             ExceptionVerification.IgnoreWarns();
@@ -1035,8 +1231,29 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         }
 
         [TestCaseSource(nameof(UnusablePayloads))]
+        public void an_unusable_grabbed_torrent_is_failed_once_and_kept_over_two_refreshes(string[] files)
+        {
+            GivenGrabbedHistory();
+            GivenNothingImportedFrom(files);
+            _trackedDownload.Protocol = DownloadProtocol.Torrent;
+
+            Mocker.GetMock<IDownloadClient>()
+                  .SetupGet(c => c.Definition)
+                  .Returns(new DownloadClientDefinition { Id = 1, Name = "testClient", RemoveFailedDownloads = true });
+
+            ProcessMonitoredDownloadsTwice();
+
+            Mocker.GetMock<IFailedDownloadService>().Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.IsAny<string>()), Times.Once());
+            AssertOnlyATorrentIsKept(DownloadProtocol.Torrent);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.DownloadFailed);
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        [TestCaseSource(nameof(UnusablePayloads))]
         public void unusable_grabbed_payload_is_failed_and_removed_once_over_two_refreshes(string[] files)
         {
+            _trackedDownload.Protocol = DownloadProtocol.Usenet;
             GivenGrabbedHistory();
             GivenNothingImportedFrom(files);
 
@@ -1115,6 +1332,24 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             // one of two mapped books imported: not verified, as today
             Subject.VerifyImport(_trackedDownload, results).Should().BeFalse();
             Mocker.GetMock<IEditionService>().Verify(v => v.GetEditionsByBook(It.IsAny<int>()), Times.Never());
+        }
+
+        // Side volumes (2026-12-29): a set's title does not claim 2.5, so its file is extra; it must not stand in for
+        // the mapped volume that failed, or that one stays missing with nothing in the queue to say so.
+        [Test]
+        public void an_unmapped_side_volume_does_not_make_up_for_a_mapped_one()
+        {
+            var vol1 = CreateBook(1);
+            var vol2 = CreateBook(2);
+            var side = CreateBook(3);
+            side.VolumeNumber = 2.5;
+            _trackedDownload.RemoteBook.Books = new List<Book> { vol1, vol2 };
+            _trackedDownload.RemoteBook.MediaType = MediaType.Archive;
+            _trackedDownload.DownloadItem.Title = "Series v01-02";
+
+            var results = GivenImported(new[] { "Series v01.cbz", "Series v02.5.cbz" }, vol1, side);
+
+            Subject.VerifyImport(_trackedDownload, results).Should().BeFalse();
         }
 
         [Test]
@@ -1536,6 +1771,80 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
 
             Mocker.GetMock<IChapterVolumeAssembler>()
                 .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.IsAny<List<Book>>(), It.IsAny<string>(), It.IsAny<double>()), Times.Never());
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter-numbered rip: "))), Times.Once());
+
+            ExceptionVerification.IgnoreWarns();
+        }
+
+        // A whole official set whose title names neither chapters nor volumes (2026-12-29): the files say what it is.
+        private (Book Vol9, Book Vol10) GivenChapterSetTitled(string title)
+        {
+            var books = GivenChapterPack();
+            var author = _trackedDownload.RemoteBook.Author;
+            author.QualityProfile = new QualityProfile { Items = Qualities.QualityFixture.GetDefaultQualities(Quality.CbzChapters, Quality.CBZ) };
+            _trackedDownload.DownloadItem.Title = title;
+            GivenGrabbedHistory(title);
+            GivenOnDisk(books.Vol9, null);
+            GivenOnDisk(books.Vol10, null);
+
+            return books;
+        }
+
+        private void GivenOnDisk(Book book, Quality quality)
+        {
+            book.Monitored = true;
+            var edition = book.Editions.Value.Single();
+            edition.BookId = book.Id;
+            edition.Monitored = true;
+            edition.BookFiles = quality == null ? new List<BookFile>() : new List<BookFile> { new BookFile { Quality = new QualityModel(quality) } };
+
+            var books = _trackedDownload.RemoteBook.Books.ToList();
+            Mocker.GetMock<IBookService>().Setup(s => s.GetBooksByAuthor(3)).Returns(books);
+            Mocker.GetMock<IEditionService>().Setup(s => s.GetEditionsByAuthor(3)).Returns(books.SelectMany(b => b.Editions.Value).ToList());
+        }
+
+        // Such a title maps to every volume of the series; only the ones without a file are built.
+        [Test]
+        public void a_plain_titled_chapter_set_builds_only_the_volumes_without_a_file()
+        {
+            var (vol9, vol10) = GivenChapterSetTitled("Sample Series (2026) (Digital) (group)");
+            GivenOnDisk(vol9, Quality.CBZ);
+            GivenAssembledVolumes(new[] { (vol10, 82.0, 90.0) });
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IChapterVolumeAssembler>()
+                .Verify(s => s.Assemble(It.IsAny<string>(), It.IsAny<Author>(), It.Is<List<Book>>(b => b.Single().Id == 10), WorkFolder, 0), Times.Once());
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [Test]
+        public void an_official_set_of_chapter_files_under_a_plain_title_is_built_into_volumes()
+        {
+            var (vol9, vol10) = GivenChapterSetTitled("Sample Series (2026) (Digital) (group)");
+            GivenAssembledVolumes(new[] { (vol9, 72.0, 81.0), (vol10, 82.0, 90.0) });
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IFailedDownloadService>()
+                .Verify(v => v.MarkAsFailed(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never());
+            _trackedDownload.State.Should().Be(TrackedDownloadState.Imported);
+        }
+
+        [TestCase("Sample Series (2026) (group)")]
+        [TestCase("Sample Series (2026) (Digital) (scanlation)")]
+        [TestCase("Sample Series v09-10 (2026) (Digital) (group)")]
+        [TestCase("Sample Series Other Arc c001-019 (2026) (Digital) (group)")]
+        [TestCase("Sample Series Other Arc (2026) (Digital) (group)")]
+        [TestCase("Sample Series Other Arc 001-019 (Digital) (group)")]
+        [TestCase("Sample Series 01-10 (Digital) (group)")]
+        public void a_chapter_set_that_is_not_official_or_names_volumes_is_still_a_failed_chapter_rip(string title)
+        {
+            GivenChapterSetTitled(title);
+
+            Subject.Import(_trackedDownload);
+
             Mocker.GetMock<IFailedDownloadService>()
                 .Verify(v => v.MarkAsFailed(_trackedDownload.DownloadItem.DownloadId, false, It.Is<string>(r => r.StartsWith("Chapter-numbered rip: "))), Times.Once());
 
@@ -2207,6 +2516,22 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+        }
+
+        // Full sets (2026-12-29): "Series (2019-2020)" maps to the whole series but only claims those years, so a
+        // volume it never held does not hold it back once something landed. One none of whose files landed is parked.
+        [TestCase("Wedlocktoxin (2019-2020) (Digital)", true, TrackedDownloadState.Imported)]
+        [TestCase("Wedlocktoxin (2019-2020) (Digital)", false, TrackedDownloadState.ImportFailed)]
+        [TestCase("Wedlocktoxin (2020) (Digital)", true, TrackedDownloadState.Imported)]
+        [TestCase("Wedlocktoxin v01-04 (2019-2020) (Digital)", true, TrackedDownloadState.ImportFailed)]
+        public void a_full_set_that_names_only_its_years_is_done_once_a_volume_landed(string title, bool landed, TrackedDownloadState expected)
+        {
+            GivenPackResults(missingVolumeLanded: landed, anotherMonitoredHoleLeft: true);
+            _trackedDownload.DownloadItem.Title = title;
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(expected);
         }
 
         // Search spellings (2026-12-04, goal 6): the pack "Wedlocktoxin v12-15" grabbed for a series whose catalogue ends
@@ -2981,6 +3306,22 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Assert.Throws<IOException>(() => Subject.Import(_trackedDownload));
 
             Mocker.GetMock<IChapterWorkFolder>().Verify(v => v.Remove(WorkFolder), Times.AtLeastOnce());
+        }
+
+        // A PDF says nothing about which of the two it is: a light novel's is never filed as the manga volume.
+        [Test]
+        public void a_light_novel_pdf_is_not_moved_to_the_manga_of_the_same_name()
+        {
+            _trackedDownload.RemoteBook.Author = new Author { Id = 99, Metadata = new AuthorMetadata { Name = "Ember Vale", ForeignAuthorId = "local-ember-vale~ln" } };
+            _trackedDownload.RemoteBook.Books = new List<Book>();
+            var manga = new RemoteBook { Author = new Author { Id = 98, Metadata = new AuthorMetadata { Name = "Ember Vale", ForeignAuthorId = "local-ember-vale" } }, Books = new List<Book> { CreateBook(1) }, ParsedBookInfo = new ParsedBookInfo() };
+            Mocker.GetMock<IParsingService>().Setup(s => s.MapToTwin(It.IsAny<RemoteBook>(), MediaType.Archive)).Returns(manga);
+            GivenNothingImportedFrom("Ember Vale v01.pdf");
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportFailed);
+            _trackedDownload.RemoteBook.Should().NotBe(manga);
         }
     }
 }

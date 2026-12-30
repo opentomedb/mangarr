@@ -1,5 +1,6 @@
 using System.Data.SQLite;
 using System.IO;
+using System.Linq;
 using Dapper;
 using FluentAssertions;
 using NUnit.Framework;
@@ -368,6 +369,43 @@ namespace NzbDrone.Core.Test.MetadataSource.Gcd
             Subject.FindSeriesById(76512).Should().BeNull();
             Subject.FindSeriesByTitle("Naruto").Should().BeNull();
             Subject.GetVolumes(76512).Should().BeEmpty();
+        }
+
+        // Side volumes (2026-12-29): the decimal labels of volumes_special, in order; other labels are no number.
+        [Test]
+        public void side_volumes_are_the_decimal_specials_in_order()
+        {
+            var appData = Path.Combine(TempFolder, "side");
+            Directory.CreateDirectory(Path.Combine(appData, "metadata"));
+            var path = Path.Combine(appData, "metadata", "manga-metadata.sqlite");
+            CreateArtifact(path);
+
+            using (var conn = new SQLiteConnection(new SQLiteConnectionStringBuilder { DataSource = path }.ConnectionString))
+            {
+                conn.Open();
+                conn.Execute(@"CREATE TABLE volumes_special (gcd_series_id INTEGER, volume_label TEXT, title TEXT, release_date TEXT, isbn13 TEXT, page_count INTEGER, composition TEXT);
+                               INSERT INTO volumes_special VALUES (2002, '11.5', NULL, '2022-05-12', '9780000000115', NULL, NULL);
+                               INSERT INTO volumes_special VALUES (2002, '4.5', 'Short Stories', '2020-02-06', '9780000000045', 240, NULL);
+                               INSERT INTO volumes_special VALUES (2002, 'SP', NULL, '2021-01-01', NULL, NULL, NULL);
+                               INSERT INTO volumes_special VALUES (2002, '5.0', NULL, '2021-01-01', NULL, NULL, NULL);
+                               INSERT INTO volumes_special VALUES (2001, '1.5', NULL, NULL, NULL, NULL, NULL);");
+            }
+
+            GivenAppData(appData);
+
+            var sides = Subject.GetSideVolumes(2002);
+
+            sides.Select(v => v.VolumeNumber).Should().Equal(4.5, 11.5);
+            sides[0].Title.Should().Be("Short Stories");
+            sides[0].ReleaseDate.Should().Be("2020-02-06");
+            sides[0].Isbn13.Should().Be("9780000000045");
+            sides[0].PageCount.Should().Be(240);
+        }
+
+        [Test]
+        public void an_artifact_without_the_specials_table_has_no_side_volumes()
+        {
+            Subject.GetSideVolumes(2002).Should().BeEmpty();
         }
 
         private static void CreateArtifact(string path, bool optionalColumns = true, bool displayColumns = false)

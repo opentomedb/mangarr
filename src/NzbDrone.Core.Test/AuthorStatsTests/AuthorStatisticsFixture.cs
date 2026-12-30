@@ -90,6 +90,49 @@ namespace NzbDrone.Core.Test.AuthorStatsTests
             stats.First().BookCount.Should().Be(1);
         }
 
+        // Undated volumes (2026-12-29): counted by the same rule the missing list uses.
+        private void GivenUndatedVolume(DateTime? nextReleaseDate)
+        {
+            _book.Monitored = true;
+            _book.VolumeNumber = 1;
+            _book.ReleaseDate = null;
+            Db.Update(_book);
+
+            Db.Insert(Builder<Book>.CreateNew()
+                .With(e => e.ReleaseDate = nextReleaseDate)
+                .With(e => e.VolumeNumber = 2)
+                .With(e => e.AuthorMetadataId = 10)
+                .With(e => e.ForeignBookId = "next")
+                .With(e => e.TitleSlug = "next")
+                .BuildNew());
+        }
+
+        [Test]
+        public void an_unannounced_volume_is_not_counted()
+        {
+            GivenUndatedVolume(null);
+
+            Subject.AuthorStatistics().Single(s => s.BookId == _book.Id).BookCount.Should().Be(0);
+        }
+
+        [Test]
+        public void an_unmonitored_undated_volume_is_not_counted()
+        {
+            GivenUndatedVolume(DateTime.Today.AddDays(-5));
+            _book.Monitored = false;
+            Db.Update(_book);
+
+            Subject.AuthorStatistics().Single(s => s.BookId == _book.Id).BookCount.Should().Be(0);
+        }
+
+        [Test]
+        public void an_undated_volume_before_a_released_one_is_counted()
+        {
+            GivenUndatedVolume(DateTime.Today.AddDays(-5));
+
+            Subject.AuthorStatistics().Single(s => s.BookId == _book.Id).BookCount.Should().Be(1);
+        }
+
         [Test]
         public void should_have_size_on_disk_of_zero_when_no_book_file()
         {

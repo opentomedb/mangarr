@@ -223,6 +223,15 @@ class Health extends Component {
                             !!testLink &&
                               testLink
                           }
+
+                          {
+                            item.dismissable &&
+                              <IconButton
+                                name={icons.REMOVE}
+                                title={translate('Dismiss')}
+                                onPress={() => this.props.dispatchDismissHealth({ source: item.source })}
+                              />
+                          }
                         </TableRowCell>
                       </TableRow>
                     );
@@ -243,6 +252,7 @@ Health.propTypes = {
   items: PropTypes.array.isRequired,
   isTestingAllDownloadClients: PropTypes.bool.isRequired,
   isTestingAllIndexers: PropTypes.bool.isRequired,
+  dispatchDismissHealth: PropTypes.func.isRequired,
   dispatchTestAllDownloadClients: PropTypes.func.isRequired,
   dispatchTestAllIndexers: PropTypes.func.isRequired
 };

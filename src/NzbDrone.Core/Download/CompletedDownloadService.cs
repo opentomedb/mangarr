@@ -13,6 +13,7 @@ using NzbDrone.Core.Books.Chapters;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
+using NzbDrone.Core.Indexers;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.BookImport;
 using NzbDrone.Core.MediaFiles.BookImport.Specifications;
@@ -22,6 +23,7 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
+using PackFillRule = NzbDrone.Core.DecisionEngine.Specifications.PackFillRule;
 
 namespace NzbDrone.Core.Download
 {
@@ -48,6 +50,7 @@ namespace NzbDrone.Core.Download
         private readonly IChapterVolumeAssembler _chapterVolumeAssembler;
         private readonly IConfigService _configService;
         private readonly IChapterWorkFolder _chapterWorkFolder;
+        private readonly IParsingService _parsingService;
         private readonly Logger _logger;
 
         public CompletedDownloadService(IEventAggregator eventAggregator,
@@ -64,6 +67,7 @@ namespace NzbDrone.Core.Download
                                         IChapterVolumeAssembler chapterVolumeAssembler,
                                         IConfigService configService,
                                         IChapterWorkFolder chapterWorkFolder,
+                                        IParsingService parsingService,
                                         Logger logger)
         {
             _eventAggregator = eventAggregator;
@@ -80,6 +84,7 @@ namespace NzbDrone.Core.Download
             _chapterVolumeAssembler = chapterVolumeAssembler;
             _configService = configService;
             _chapterWorkFolder = chapterWorkFolder;
+            _parsingService = parsingService;
             _logger = logger;
         }
 
@@ -158,11 +163,25 @@ namespace NzbDrone.Core.Download
             // Final review (2026-12-08): a download that already put a file in the library is no chapter rip. An
             // earlier attempt moved its volume files out (a usenet download, a torrent past its seeding goal),
             // and what is left of the pack -- its loose chapters -- is read below, never failed and removed.
-            if (!buildFromChapters &&
-                chapterFiles.Count >= 3 &&
-                chapterFiles.Count >= mediaFiles.Count * 0.8 &&
-                mediaFiles.None(f => MangaVolumeParser.ParseSingleVolume(Path.GetFileNameWithoutExtension(f)) > 0) &&
-                !LandedBefore(trackedDownload))
+            var chapterSet = !buildFromChapters &&
+                             chapterFiles.Count >= 3 &&
+                             chapterFiles.Count >= mediaFiles.Count * 0.8 &&
+                             mediaFiles.None(f => MangaVolumeParser.ParseSingleVolume(Path.GetFileNameWithoutExtension(f)) > 0) &&
+                             !LandedBefore(trackedDownload);
+
+            // A whole official set may name neither chapters nor volumes ("Series (2026) (Digital) (group)",
+            // 2026-12-29): only its files say it is chapters, and it is built like a set whose title says so.
+            // The title maps to every volume of the series, so only the mapped ones without a file are built.
+            var unbuilt = chapterSet && BuildsFromLooseChapters(trackedDownload) && TitleIsOnlyTheSeries(trackedDownload)
+                ? VolumesWithoutAFile(trackedDownload.RemoteBook.Author).IntersectBy((trackedDownload.RemoteBook.Books ?? new List<Book>()).Select(b => b.Id), b => b.Id).ToList()
+                : new List<Book>();
+
+            if (unbuilt.Any())
+            {
+                trackedDownload.RemoteBook.Books = unbuilt;
+                buildFromChapters = true;
+            }
+            else if (chapterSet)
             {
                 var reason = new ServerText("Chapter-numbered rip: {0} of {1} comic files are per-chapter, no volume files", chapterFiles.Count, mediaFiles.Count);
                 trackedDownload.Warn(reason);
@@ -173,7 +192,7 @@ namespace NzbDrone.Core.Download
 
             // Rokushin Tensa Vol. 23 (2026-10-17, the maintainer: "clear the grab if it is wrong language or wrong type"): a
             // release in a language the series does not take (a forced grab of a rejected result) can never be
-            // the volume the series collects. Fail it (blocklist + re-search) and remove it, as a wrong-class one.
+            // the volume the series collects. Fail it (blocklist + re-search), as a wrong-class one.
             var language = WrongLanguage(trackedDownload);
 
             if (language != null)
@@ -190,6 +209,18 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
+            // An unlabelled fan translation (2026-12-29), known only by the pages inside: the profile takes none,
+            // so another release is searched for.
+            var fanTranslation = UnwantedFanTranslation(trackedDownload, mediaFiles);
+
+            if (fanTranslation != null)
+            {
+                trackedDownload.Warn(fanTranslation);
+                FailUnusablePayload(trackedDownload, fanTranslation.English);
+
+                return;
+            }
+
             // The one media class every payload file belongs to (null: none, or mixed). Read by the
             // known-book rule below and by the wrong-class check after it. LN PDF fix round 1
             // (2026-09-22): the PDF-is-ebook read only applies when Ebook PDF (id 8) is actually
@@ -199,6 +230,24 @@ namespace NzbDrone.Core.Download
             var remoteAuthor = trackedDownload.RemoteBook?.Author;
             var ebookPdfWanted = remoteAuthor?.QualityProfileFor(MediaType.Ebook)?.Allows(Quality.EbookPdf) ?? false;
             var payloadType = PayloadMediaType(payloadFiles, ebookPdfWanted ? remoteAuthor?.Library : null);
+
+            // A manga and a light novel often share their name, and the title of a download added by hand need not say which
+            // it is: when only the other entry can hold these files, it is that entry's (2026-12-29). One Mangarr
+            // grabbed was wanted for its own entry, and fails below so that another is searched for.
+            // A PDF is either's, so a light novel's is not taken for the manga volume.
+            var lightNovelPdfs = remoteAuthor?.Library == LibraryType.LightNovel && payloadFiles.Any(f => Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+
+            if (payloadType.HasValue && !lightNovelPdfs && !AcceptsPayloadClass(trackedDownload.RemoteBook, payloadType.Value) && !HasGrabbedHistory(trackedDownload))
+            {
+                var twin = _parsingService.MapToTwin(trackedDownload.RemoteBook, payloadType.Value);
+
+                if (twin != null && AcceptsPayloadClass(twin, payloadType.Value))
+                {
+                    _logger.Info("Download {0}: its files belong to {1}'s {2}, not to the entry its name matched", trackedDownload.DownloadItem.Title, twin.Author.Name, payloadType.Value);
+                    trackedDownload.RemoteBook = twin;
+                    remoteAuthor = twin.Author;
+                }
+            }
 
             // Single-volume grab: if the grab resolved to exactly one Book, pass it so a loose
             // single-file import (manga CBZ) matches that known Book directly instead of relying on
@@ -305,6 +354,18 @@ namespace NzbDrone.Core.Download
                 .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed);
 
             return ChapterReleaseParser.IsOfficial(grabbed != null ? grabbed.SourceTitle : trackedDownload.DownloadItem.Title);
+        }
+
+        // The title is the series' name and tags, nothing else: no number, and no other words, which could be
+        // another arc whose chapters are numbered from 1 again.
+        private bool TitleIsOnlyTheSeries(TrackedDownload trackedDownload)
+        {
+            var title = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                .FirstOrDefault(h => h.EventType == EntityHistoryEventType.Grabbed)?.SourceTitle ?? trackedDownload.DownloadItem.Title;
+
+            return !MangaVolumeParser.HasVolumeToken(title) &&
+                   !ChapterReleaseParser.HasChapterToken(title) &&
+                   ParsingService.NamesOnlyTheSeries(title, trackedDownload.RemoteBook.Author);
         }
 
         // The volumes this download was grabbed to build from the loose chapters its title announces
@@ -501,6 +562,8 @@ namespace NzbDrone.Core.Download
                 // kept-sibling one, parked a pack that had filled its missing volume.
                 // Another series' file (2026-12-22): it never was a volume of this series (IdentificationService), so it
                 // is left behind without failing the pack.
+                // A fan copy turned away (2026-12-29): its volume stays missing and is searched for again. Parked, the
+                // pack would hold off every official copy of it.
                 var packSiblingsKept = notBuilt.Empty() &&
                                        (judged.Any(c => c.Result == ImportResultType.Imported) || LandedBefore(trackedDownload)) &&
                                        judged
@@ -508,10 +571,11 @@ namespace NzbDrone.Core.Download
                                            .All(c => c.Errors.Any() && (c.Errors.All(e => AlreadyImportedSpecification.IsAlreadyImportedRejection(e) ||
                                                                                           UpgradeSpecification.IsPackSiblingKeptRejection(e) ||
                                                                                           SameFileSpecification.IsSameFileRejection(e) ||
-                                                                                          AdoptedEditionSpecification.IsAdoptedRejection(e)) ||
+                                                                                          AdoptedEditionSpecification.IsAdoptedRejection(e) ||
+                                                                                          FanTranslationAllowedSpecification.IsFanRejection(e)) ||
                                                                         c.ImportDecision?.Item?.NamesAnotherSeries == true ||
                                                                         IsPastCatalogue(c, highestCatalogueVolume))) &&
-                                       MonitoredHolesFilled(trackedDownload);
+                                       (MonitoredHolesFilled(trackedDownload) || IsYearSpanSet(trackedDownload) || judged.Any(c => c.Errors.Any(FanTranslationAllowedSpecification.IsFanRejection)));
 
                 if (allFailuresAlreadyImported || packSiblingsKept)
                 {
@@ -763,7 +827,12 @@ namespace NzbDrone.Core.Download
         public bool VerifyImport(TrackedDownload trackedDownload, List<ImportResult> importResults)
         {
             var imported = importResults.Where(c => c.Result == ImportResultType.Imported).ToList();
-            var allItemsImported = imported.Count + CoveredCount(trackedDownload, imported) >= Math.Max(1, trackedDownload.RemoteBook?.Books.Count ?? 1);
+
+            // A side volume the set's title did not claim (VolumeRange) is extra: it does not make up the numbers for
+            // a mapped volume that failed.
+            var mapped = trackedDownload.RemoteBook?.Books?.Select(b => b.Id).ToHashSet() ?? new HashSet<int>();
+            var extra = mapped.Any() ? imported.Count(r => VolumeRange.IsSide(r.ImportDecision.Item.Book?.VolumeNumber ?? 0) && !mapped.Contains(r.ImportDecision.Item.Book.Id)) : 0;
+            var allItemsImported = imported.Count - extra + CoveredCount(trackedDownload, imported) >= Math.Max(1, trackedDownload.RemoteBook?.Books.Count ?? 1);
 
             if (allItemsImported)
             {
@@ -874,7 +943,7 @@ namespace NzbDrone.Core.Download
             }
 
             var carrier = imported[0];
-            var covered = remote.Books.Where(b => b.Id != carrier.Id && b.VolumeNumber >= range.Value.From && b.VolumeNumber <= range.Value.To).ToList();
+            var covered = remote.Books.Where(b => b.Id != carrier.Id && VolumeRange.Covers(range.Value.From, range.Value.To, b.VolumeNumber)).ToList();
 
             _coveredVolumeService.MarkCoveredByImport(carrier, covered, trackedDownload.DownloadItem.Title);
         }
@@ -1004,6 +1073,16 @@ namespace NzbDrone.Core.Download
                 .All(b => _editionService.GetEditionsByBook(b.Id)
                     .Where(e => e.MediaType == remote.MediaType && e.Monitored)
                     .All(e => e.BookFiles.Value.Any()));
+        }
+
+        // Full sets (2026-12-29): "Series (2019-2020)" is mapped to the whole series but claims only those years, so a
+        // volume still without a file is no broken promise. RepeatedFullSetSpecification keeps it from being taken again.
+        private bool IsYearSpanSet(TrackedDownload trackedDownload)
+        {
+            return BoundedRange(trackedDownload) == null &&
+                   (PackFillRule.YearsOf(trackedDownload.DownloadItem.Title) != null ||
+                    _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
+                                   .Any(h => h.EventType == EntityHistoryEventType.Grabbed && PackFillRule.YearsOf(h.SourceTitle) != null));
         }
 
         private List<string> GetPayloadFiles(string outputPath)
@@ -1164,14 +1243,48 @@ namespace NzbDrone.Core.Download
             return decision.Accepted ? null : decision.Text;
         }
 
+        // Why a download of nothing but fan copies is no use: the profile takes none, or every volume it maps has a
+        // file, which a fan copy never replaces. Parked in the queue it would hold off the official release.
+        private ServerText UnwantedFanTranslation(TrackedDownload trackedDownload, List<string> mediaFiles)
+        {
+            var remoteBook = trackedDownload.RemoteBook;
+            var profile = remoteBook?.Author?.QualityProfileFor(MediaType.Archive);
+
+            if (profile == null || mediaFiles.Empty() || !mediaFiles.All(FanTranslationPages.IsFanTranslation) || LandedBefore(trackedDownload))
+            {
+                return null;
+            }
+
+            if (!profile.Allows(Quality.CbzFanTranslation))
+            {
+                return new ServerText("The files inside are a fan translation, which the quality profile does not allow");
+            }
+
+            return remoteBook.Books?.Any() == true && remoteBook.Books.All(b => b.EditionOf(MediaType.Archive)?.BookFiles?.Value?.Any() == true)
+                ? new ServerText("The files inside are a fan translation, which never replaces an existing file")
+                : null;
+        }
+
+        // Blocklisted and searched for again. A torrent is handed on to seed, whatever the reason (2026-12-29): the
+        // files are no use here, but the user still owes the tracker a ratio.
         private void FailUnusablePayload(TrackedDownload trackedDownload, string reason)
         {
             if (HasGrabbedHistory(trackedDownload))
             {
                 _logger.Warn("Download {0}: {1}, marking as failed", trackedDownload.DownloadItem.Title, reason);
+
+                // Before the state changes: from then on a refresh may replace the client's item.
+                trackedDownload.KeepInClient = trackedDownload.Protocol == DownloadProtocol.Torrent;
                 trackedDownload.State = TrackedDownloadState.DownloadFailed;
+
+                if (trackedDownload.KeepInClient)
+                {
+                    HandOnToSeed(trackedDownload);
+                }
+
                 _failedDownloadService.MarkAsFailed(trackedDownload.DownloadItem.DownloadId, false, reason);
                 RemoveFailedFromClient(trackedDownload);
+
                 return;
             }
 
@@ -1179,14 +1292,24 @@ namespace NzbDrone.Core.Download
             trackedDownload.State = TrackedDownloadState.ImportFailed;
         }
 
-        // The fork fails unusable payloads (chapter rips, ebook-only, audiobook-only) itself.
-        // DownloadEventHub only removes a failed item once the client would let it go (seed
-        // goals met), so a still-seeding torrent lingered in the download category forever.
-        // A payload judged unusable has no reason to seed: remove it the way the queue's
-        // Remove + Blocklist does, honouring the client's Remove Failed Downloads setting.
+        // The client's post-import category, as for an imported download.
+        private void HandOnToSeed(TrackedDownload trackedDownload)
+        {
+            try
+            {
+                _downloadClientProvider.Get(trackedDownload.DownloadClient)?.MarkItemAsImported(trackedDownload.DownloadItem);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "Could not move {0} to the post-import category", trackedDownload.DownloadItem.Title);
+            }
+        }
+
+        // The fork fails unusable payloads (chapter rips, ebook-only, audiobook-only) itself. A usenet one is removed
+        // the way the queue's Remove + Blocklist does, honouring the client's Remove Failed Downloads setting.
         private void RemoveFailedFromClient(TrackedDownload trackedDownload)
         {
-            if (trackedDownload.DownloadItem.Removed)
+            if (trackedDownload.KeepInClient || trackedDownload.DownloadItem.Removed)
             {
                 return;
             }

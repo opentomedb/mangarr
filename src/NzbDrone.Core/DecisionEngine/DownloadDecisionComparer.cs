@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Chapters;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Qualities;
@@ -40,6 +42,7 @@ namespace NzbDrone.Core.DecisionEngine
                 CompareQuality,
                 CompareBuiltFromChapters,
                 CompareCustomFormatScore,
+                CompareNamedSource,
                 CompareProtocol,
                 CompareIndexerPriority,
                 CompareVolumeEvidence,
@@ -122,6 +125,18 @@ namespace NzbDrone.Core.DecisionEngine
             return CompareBy(x.RemoteBook, y.RemoteBook, remoteBook => remoteBook.CustomFormatScore);
         }
 
+        // A bare name goes last (2026-12-29): an unlabelled fan copy grades CBZ like an official one, and only its
+        // pages tell them apart, after the download. So of two comics of the same quality, the one whose name says
+        // digital or names a publisher goes first. Nothing is refused: a bare name alone is taken as before.
+        // Volume evidence weighs the same (CompareVolumeEvidence): "Series [Digital]" says nothing of what it holds,
+        // so it only ties with a bare pack that does. One number per release keeps the order consistent.
+        private int CompareNamedSource(DownloadDecision x, DownloadDecision y)
+        {
+            return CompareBy(x.RemoteBook, y.RemoteBook, remoteBook => remoteBook.MediaType != MediaType.Archive
+                ? 0
+                : (MangaVolumeParser.NamesOfficialSource(remoteBook.Release.Title) ? 1 : 0) + (HasVolumeEvidence(remoteBook) ? 1 : 0));
+        }
+
         private int CompareProtocol(DownloadDecision x, DownloadDecision y)
         {
             var result = CompareBy(x.RemoteBook, y.RemoteBook, remoteBook =>
@@ -141,9 +156,13 @@ namespace NzbDrone.Core.DecisionEngine
         // otherwise short-circuit this for any two torrents in different seeder buckets.
         private int CompareVolumeEvidence(DownloadDecision x, DownloadDecision y)
         {
-            return CompareBy(x.RemoteBook, y.RemoteBook, remoteBook =>
-                remoteBook.ParsedBookInfo.VolumeNumber.HasValue ||
-                (remoteBook.ParsedBookInfo.VolumeEnd.HasValue && remoteBook.ParsedBookInfo.VolumeEnd < 9999));
+            return CompareBy(x.RemoteBook, y.RemoteBook, HasVolumeEvidence);
+        }
+
+        private static bool HasVolumeEvidence(RemoteBook remoteBook)
+        {
+            return remoteBook.ParsedBookInfo.VolumeNumber.HasValue ||
+                   (remoteBook.ParsedBookInfo.VolumeEnd.HasValue && remoteBook.ParsedBookInfo.VolumeEnd < 9999);
         }
 
         private int CompareBookCount(DownloadDecision x, DownloadDecision y)

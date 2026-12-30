@@ -28,6 +28,7 @@ namespace NzbDrone.Core.Download
             var trackedDownload = message.TrackedDownload;
 
             if (trackedDownload == null ||
+                trackedDownload.KeepInClient ||
                 message.TrackedDownload.DownloadItem.Removed ||
                 !trackedDownload.DownloadItem.CanBeRemoved)
             {
@@ -53,7 +54,8 @@ namespace NzbDrone.Core.Download
 
             MarkItemAsImported(trackedDownload, downloadClient);
 
-            if (trackedDownload.DownloadItem.Removed ||
+            if (trackedDownload.KeepInClient ||
+                trackedDownload.DownloadItem.Removed ||
                 !trackedDownload.DownloadItem.CanBeRemoved ||
                 trackedDownload.DownloadItem.Status == DownloadItemStatus.Downloading)
             {
@@ -74,7 +76,8 @@ namespace NzbDrone.Core.Download
             var downloadClient = _downloadClientProvider.Get(trackedDownload.DownloadClient);
             var definition = downloadClient.Definition as DownloadClientDefinition;
 
-            if (trackedDownload.DownloadItem.Removed ||
+            if (trackedDownload.KeepInClient ||
+                trackedDownload.DownloadItem.Removed ||
                 !trackedDownload.DownloadItem.CanBeRemoved ||
                 !definition.RemoveCompletedDownloads)
             {

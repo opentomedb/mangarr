@@ -31,6 +31,8 @@ namespace NzbDrone.Core.MediaCover
     {
         private const string USER_AGENT = "Dalvik/2.1.0 (Linux; U; Android 10; SM-G975U Build/QP1A.190711.020)";
 
+        private static readonly string[] CoverExtensions = { ".jpg", ".png", ".jpeg", ".webp" };
+
         private readonly IMediaCoverProxy _mediaCoverProxy;
         private readonly IImageResizer _resizer;
         private readonly IBookService _bookService;
@@ -103,17 +105,18 @@ namespace NzbDrone.Core.MediaCover
                         continue;
                     }
 
-                    var filePath = GetCoverPath(entityId, coverEntity, mediaCover.CoverType, mediaCover.Extension, null);
+                    var extension = StoredExtension(entityId, coverEntity, mediaCover);
+                    var filePath = GetCoverPath(entityId, coverEntity, mediaCover.CoverType, extension, null);
 
                     mediaCover.RemoteUrl = mediaCover.Url;
 
                     if (coverEntity == MediaCoverEntity.Book)
                     {
-                        mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/Books/" + entityId + "/" + mediaCover.CoverType.ToString().ToLower() + GetExtension(mediaCover.CoverType, mediaCover.Extension);
+                        mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/Books/" + entityId + "/" + mediaCover.CoverType.ToString().ToLower() + GetExtension(mediaCover.CoverType, extension);
                     }
                     else
                     {
-                        mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/" + entityId + "/" + mediaCover.CoverType.ToString().ToLower() + GetExtension(mediaCover.CoverType, mediaCover.Extension);
+                        mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/" + entityId + "/" + mediaCover.CoverType.ToString().ToLower() + GetExtension(mediaCover.CoverType, extension);
                     }
 
                     if (_diskProvider.FileExists(filePath))
@@ -123,6 +126,15 @@ namespace NzbDrone.Core.MediaCover
                     }
                 }
             }
+        }
+
+        // A new cover of another file type that could not be downloaded leaves the one before it on disk: that one is
+        // served until the new one arrives (2026-12-29).
+        private string StoredExtension(int entityId, MediaCoverEntity coverEntity, MediaCover cover)
+        {
+            bool Stored(string extension) => _diskProvider.FileExists(GetCoverPath(entityId, coverEntity, cover.CoverType, extension));
+
+            return Stored(cover.Extension) ? cover.Extension : CoverExtensions.FirstOrDefault(Stored) ?? cover.Extension;
         }
 
         private string GetAuthorCoverPath(int authorId)

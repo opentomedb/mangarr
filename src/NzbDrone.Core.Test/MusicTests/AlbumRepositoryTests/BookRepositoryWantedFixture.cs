@@ -156,6 +156,119 @@ namespace NzbDrone.Core.Test.MusicTests.BookRepositoryTests
             result.TotalRecords.Should().Be(1);
         }
 
+        // Undated volumes (2026-12-29): no date means "not announced", so not wanted, unless a later volume is
+        // out or the series is finished and the catalogue has no date for any of it.
+        private Book InsertVolume(double number, DateTime? releaseDate)
+        {
+            var book = Builder<Book>.CreateNew()
+                .With(b => b.Id = 0)
+                .With(b => b.AuthorMetadataId = _author.AuthorMetadataId)
+                .With(b => b.ForeignBookId = "local-x~ln-u" + number)
+                .With(b => b.TitleSlug = "local-x~ln-u" + number)
+                .With(b => b.Monitored = true)
+                .With(b => b.VolumeNumber = number)
+                .With(b => b.ReleaseDate = releaseDate)
+                .Build();
+            Db.Insert(book);
+            InsertEdition(book, book.ForeignBookId + "-ed", MediaType.Ebook);
+            return book;
+        }
+
+        private void GivenStatus(AuthorStatusType status)
+        {
+            var meta = Db.All<AuthorMetadata>().Single(m => m.Id == _author.AuthorMetadataId);
+            meta.Status = status;
+            Db.Update(meta);
+        }
+
+        private void GivenNoDates()
+        {
+            _volume.ReleaseDate = null;
+            Db.Update(_volume);
+        }
+
+        [Test]
+        public void an_undated_volume_before_a_released_one_is_wanted()
+        {
+            InsertFile(_ebook, Quality.EPUB);
+            var undated = InsertVolume(12, null);
+            var released = InsertVolume(13, DateTime.UtcNow.AddDays(-10));
+
+            var result = Subject.BooksWithoutFiles(Page());
+
+            result.Records.Select(b => b.Id).Should().BeEquivalentTo(new[] { undated.Id, released.Id });
+            result.TotalRecords.Should().Be(2);
+        }
+
+        [TestCase(AuthorStatusType.Continuing)]
+        [TestCase(AuthorStatusType.Ended)]
+        public void an_undated_volume_after_the_last_dated_one_is_not_wanted(AuthorStatusType status)
+        {
+            GivenStatus(status);
+            InsertFile(_ebook, Quality.EPUB);
+            InsertVolume(12, null);
+
+            var result = Subject.BooksWithoutFiles(Page());
+
+            result.Records.Should().BeEmpty();
+            result.TotalRecords.Should().Be(0);
+        }
+
+        [Test]
+        public void an_undated_volume_with_its_epub_on_disk_still_wants_its_released_audiobook()
+        {
+            GivenAudioAvailable();
+            InsertFile(_ebook, Quality.EPUB);
+            InsertFile(_audio, Quality.MP3);
+            var undated = InsertVolume(12, null);
+            InsertFile(Db.All<Edition>().Single(e => e.BookId == undated.Id), Quality.EPUB);
+            InsertEdition(undated, "local-x~ln-u12-audio", MediaType.Audio);
+
+            Subject.BooksWithoutFiles(Page()).Records.Select(b => b.Id).Should().Equal(undated.Id);
+        }
+
+        [Test]
+        public void an_undated_volume_before_a_released_side_volume_only_is_not_wanted()
+        {
+            var undated = InsertVolume(12, null);
+            var side = InsertVolume(12.5, DateTime.UtcNow.AddDays(-5));
+
+            Subject.BooksWithoutFiles(Page()).Records.Select(b => b.Id).Should().Contain(side.Id).And.NotContain(undated.Id);
+        }
+
+        [Test]
+        public void undated_volumes_around_an_unreleased_one_are_not_wanted()
+        {
+            InsertFile(_ebook, Quality.EPUB);
+            InsertVolume(12, null);
+            InsertVolume(13, DateTime.UtcNow.AddDays(90));
+            InsertVolume(14, null);
+
+            Subject.BooksWithoutFiles(Page()).Records.Should().BeEmpty();
+        }
+
+        [Test]
+        public void a_finished_series_with_no_dates_at_all_is_wanted()
+        {
+            GivenStatus(AuthorStatusType.Ended);
+            GivenNoDates();
+            InsertFile(_ebook, Quality.EPUB);
+            var undated = InsertVolume(12, null);
+
+            Subject.BooksWithoutFiles(Page()).Records.Select(b => b.Id).Should().Equal(undated.Id);
+        }
+
+        [Test]
+        public void a_running_series_with_no_dates_at_all_is_not_wanted()
+        {
+            GivenStatus(AuthorStatusType.Continuing);
+            GivenNoDates();
+            InsertFile(_ebook, Quality.EPUB);
+            InsertVolume(12, null);
+
+            Subject.BooksWithoutFiles(Page()).Records.Should().BeEmpty();
+        }
+
         [Test]
         public void a_pending_audio_edition_does_not_make_a_volume_wanted()
         {

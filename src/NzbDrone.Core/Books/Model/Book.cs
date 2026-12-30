@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text.Json.Serialization;
 using Equ;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MetadataSource;
 
 namespace NzbDrone.Core.Books
 {
@@ -41,6 +43,10 @@ namespace NzbDrone.Core.Books
         // stays out of the up-to-date comparison too -- same shape as Edition.OverviewRejected.
         [MemberwiseEqualityIgnore]
         public bool SubtitleRejected { get; set; }
+
+        // 2026-12-29: as Edition.RejectedRecords. Not a column.
+        [MemberwiseEqualityIgnore]
+        public List<VolumeDetails> RejectedRecords { get; set; }
 
         public double VolumeNumber { get; set; }
         public DateTime? ReleaseDate { get; set; }
@@ -102,6 +108,18 @@ namespace NzbDrone.Core.Books
             // the filter existed is data that must not survive a refresh.
             Subtitle = other.SubtitleRejected ? null : (other.Subtitle.IsNullOrWhiteSpace() ? Subtitle : other.Subtitle);
             VolumeNumber = other.VolumeNumber;
+
+            // A date an earlier build took from the other format's record (Edition.DropRejectedFields) is not kept. The
+            // volume is refreshed before its editions, so the row that shows it still carries that record's ISBN.
+            // It is kept when this pass gives the volume that very ISBN itself.
+            var rejected = other.RejectedRecords?.Where(r => other.Editions?.Value?.Any(e => e.Isbn13 == r.Isbn13) != true).ToList();
+
+            if (rejected != null &&
+                Editions?.Value?.Any(e => e.RejectedRecordOf(rejected) is { } record && record.ReleaseDate?.Date == ReleaseDate?.Date) == true)
+            {
+                ReleaseDate = null;
+                ReleaseDatePrecision = null;
+            }
 
             // Metadata ratchet: never erase a known release date with an empty resolution
             // (mirrors Edition.UseMetadataFrom).

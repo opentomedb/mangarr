@@ -11,7 +11,7 @@ import createAuthorSelector from 'Store/Selectors/createAuthorSelector';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
 import createUISettingsSelector from 'Store/Selectors/createUISettingsSelector';
-import isVolumeReleased from 'Utilities/Book/isVolumeReleased';
+import getVolumeReleaseStates, { RELEASED } from 'Utilities/Book/getVolumeReleaseStates';
 import { mediaTypeOfQuality } from 'Utilities/Book/mediaTypes';
 import AuthorDetailsSeason from './AuthorDetailsSeason';
 
@@ -31,12 +31,13 @@ function createMapStateToProps() {
 
       // Sonarr's season-header count (series page round, 2026-09-24), for the manga table: volumes
       // with a file / volumes that should have one -- a file, or monitored and released as the rows
-      // show it (isVolumeReleased; greyed future-dated rows and Coming Soon placeholders are not).
+      // show it (getVolumeReleaseStates; greyed rows and placeholders are not).
       const volumesWithFiles = new Set(bookFiles.map((file) => file.bookId));
+      const releaseStates = getVolumeReleaseStates(books.items, author.status, volumesWithFiles);
       const volumeCounts = books.items.reduce((acc, book) => {
         const hasFile = volumesWithFiles.has(book.id);
 
-        if (hasFile || (book.monitored && isVolumeReleased(book.releaseDate))) {
+        if (hasFile || (book.monitored && releaseStates[book.id] === RELEASED)) {
           acc.released += 1;
           acc.files += hasFile ? 1 : 0;
         }
@@ -61,6 +62,7 @@ function createMapStateToProps() {
         selectedMediaType,
         downloadingMediaTypes,
         volumeCounts,
+        releaseStates,
         isSmallScreen: dimensions.isSmallScreen,
         uiSettings
       };

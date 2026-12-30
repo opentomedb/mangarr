@@ -245,6 +245,10 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     trackedDownload.RemoteBook = _parsingService.Map(parsedBookInfo);
                     RegradeForLibrary(trackedDownload, downloadItem.Title);
                 }
+                else if (grabbedEvent == null)
+                {
+                    trackedDownload.RemoteBook = _parsingService.MapPlainTitle(downloadItem.Title);
+                }
 
                 var downloadHistory = _downloadHistoryService.GetLatestDownloadHistoryItem(downloadItem.DownloadId);
 
@@ -364,8 +368,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                         var fromChaptersPast = grabRange.PackChapters != null ? grabRange.VolumeEnd : null;
 
                         var bounded = trackedDownload.RemoteBook.Books
-                            .Where(b => (b.VolumeNumber >= clientRange.VolumeStart.Value &&
-                                         b.VolumeNumber <= clientRange.VolumeEnd.Value) ||
+                            .Where(b => VolumeRange.Covers(clientRange.VolumeStart.Value, clientRange.VolumeEnd.Value, b.VolumeNumber) ||
                                         b.VolumeNumber > fromChaptersPast)
                             .ToList();
 
@@ -507,7 +510,9 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
             var parsedEpisodeInfo = Parser.Parser.ParseBookTitle(trackedDownload.DownloadItem.Title);
 
-            trackedDownload.RemoteBook = parsedEpisodeInfo == null ? null : _parsingService.Map(parsedEpisodeInfo, 0, new[] { 0 });
+            trackedDownload.RemoteBook = parsedEpisodeInfo == null
+                ? _parsingService.MapPlainTitle(trackedDownload.DownloadItem.Title)
+                : _parsingService.Map(parsedEpisodeInfo, 0, new[] { 0 });
         }
 
         // Loose chapters in a pack (2026-12-08): a pack whose volume files were all delivered -- every other
